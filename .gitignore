@@ -1,0 +1,7 @@
+# 하네스 실행 중 생기는 파일
+harness/logs/
+harness/.lock
+harness/PAUSE
+
+__pycache__/
+.DS_Store

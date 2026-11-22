@@ -1,0 +1,12 @@
+{
+  "cycles_per_night": 2,
+  "adjusted_for": "2026-11-22",
+  "history": [
+    {
+      "night": "2026-11-22",
+      "from": 2,
+      "to": 2,
+      "reason": "변경 없음"
+    }
+  ]
+}

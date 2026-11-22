@@ -1,0 +1,49 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit",
+      "Write",
+      "Edit(/**)",
+      "Write(/**)",
+      "WebSearch",
+      "WebFetch",
+      "Agent",
+      "Task",
+      "Bash(cd *)",
+      "Bash(ls)",
+      "Bash(ls *)",
+      "Bash(/bin/ls *)",
+      "Bash(mkdir -p *)",
+      "Bash(wc *)",
+      "Bash(grep *)",
+      "Bash(head *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git -C /Users/dong/fold8-worker/appintoss status*)",
+      "Bash(git -C /Users/dong/fold8-worker/appintoss diff*)",
+      "Bash(git -C /Users/dong/fold8-worker/appintoss log*)"
+    ],
+    "deny": [
+      "Bash(git push*)",
+      "Bash(git reset*)",
+      "Bash(git checkout*)",
+      "Bash(sudo *)",
+      "Bash(rm -rf *)",
+      "Bash(brew *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(env*)",
+      "Bash(printenv*)",
+      "Bash(echo *)",
+      "Bash(python*)",
+      "Edit(/harness/**)",
+      "Edit(/.claude/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.config/fold8/**)"
+    ]
+  }
+}

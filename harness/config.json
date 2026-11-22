@@ -1,0 +1,25 @@
+{
+  "slots": ["02:00", "03:15", "04:30", "05:45"],
+  "initial_cycles_per_night": 2,
+  "max_cycles_per_night": 4,
+  "grow_after_clean_nights": 3,
+  "max_cycle_usd": 10,
+  "cycle_timeout_min": 55,
+  "user_idle_min": 20,
+  "effort": "medium",
+  "allowed_tools": [
+    "Read", "Glob", "Grep", "Edit", "Write", "WebSearch", "WebFetch", "Agent", "Task",
+    "Bash(cd *)", "Bash(ls)", "Bash(ls *)", "Bash(/bin/ls *)", "Bash(mkdir -p *)",
+    "Bash(wc *)", "Bash(grep *)", "Bash(head *)",
+    "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)",
+    "Bash(git -C /Users/dong/fold8-worker/appintoss status*)",
+    "Bash(git -C /Users/dong/fold8-worker/appintoss diff*)",
+    "Bash(git -C /Users/dong/fold8-worker/appintoss log*)"
+  ],
+  "disallowed_tools": [
+    "Bash(git push*)", "Bash(git reset*)", "Bash(git checkout*)",
+    "Bash(sudo *)", "Bash(rm -rf *)", "Bash(brew *)", "Bash(curl *)", "Bash(wget *)",
+    "Bash(env*)", "Bash(printenv*)", "Bash(echo *)", "Bash(python*)",
+    "Read(~/.config/fold8/**)"
+  ]
+}
