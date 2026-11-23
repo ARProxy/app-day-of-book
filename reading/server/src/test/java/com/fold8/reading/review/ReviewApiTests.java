@@ -22,8 +22,11 @@ import com.fold8.reading.user.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
@@ -47,12 +51,27 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * GET /api/today, GET /api/quotes/{id}, POST /api/quotes/{id}/reflections, GET /api/quotes/{id}/prompt.
- * 가짜 질문 생성기 + 실제 MySQL. 날짜는 서버와 같은 규칙(한국 기준 오늘)으로 계산한다.
+ * 가짜 질문 생성기 + 실제 MySQL. 시계는 {@link Clock#fixed}로 고정해(한국 정오) 자정 경계를 지나는 실행에도 결과가 같다.
+ * 날짜는 서버와 같은 규칙(한국 기준 오늘)으로 그 시계에서 계산한다.
  */
-@Import({ TestcontainersConfiguration.class, FakePromptConfiguration.class })
+@Import({ TestcontainersConfiguration.class, FakePromptConfiguration.class, ReviewApiTests.FixedClockConfiguration.class })
 @SpringBootTest(properties = "app.prompt.generator=fake")
 @AutoConfigureMockMvc
 class ReviewApiTests {
+
+	/** 2026-11-24 12:00 KST (= 03:00 UTC). 서버 Clock 빈을 이 값으로 바꿔 끼운다. */
+	static final Instant FIXED_NOW = Instant.parse("2026-11-24T03:00:00Z");
+
+	@TestConfiguration(proxyBeanMethods = false)
+	static class FixedClockConfiguration {
+
+		@Bean
+		@Primary
+		Clock fixedClock() {
+			return Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
+		}
+
+	}
 
 	@Autowired
 	MockMvc mvc;
@@ -106,6 +125,10 @@ class ReviewApiTests {
 		return KoreaTime.today(clock);
 	}
 
+	private Instant now() {
+		return clock.instant();
+	}
+
 	private Quote quoteDue(Account account, String text, LocalDate nextReviewAt) {
 		return quotes.save(new Quote(account.user(), null, text, null, InputType.MANUAL, nextReviewAt));
 	}
@@ -125,6 +148,7 @@ class ReviewApiTests {
 		mvc.perform(authed(get("/api/today"), me))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.date").value(today().toString()))
+				.andExpect(jsonPath("$.date").value("2026-11-24"))
 				.andExpect(jsonPath("$.kind").value("QUOTE"))
 				.andExpect(jsonPath("$.quote.id").value(late.getId()))
 				.andExpect(jsonPath("$.quote.text").value("사흘 늦은 문장"))
@@ -252,7 +276,7 @@ class ReviewApiTests {
 	void 마지막_단계_4에서는_단계가_그대로이고_60일_뒤에_돌아온다() throws Exception {
 		Account me = signUp();
 		Quote quote = quoteDue(me, "오래된 문장", today());
-		quote.completeReview(4, today(), Instant.now().minus(61, ChronoUnit.DAYS));
+		quote.completeReview(4, today(), now().minus(61, ChronoUnit.DAYS));
 		quotes.save(quote);
 
 		mvc.perform(authed(post("/api/quotes/" + quote.getId() + "/reflections"), me).contentType(MediaType.APPLICATION_JSON)
@@ -301,7 +325,7 @@ class ReviewApiTests {
 		mvc.perform(authed(get("/api/quotes/" + quote.getId()), owner)).andExpect(status().isOk());
 		// 없는 id와 지운 글귀도 404
 		mvc.perform(authed(get("/api/quotes/999999999"), owner)).andExpect(status().isNotFound());
-		quote.softDelete(Instant.now());
+		quote.softDelete(now());
 		quotes.save(quote);
 		mvc.perform(authed(get("/api/quotes/" + quote.getId()), owner)).andExpect(status().isNotFound());
 		mvc.perform(authed(get("/api/quotes/" + quote.getId()), owner)).andExpect(status().isNotFound());

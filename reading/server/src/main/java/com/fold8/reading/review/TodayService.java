@@ -9,6 +9,7 @@ import com.fold8.reading.quote.QuoteSummary;
 import com.fold8.reading.quote.StarterQuote;
 import com.fold8.reading.quote.StarterQuoteRepository;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,7 +69,8 @@ public class TodayService {
 			return Optional.empty();
 		}
 		int index = (int) Math.floorMod(userId * 31 + today.toEpochDay(), count);
-		return starterQuotes.findAll(PageRequest.of(index, 1)).stream().findFirst().map(this::toStarter);
+		// id 정렬을 명시한다. MySQL은 ORDER BY 없는 LIMIT의 순서를 보장하지 않아 같은 날 다른 문장이 나올 수 있다.
+		return starterQuotes.findAll(PageRequest.of(index, 1, Sort.by("id"))).stream().findFirst().map(this::toStarter);
 	}
 
 	private TodayResponse.Starter toStarter(StarterQuote starter) {
