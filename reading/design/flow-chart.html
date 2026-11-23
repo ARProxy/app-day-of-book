@@ -1,0 +1,279 @@
+<title>독서 앱 화면 흐름</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* 레이아웃: 맨 위에 전체 흐름 도표, 아래에 흐름(A~D)마다 화면 카드를 가로로 잇는다. 마지막에 피드백 질문 */
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --ink: #191f28; --sub: #5f6874; --line: #d8dce2;
+    --a: #3182f6; --b: #0f9d6e; --c: #e8590c; --d: #6c47d9; --warn: #d6336c; --later: #8b95a1;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    --font-display: "Gowun Batang", "AppleMyungjo", "Noto Serif KR", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15171b; --card: #1f2228; --ink: #e9ecf0; --sub: #a3acb8; --line: #363b44;
+      --a: #5b9dff; --b: #38c99a; --c: #ff8a4c; --d: #9a7bff; --warn: #ff6b9a; --later: #7d8792; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15171b; --card: #1f2228; --ink: #e9ecf0; --sub: #a3acb8; --line: #363b44;
+    --a: #5b9dff; --b: #38c99a; --c: #ff8a4c; --d: #9a7bff; --warn: #ff6b9a; --later: #7d8792; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font-body); }
+  main { max-width: 1240px; margin: 0 auto; padding-block: 28px 64px;
+         padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  h1 { font: 700 28px/1.3 var(--font-display); margin: 0 0 6px; text-wrap: balance; }
+  .meta { color: var(--sub); font-size: 13px; margin-bottom: 16px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--sub); margin-bottom: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 22px; height: 14px; border-radius: 4px; border: 2px solid var(--ink); background: var(--card); }
+  .sw.later { border-style: dashed; border-color: var(--later); }
+  h2 { font: 700 19px/1.35 var(--font-display); margin: 36px 0 4px; display: flex; align-items: center; gap: 10px; text-wrap: balance; }
+  h2 .tag { font: 700 12px/1 var(--font-body); color: var(--card); background: var(--flow); padding: 5px 9px; border-radius: 99px; }
+  .desc { color: var(--sub); font-size: 13.5px; margin: 0 0 12px; max-width: 70ch; }
+  .diagram { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; margin-top: 14px; }
+  .diagram pre { margin: 0; }
+  .row { display: flex; align-items: stretch; overflow-x: auto; padding: 4px 2px 12px; }
+  .card { flex: 0 0 222px; min-width: 0; background: var(--card); border: 1.5px solid var(--line); border-top: 5px solid var(--flow);
+          border-radius: 12px; padding: 12px 13px; }
+  .card.later { border-style: dashed; border-top-style: dashed; }
+  .card.star { box-shadow: 0 0 0 3px color-mix(in srgb, var(--flow) 30%, transparent); }
+  .arrow { flex: 0 0 30px; display: flex; align-items: center; justify-content: center; color: var(--sub); font-size: 18px; }
+  .id { font-size: 12px; font-weight: 700; color: var(--flow); letter-spacing: .03em; }
+  .name { font-weight: 700; margin: 2px 0 6px; }
+  .job { font-size: 13px; background: color-mix(in srgb, var(--flow) 12%, transparent); border-radius: 6px; padding: 4px 7px; margin-bottom: 7px; }
+  ul { margin: 0; padding-left: 17px; font-size: 13px; }
+  li { margin: 2px 0; }
+  .go { font-size: 12px; color: var(--sub); margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
+  .warn { color: var(--warn); font-weight: 600; }
+  .A { --flow: var(--a); } .B { --flow: var(--b); } .C { --flow: var(--c); } .D { --flow: var(--d); } .L { --flow: var(--later); }
+  .entries { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .entry { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; min-width: 0; }
+  .entry b { display: block; margin-bottom: 2px; }
+  .entry.later { border-style: dashed; }
+  .branch { margin: 0 0 0 4px; font-size: 13px; color: var(--sub); }
+  .branch b { color: var(--ink); }
+  .qs { background: var(--card); border: 2px solid var(--ink); border-radius: 14px; padding: 18px 20px; margin-top: 40px; }
+  .qs h2 { margin-top: 0; }
+  .qs ol { padding-left: 20px; margin: 0; display: grid; gap: 12px; }
+  .qs li { font-size: 14.5px; max-width: 75ch; }
+  .qs .now { color: var(--sub); font-size: 13px; display: block; }
+  code { font-size: 12.5px; }
+  @media (max-width: 480px) { h1 { font-size: 24px; } .card { flex-basis: 200px; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+
+<main>
+  <h1>독서 앱 화면 흐름 v0.1</h1>
+  <div class="meta">초안 · 대표 피드백용 · 2026-11-23 · 근거: <code>reading/planning/concept.md</code> v0.2, <code>reading/research/r6-return-loop.md</code> 7절</div>
+  <div class="legend">
+    <span><i class="sw"></i>MVP 화면</span>
+    <span><i class="sw later"></i>나중 또는 대체 경로</span>
+    <span><span class="warn">⚠️</span>아직 확정되지 않은 것</span>
+    <span>★ 차별점이 보이는 화면</span>
+  </div>
+
+  <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  E1(["처음 · 토스 검색/전체탭"]) --> A1
+  E2(["알림 ⚠️"]) --> C1
+  E3(["최근 실행 · 찜"]) --> D1
+  subgraph A["A 처음 한 번"]
+    direction LR
+    A1["A1 첫 화면"] --> A2["A2 곱씹기 체험"] --> A3["A3 내 문장 권하기"] --> A4["A4 돌아올 시각 정하기"]
+  end
+  subgraph B["B 문장 저장"]
+    direction LR
+    B1["B1 입력 방법"] --> B2["B2 글자 추출"] --> B3["B3 문장 고르기"] --> B4["B4 책 붙이기"] --> B5["B5 저장 완료"]
+  end
+  subgraph C["C 오늘의 문장 · 매일"]
+    direction LR
+    C1["C1 오늘의 문장"] --> C2["C2 곱씹기 질문"] --> C3["C3 ★ N주 전의 나"] --> C4["C4 오늘 끝"]
+  end
+  subgraph D["D 홈과 서재"]
+    direction LR
+    D1["D1 홈"] --> D2["D2 ★ 문장 타임라인"]
+    D1 --> D3["D3 책별 모아 보기"] --> D2
+    D1 --> D4["D4 설정"]
+  end
+  A3 -- "사진 / 직접 쓰기" --> B1
+  A3 -- "나중에" --> A4
+  B5 -. "처음이면" .-> A4
+  A4 --> D1
+  B5 --> D1
+  C4 --> D1
+  D1 -- "오늘의 문장" --> C1
+  D1 -- "+ 문장 저장" --> B1
+</pre>
+  </div>
+
+  <h2>들어오는 길</h2>
+  <p class="desc">사용자가 앱에 들어오는 경로와, 각각 처음 보게 되는 화면</p>
+  <div class="entries">
+    <div class="entry"><b>처음 (토스 검색·전체탭·추천)</b>→ A1 첫 화면</div>
+    <div class="entry"><b>알림을 눌러서</b>→ C1 오늘의 문장 (바로 이동)<br><span class="warn">⚠️ 매일 글귀 알림이 기능성으로 인정되는지 미확인 (inbox I-4)</span></div>
+    <div class="entry"><b>최근 실행·찜하기로</b>→ D1 홈. 알림을 거절한 사람의 주된 재방문 길</div>
+    <div class="entry later"><b>공유 링크로 (나중)</b>→ 공유된 문장 미리보기 → A1</div>
+  </div>
+
+  <h2 class="A"><span class="tag">A</span>처음 한 번: 가치를 먼저 보여 주기</h2>
+  <p class="desc">로그인이나 알림 동의를 먼저 묻지 않는다. 고전 문장으로 곱씹기를 먼저 겪게 한 뒤에 묻는다</p>
+  <div class="row">
+    <div class="card A">
+      <div class="id">A1</div><div class="name">첫 화면</div>
+      <div class="job">이 앱이 뭔지 3초 안에 안다</div>
+      <ul><li>"읽은 문장이 다시 돌아와요" 한 줄</li><li>예시 문장 카드 1장 (저작권 만료 고전) <span class="warn">⚠️ 출처 D-R4</span></li><li>[이 문장 곱씹어 보기]</li></ul>
+      <div class="go">탭 1 · 로그인 없음</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card A">
+      <div class="id">A2</div><div class="name">곱씹기 체험</div>
+      <div class="job">곱씹기를 한 번 해 본다</div>
+      <ul><li>문장 카드 + 곱씹기 질문 1개</li><li>한 줄 답 입력, [건너뛰기]</li><li>"이 생각은 다음에 이 문장이 돌아올 때 다시 보여 드려요"</li></ul>
+      <div class="go">탭 1~2 + 입력</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card A">
+      <div class="id">A3</div><div class="name">내 문장 첫 저장 권하기</div>
+      <div class="job">내 문장 하나를 넣어 본다</div>
+      <ul><li>"요즘 마음에 남은 문장 있어요?"</li><li>[사진으로] [직접 쓰기] → B 흐름</li><li>[나중에] → A4</li></ul>
+      <div class="go">탭 1</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card A">
+      <div class="id">A4</div><div class="name">돌아올 시각 정하기 (알림 동의)</div>
+      <div class="job">문장이 언제 돌아올지 정한다</div>
+      <ul><li>시각 선택 (기본값 비움, 분 단위)</li><li>동의문: "매일 정한 시각에 저장한 글귀 1개"</li><li>[받을게요] → 토스 알림 동의 창</li><li>[괜찮아요] → D1 + 찜하기 안내</li></ul>
+      <div class="go">탭 2~3 · <span class="warn">⚠️ 기능성 인정 전</span></div>
+    </div>
+  </div>
+
+  <h2 class="B"><span class="tag">B</span>문장 저장: 목표 30초</h2>
+  <p class="desc">홈의 [+ 문장 저장] 또는 A3에서 시작. 입력은 경쟁 앱 수준으로 따라가고 빠르게 끝낸다</p>
+  <div class="row">
+    <div class="card B">
+      <div class="id">B1</div><div class="name">입력 방법 고르기</div>
+      <div class="job">어떻게 넣을지 고른다</div>
+      <ul><li>[촬영] [앨범에서 고르기] [직접 쓰기]</li><li>카메라·앨범 권한은 이때 처음 묻는다</li></ul>
+      <div class="go">탭 1</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card B">
+      <div class="id">B2</div><div class="name">글자 추출</div>
+      <div class="job">기다린다 (몇 초)</div>
+      <ul><li>사진 → 글자</li><li>실패하면 직접 쓰기로 넘어감</li></ul>
+      <div class="go"><span class="warn">⚠️ 기기에서 할지 서버에서 할지 D-R4·D-E1</span></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card B">
+      <div class="id">B3</div><div class="name">문장 고르기</div>
+      <div class="job">남길 부분만 고른다</div>
+      <ul><li>추출된 글에서 드래그로 범위 선택</li><li>오타 고치기</li></ul>
+      <div class="go">드래그 1 + 탭 1</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card B">
+      <div class="id">B4</div><div class="name">책 붙이기</div>
+      <div class="job">어느 책인지 남긴다</div>
+      <ul><li>최근 책 먼저 보여 주기</li><li>책 검색 <span class="warn">⚠️ API D-R4</span></li><li>쪽수 (선택)</li><li>책 없이 저장도 가능</li></ul>
+      <div class="go">탭 1~2</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card B">
+      <div class="id">B5</div><div class="name">저장 완료</div>
+      <div class="job">언제 돌아오는지 안다</div>
+      <ul><li>"내일 다시 돌아와요"</li><li>선택: 지금 드는 생각 한 줄</li><li>[완료] → D1 (처음이면 A4)</li></ul>
+      <div class="go">탭 1 · 촬영 기준 전체 약 6탭</div>
+    </div>
+  </div>
+
+  <h2 class="C"><span class="tag">C</span>오늘의 문장: 매일, 핵심</h2>
+  <p class="desc">같은 문장이 1일 → 3일 → 7일 → 21일 간격으로 돌아온다. 돌아올 때마다 예전 생각을 함께 보여 준다</p>
+  <div class="row">
+    <div class="card C">
+      <div class="id">C1</div><div class="name">오늘의 문장</div>
+      <div class="job">돌아온 문장을 다시 읽는다</div>
+      <ul><li>글귀 카드 (명조·종이색) + 책·쪽</li><li>알림을 누르면 바로 이 화면</li><li>알림 본문은 글귀 앞부분만 <span class="warn">⚠️ I-4(b) 미정</span></li></ul>
+      <div class="go">들어오자마자 보임</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card C">
+      <div class="id">C2</div><div class="name">곱씹기 질문</div>
+      <div class="job">한 줄로 생각을 남긴다</div>
+      <ul><li>AI 질문 1개 <span class="warn">⚠️ 비용 D-R3</span></li><li>한 줄 입력, [건너뛰기]</li></ul>
+      <div class="go">탭 1 + 입력</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card C star">
+      <div class="id">C3 ★</div><div class="name">N주 전의 나</div>
+      <div class="job">예전 내 생각과 비교한다</div>
+      <ul><li>"3주 전의 나는 이렇게 읽었어요"</li><li>이 문장에 남긴 생각을 날짜순으로</li><li>두 번째로 돌아온 문장부터 보임</li></ul>
+      <div class="go">스크롤만</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card C">
+      <div class="id">C4</div><div class="name">오늘 끝</div>
+      <div class="job">끝났다는 걸 안다</div>
+      <ul><li>"다음엔 3일 뒤에 돌아와요"</li><li>배너 광고 자리 (전면 광고 없음)</li><li>[홈으로]</li></ul>
+      <div class="go">탭 1 · 하루 약 1분</div>
+    </div>
+  </div>
+  <p class="branch"><b>갈림길:</b> 오늘 돌아올 문장이 없으면 고전 문장 1개로 C 흐름을 하거나, "새 문장을 저장해 볼까요?" → B1</p>
+
+  <h2 class="D"><span class="tag">D</span>홈과 서재</h2>
+  <p class="desc">매일 다시 들어왔을 때와, 쌓인 문장을 둘러볼 때</p>
+  <div class="row">
+    <div class="card D">
+      <div class="id">D1</div><div class="name">홈</div>
+      <div class="job">오늘 할 일을 바로 본다</div>
+      <ul><li>위: 오늘의 문장 (아직 / 끝)</li><li>가운데: 최근 저장한 문장</li><li>아래 고정: [+ 문장 저장]</li><li>알림 거절자: 찜하기 안내</li></ul>
+      <div class="go">→ C1 · → B1 · → D2 · → D3</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card D star">
+      <div class="id">D2 ★</div><div class="name">문장 타임라인 (문장 일기)</div>
+      <div class="job">한 문장에 쌓인 생각을 본다</div>
+      <ul><li>문장 + 날짜별 생각</li><li>다음에 돌아올 날</li><li>수정·삭제</li></ul>
+    </div>
+    <div class="arrow">·</div>
+    <div class="card D">
+      <div class="id">D3</div><div class="name">책별 모아 보기</div>
+      <div class="job">책 단위로 문장을 본다</div>
+      <ul><li>책 목록 (표지, 문장 수)</li><li>책 → 그 책의 문장들 → D2</li></ul>
+    </div>
+    <div class="arrow">·</div>
+    <div class="card D">
+      <div class="id">D4</div><div class="name">설정</div>
+      <div class="job">알림과 내 데이터를 관리한다</div>
+      <ul><li>돌아올 시각 바꾸기·끄기</li><li>내 데이터 삭제</li><li>로그인 연결 <span class="warn">⚠️ 사업자 등록 뒤에만 토스 로그인 가능</span></li></ul>
+    </div>
+  </div>
+
+  <h2 class="L"><span class="tag">나중</span>MVP 이후</h2>
+  <p class="desc">기획 v0.2에서 MVP 밖으로 뺀 것</p>
+  <div class="row">
+    <div class="card L later"><div class="id">L1</div><div class="name">글귀 카드 공유</div><ul><li>공유 링크 → 받은 사람은 A1로</li><li><span class="warn">⚠️ 저작권 D-R4</span></li></ul></div>
+    <div class="arrow">·</div>
+    <div class="card L later"><div class="id">L2</div><div class="name">지금 내 상황에 맞는 문장</div><ul><li>AI가 내 문장 중에서 골라 줌</li><li>문장이 쌓인 뒤</li></ul></div>
+    <div class="arrow">·</div>
+    <div class="card L later"><div class="id">L3</div><div class="name">전자책 하이라이트 가져오기</div><ul><li>국내 전자책은 공식 연동 수단이 없음 (R1)</li></ul></div>
+    <div class="arrow">·</div>
+    <div class="card L later"><div class="id">L4</div><div class="name">독서 모임</div><ul><li>친구 앱과 연결 후보</li></ul></div>
+  </div>
+
+  <section class="qs">
+    <h2>피드백 받고 싶은 것</h2>
+    <ol>
+      <li><b>첫 화면:</b> 고전 문장으로 곱씹기 체험부터 (A1 → A2) vs 바로 내 문장 저장부터 (A3)?
+        <span class="now">지금 안: 체험부터. 내 문장이 없어도 첫날 가치를 느끼게 하려고</span></li>
+      <li><b>알림 동의 시점:</b> 첫 체험·첫 저장 직후 (A4) vs 다음날 처음 문장이 돌아왔을 때?
+        <span class="now">지금 안: 첫날 바로. 단, 체험으로 가치를 본 뒤에 묻는다</span></li>
+      <li><b>홈의 중심:</b> 오늘의 문장 (지금 안) vs 저장한 문장 목록(서재)?</li>
+      <li><b>저장 직후 "첫 생각" 받기:</b> 선택으로 받기 (지금 안) vs 저장만 빠르게 하고 생각은 돌아왔을 때만?</li>
+      <li><b>로그인:</b> 사업자 등록 전에는 토스 로그인을 못 쓴다. 처음엔 로그인 없이 시작해도 될까요? (기기를 바꾸면 문장을 잃을 수 있음)</li>
+      <li><b>연속 기록:</b> "N일째 곱씹는 중"을 넣을까요? 듀오링고는 7일 연속 달성 시 다음날 복귀가 2.4배였지만(R6), 압박으로 느껴질 수 있어요</li>
+      <li>빠졌거나 순서가 이상한 화면, 이름이 어색한 화면</li>
+    </ol>
+  </section>
+</main>

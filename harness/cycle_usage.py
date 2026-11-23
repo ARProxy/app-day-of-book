@@ -20,7 +20,7 @@ TOKEN_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_t
 
 def _read_usage(path: Path) -> dict:
     seen: set[str] = set()
-    total = {k: 0 for k in TOKEN_KEYS} | {"weighted": 0.0, "web_search": 0, "web_fetch": 0, "calls": 0}
+    total = {k: 0 for k in TOKEN_KEYS} | {"weighted": 0.0, "web_search": 0, "web_fetch": 0, "calls": 0, "models": set()}
     for line in path.read_text().splitlines():
         try:
             message = json.loads(line).get("message") or {}
@@ -37,6 +37,7 @@ def _read_usage(path: Path) -> dict:
         total["web_search"] += tools.get("web_search_requests") or 0
         total["web_fetch"] += tools.get("web_fetch_requests") or 0
         total["calls"] += 1
+        total["models"].add(message.get("model", "unknown"))
     return total
 
 
@@ -52,10 +53,11 @@ def session_usage(session_id: str) -> dict:
         usage = _read_usage(path)
         if role in by_role:
             for k, v in usage.items():
-                by_role[role][k] += v
+                by_role[role][k] = by_role[role][k] | v if k == "models" else by_role[role][k] + v
         else:
             by_role[role] = usage
-    total = {k: sum(r[k] for r in by_role.values()) for k in next(iter(by_role.values()), {})}
+    total = {k: sum(r[k] for r in by_role.values()) for k in next(iter(by_role.values()), {}) if k != "models"}
+    total["models"] = set().union(*(r["models"] for r in by_role.values())) if by_role else set()
     return {**by_role, "total": total}
 
 
@@ -72,7 +74,7 @@ def main() -> None:
         for role, u in usage.items():
             print(f"{role:<14}{u['calls']:>5}{_fmt(u['input_tokens']):>9}{_fmt(u['cache_creation_input_tokens']):>10}"
                   f"{_fmt(u['cache_read_input_tokens']):>10}{_fmt(u['output_tokens']):>8}{_fmt(u['weighted']):>9}"
-                  f"{u['weighted'] / total_weighted:>7.0%}{u['web_search']:>5}{u['web_fetch']:>5}")
+                  f"{u['weighted'] / total_weighted:>7.0%}{u['web_search']:>5}{u['web_fetch']:>5}  {','.join(sorted(u['models']))}")
 
 
 if __name__ == "__main__":

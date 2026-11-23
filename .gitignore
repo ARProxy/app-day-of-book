@@ -5,3 +5,9 @@ harness/PAUSE
 
 __pycache__/
 .DS_Store
+
+# 개발 산출물 (서버는 reading/server/.gitignore가 따로 있다)
+reading/web/node_modules/
+reading/web/dist/
+.env
+.env.*

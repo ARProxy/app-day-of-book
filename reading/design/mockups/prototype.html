@@ -1,0 +1,551 @@
+<title>문장일기 모바일 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* 레이아웃: 폰 틀(375px 기준) 하나에 화면 하나씩. 화면 전환은 스크립트 없이 라디오 버튼 + label로 동작하고,
+     스크립트는 입력값 이어 붙이기 같은 보조 기능만 한다. 오른쪽(좁으면 아래)은 지금 화면의 설계 메모 */
+  :root {
+    --page: #e9ecf0; --page-ink: #191f28; --page-sub: #5f6874; --frame: #191f28;
+    --app-bg: #ffffff; --app-gray: #f2f4f6; --line: #e5e8eb;
+    --ink: #191f28; --sub: #4e5968; --mute: #8b95a1;
+    --blue: #3182f6; --blue-weak: #e8f3ff; --blue-strong: #1b64da; --on-blue: #ffffff;
+    --paper: #faf6ee; --paper-ink: #2b2925; --paper-sub: #8a8172; --paper-line: #ece4d3;
+    --warn: #d6336c; --dim: rgba(0, 0, 0, .45);
+    --sans: "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+    --serif: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #0f1114; --page-ink: #e9ecf0; --page-sub: #a3acb8; --frame: #3a3f47;
+      --app-bg: #17171c; --app-gray: #202027; --line: #2c2c35;
+      --ink: #e4e4e7; --sub: #b0b0b8; --mute: #7d7d87;
+      --blue: #4d8eff; --blue-weak: #1f2a3d; --blue-strong: #8ab4ff; --on-blue: #ffffff;
+      --paper: #26231e; --paper-ink: #efe7d8; --paper-sub: #a69c8a; --paper-line: #39342b;
+      --warn: #ff6b9a; --dim: rgba(0, 0, 0, .6); color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #0f1114; --page-ink: #e9ecf0; --page-sub: #a3acb8; --frame: #3a3f47;
+    --app-bg: #17171c; --app-gray: #202027; --line: #2c2c35;
+    --ink: #e4e4e7; --sub: #b0b0b8; --mute: #7d7d87;
+    --blue: #4d8eff; --blue-weak: #1f2a3d; --blue-strong: #8ab4ff; --on-blue: #ffffff;
+    --paper: #26231e; --paper-ink: #efe7d8; --paper-sub: #a69c8a; --paper-line: #39342b;
+    --warn: #ff6b9a; --dim: rgba(0, 0, 0, .6); color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--page); color: var(--page-ink); font: 15px/1.55 var(--sans); }
+  .nav-radio { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding-block: 20px 48px;
+          padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+          display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start; }
+  .left { display: grid; gap: 12px; justify-items: center; min-width: 0; }
+  .hint { font-size: 13px; color: var(--page-sub); text-align: center; max-width: 390px; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  /* 폰 틀 */
+  .phone { width: 390px; height: 800px; max-width: 100%; border: 10px solid var(--frame); border-radius: 46px;
+           background: var(--app-bg); color: var(--ink); overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .status { height: 40px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 14px; font-weight: 600; }
+  .screen { display: none; flex: 1; flex-direction: column; min-height: 0; position: relative; }
+  .nav { height: 48px; flex: 0 0 auto; display: grid; grid-template-columns: 48px 1fr 72px; align-items: center; padding: 0 8px; }
+  .nav .back { font-size: 28px; line-height: 1; color: var(--ink); display: grid; place-items: center; height: 44px; cursor: pointer; }
+  .nav .title { text-align: center; font-weight: 700; font-size: 16px; }
+  .nav .side { display: flex; justify-content: flex-end; gap: 14px; color: var(--sub); font-size: 18px; padding-right: 10px; }
+  .content { flex: 1; overflow-y: auto; padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .cta { flex: 0 0 auto; padding: 12px 20px 22px; display: grid; gap: 8px; background: var(--app-bg); }
+  .h { font-size: 24px; line-height: 1.4; font-weight: 700; margin: 6px 0 0; text-wrap: balance; }
+  .p { color: var(--sub); margin: 0; font-size: 15.5px; }
+  .small { font-size: 13px; color: var(--mute); margin: 0; }
+  .center { text-align: center; }
+  .btn { height: 54px; border-radius: 14px; font: 600 17px var(--sans); border: 0; cursor: pointer; width: 100%;
+         display: grid; place-items: center; user-select: none; }
+  .btn.primary { background: var(--blue); color: var(--on-blue); }
+  .btn.secondary { background: var(--blue-weak); color: var(--blue-strong); }
+  .btn.ghost { background: transparent; color: var(--sub); height: 44px; font-size: 15px; }
+
+  /* 글귀 카드 */
+  .quote { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-line); border-radius: 20px; padding: 26px 22px 20px; }
+  .quote p { font-family: var(--serif); font-size: 20px; line-height: 1.9; margin: 0; word-break: keep-all; }
+  .quote .src { font-size: 13px; color: var(--paper-sub); margin-top: 16px; display: flex; justify-content: space-between; gap: 8px; }
+  .quote.sm p { font-size: 17px; line-height: 1.8; }
+  .badge { align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--blue-strong); background: var(--blue-weak); border-radius: 99px; padding: 3px 10px; }
+  .ask { background: var(--app-gray); border-radius: 16px; padding: 16px; }
+  .ask .who { font-size: 12.5px; color: var(--mute); margin-bottom: 4px; }
+  .ask .q { font-weight: 700; font-size: 17px; line-height: 1.5; }
+  textarea { width: 100%; min-height: 96px; resize: none; border: 1.5px solid var(--line); border-radius: 14px; padding: 14px;
+             font: 16px/1.55 var(--sans); color: var(--ink); background: var(--app-bg); }
+  textarea:focus, input[type="text"]:focus, input[type="number"]:focus { border-color: var(--blue); outline: none; }
+  input[type="text"], input[type="number"] { width: 100%; height: 52px; border: 1.5px solid var(--line); border-radius: 14px; padding: 0 14px;
+             font: 16px var(--sans); color: var(--ink); background: var(--app-bg); }
+  .list { display: grid; }
+  .item { display: flex; gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--ink); cursor: pointer; }
+  .item:last-child { border-bottom: 0; }
+  .item .t { font-weight: 600; } .item .s { font-size: 13px; color: var(--mute); }
+  .item .grow { flex: 1; min-width: 0; }
+  .item .chev { color: var(--mute); font-size: 20px; }
+  .cover { width: 40px; height: 56px; border-radius: 4px; flex: 0 0 auto; background: var(--c, #8b95a1); }
+  .opt { display: flex; align-items: center; gap: 14px; padding: 18px 16px; background: var(--app-gray); border-radius: 16px; color: var(--ink); cursor: pointer; }
+  .opt .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--app-bg); display: grid; place-items: center; font-size: 20px; flex: 0 0 auto; }
+  .opt .t { font-weight: 700; display: block; } .opt .s { font-size: 13px; color: var(--mute); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip { border: 1.5px solid var(--line); background: var(--app-bg); color: var(--ink); border-radius: 12px; padding: 12px 14px; font-weight: 600; cursor: pointer; }
+  .chips input:checked + .chip { border-color: var(--blue); background: var(--blue-weak); color: var(--blue-strong); }
+  .chips input:focus-visible + .chip { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .consent { font-size: 13.5px; color: var(--sub); background: var(--app-gray); border-radius: 12px; padding: 12px 14px; }
+  .photo { height: 200px; border-radius: 16px; background: repeating-linear-gradient(0deg, var(--paper) 0 26px, var(--paper-line) 26px 27px);
+           border: 1px solid var(--paper-line); position: relative; overflow: hidden; }
+  .scan { position: absolute; left: 0; right: 0; height: 3px; background: var(--blue); top: 0; animation: scan 1.6s ease-in-out infinite; }
+  @keyframes scan { 0% { top: 0 } 50% { top: calc(100% - 3px) } 100% { top: 0 } }
+  @media (prefers-reduced-motion: reduce) { .scan { animation: none; top: 50%; } }
+  .extract { background: var(--paper); border: 1px solid var(--paper-line); border-radius: 16px; padding: 18px; font-family: var(--serif); font-size: 17px; line-height: 2; color: var(--paper-ink); }
+  .extract .sent { border-radius: 4px; }
+  .extract .sent.picked { background: color-mix(in srgb, var(--blue) 25%, transparent); box-shadow: 0 2px 0 var(--blue); }
+  .timeline { display: grid; gap: 14px; position: relative; padding-left: 18px; }
+  .timeline::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+  .tl { position: relative; }
+  .tl::before { content: ""; position: absolute; left: -18px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--app-bg); border: 2px solid var(--mute); }
+  .tl.now::before { border-color: var(--blue); background: var(--blue); }
+  .tl .d { font-size: 12.5px; color: var(--mute); font-weight: 600; }
+  .tl .b { font-size: 15px; background: var(--app-gray); border-radius: 12px; padding: 10px 12px; margin-top: 4px; }
+  .tl.now .b { background: var(--blue-weak); }
+  .ad { border: 1px dashed var(--mute); border-radius: 12px; height: 64px; display: grid; place-items: center; font-size: 12.5px; color: var(--mute); }
+  .banner { display: flex; gap: 10px; align-items: flex-start; background: var(--blue-weak); color: var(--blue-strong); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+  .section-t { font-weight: 700; font-size: 17px; margin: 6px 0 -6px; display: flex; justify-content: space-between; align-items: baseline; }
+  .linkish { font-size: 13.5px; color: var(--mute); font-weight: 500; cursor: pointer; }
+  .today { display: block; border-radius: 20px; background: var(--paper); border: 1px solid var(--paper-line); padding: 18px 18px 16px; cursor: pointer; color: var(--paper-ink); }
+  .today .lbl { font-size: 13px; font-weight: 700; color: var(--blue-strong); }
+  .today p { font-family: var(--serif); font-size: 18px; line-height: 1.8; margin: 8px 0 10px; }
+  .today .src { font-size: 12.5px; color: var(--paper-sub); }
+  .fab { position: absolute; left: 20px; right: 20px; bottom: 22px; }
+  .row2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .big-ok { font-size: 44px; text-align: center; margin-top: 26px; color: var(--blue); }
+  .switch { width: 50px; height: 30px; border-radius: 99px; background: var(--blue); position: relative; flex: 0 0 auto; }
+  .switch::after { content: ""; position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+  .muted-row { opacity: .5; }
+  .sheet-bg { position: absolute; inset: 0; background: var(--dim); display: flex; align-items: flex-end; }
+  .sheet { background: var(--app-bg); width: 100%; border-radius: 24px 24px 0 0; padding: 22px 20px 26px; display: grid; gap: 14px; }
+  .sheet .tag { font-size: 11px; color: var(--mute); }
+
+  /* 아래 이전/다음 */
+  .stepper { display: flex; gap: 8px; width: 390px; max-width: 100%; }
+  .stepper .sbtn { flex: 1; text-align: center; font: 600 14px var(--sans); color: var(--page-ink); background: var(--app-bg); border: 1px solid var(--line);
+                   border-radius: 12px; padding: 11px 8px; cursor: pointer; display: none; }
+  .stepper .pos { flex: 0 0 auto; align-self: center; font-size: 13px; color: var(--page-sub); display: none; }
+  .jumps { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 390px; }
+  .jumps label { font-size: 12px; font-weight: 600; color: var(--page-sub); background: var(--app-bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; cursor: pointer; }
+
+  /* 설계 메모 */
+  .notes { width: 380px; max-width: 100%; min-width: 0; background: var(--app-bg); color: var(--ink); border-radius: 18px; padding: 20px; }
+  .note { display: none; gap: 12px; }
+  .note .nid { font-size: 13px; font-weight: 700; color: var(--blue-strong); letter-spacing: .03em; }
+  .note h2 { margin: 0; font-size: 20px; line-height: 1.35; text-wrap: balance; }
+  .note .job { background: var(--blue-weak); color: var(--blue-strong); border-radius: 10px; padding: 8px 10px; font-size: 14px; font-weight: 600; }
+  .note ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 14px; color: var(--sub); }
+  .note .warn { color: var(--warn); }
+  .notes .foot { font-size: 12.5px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px; }
+
+  /* 화면 전환: 선택된 라디오에 맞는 화면·메모·이전/다음만 보인다 (스크립트 없이 동작) */
+  #go-D1:checked ~ .wrap [data-s="D1"], #go-C1:checked ~ .wrap [data-s="C1"], #go-C2:checked ~ .wrap [data-s="C2"],
+  #go-C3:checked ~ .wrap [data-s="C3"], #go-C4:checked ~ .wrap [data-s="C4"], #go-B1:checked ~ .wrap [data-s="B1"],
+  #go-B2:checked ~ .wrap [data-s="B2"], #go-B3:checked ~ .wrap [data-s="B3"], #go-B3m:checked ~ .wrap [data-s="B3m"],
+  #go-B4:checked ~ .wrap [data-s="B4"], #go-B5:checked ~ .wrap [data-s="B5"], #go-D2:checked ~ .wrap [data-s="D2"],
+  #go-D3:checked ~ .wrap [data-s="D3"], #go-D4:checked ~ .wrap [data-s="D4"], #go-A1:checked ~ .wrap [data-s="A1"],
+  #go-A2:checked ~ .wrap [data-s="A2"], #go-A3:checked ~ .wrap [data-s="A3"], #go-A4:checked ~ .wrap [data-s="A4"],
+  #go-A5:checked ~ .wrap [data-s="A5"] { display: flex; }
+  #go-D1:checked ~ .wrap .note[data-s="D1"], #go-C1:checked ~ .wrap .note[data-s="C1"], #go-C2:checked ~ .wrap .note[data-s="C2"],
+  #go-C3:checked ~ .wrap .note[data-s="C3"], #go-C4:checked ~ .wrap .note[data-s="C4"], #go-B1:checked ~ .wrap .note[data-s="B1"],
+  #go-B2:checked ~ .wrap .note[data-s="B2"], #go-B3:checked ~ .wrap .note[data-s="B3"], #go-B3m:checked ~ .wrap .note[data-s="B3m"],
+  #go-B4:checked ~ .wrap .note[data-s="B4"], #go-B5:checked ~ .wrap .note[data-s="B5"], #go-D2:checked ~ .wrap .note[data-s="D2"],
+  #go-D3:checked ~ .wrap .note[data-s="D3"], #go-D4:checked ~ .wrap .note[data-s="D4"], #go-A1:checked ~ .wrap .note[data-s="A1"],
+  #go-A2:checked ~ .wrap .note[data-s="A2"], #go-A3:checked ~ .wrap .note[data-s="A3"], #go-A4:checked ~ .wrap .note[data-s="A4"],
+  #go-A5:checked ~ .wrap .note[data-s="A5"] { display: grid; }
+  #go-D1:checked ~ .wrap .stepper [data-s="D1"], #go-C1:checked ~ .wrap .stepper [data-s="C1"], #go-C2:checked ~ .wrap .stepper [data-s="C2"],
+  #go-C3:checked ~ .wrap .stepper [data-s="C3"], #go-C4:checked ~ .wrap .stepper [data-s="C4"], #go-B1:checked ~ .wrap .stepper [data-s="B1"],
+  #go-B2:checked ~ .wrap .stepper [data-s="B2"], #go-B3:checked ~ .wrap .stepper [data-s="B3"], #go-B3m:checked ~ .wrap .stepper [data-s="B3m"],
+  #go-B4:checked ~ .wrap .stepper [data-s="B4"], #go-B5:checked ~ .wrap .stepper [data-s="B5"], #go-D2:checked ~ .wrap .stepper [data-s="D2"],
+  #go-D3:checked ~ .wrap .stepper [data-s="D3"], #go-D4:checked ~ .wrap .stepper [data-s="D4"], #go-A1:checked ~ .wrap .stepper [data-s="A1"],
+  #go-A2:checked ~ .wrap .stepper [data-s="A2"], #go-A3:checked ~ .wrap .stepper [data-s="A3"], #go-A4:checked ~ .wrap .stepper [data-s="A4"],
+  #go-A5:checked ~ .wrap .stepper [data-s="A5"] { display: block; }
+
+  @media (max-width: 520px) {
+    .phone { width: 100%; height: 760px; border-width: 6px; border-radius: 30px; }
+    .notes, .stepper { width: 100%; }
+  }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+
+<input class="nav-radio" type="radio" name="screen" id="go-D1" checked>
+<input class="nav-radio" type="radio" name="screen" id="go-C1">
+<input class="nav-radio" type="radio" name="screen" id="go-C2">
+<input class="nav-radio" type="radio" name="screen" id="go-C3">
+<input class="nav-radio" type="radio" name="screen" id="go-C4">
+<input class="nav-radio" type="radio" name="screen" id="go-B1">
+<input class="nav-radio" type="radio" name="screen" id="go-B2">
+<input class="nav-radio" type="radio" name="screen" id="go-B3">
+<input class="nav-radio" type="radio" name="screen" id="go-B3m">
+<input class="nav-radio" type="radio" name="screen" id="go-B4">
+<input class="nav-radio" type="radio" name="screen" id="go-B5">
+<input class="nav-radio" type="radio" name="screen" id="go-D2">
+<input class="nav-radio" type="radio" name="screen" id="go-D3">
+<input class="nav-radio" type="radio" name="screen" id="go-D4">
+<input class="nav-radio" type="radio" name="screen" id="go-A1">
+<input class="nav-radio" type="radio" name="screen" id="go-A2">
+<input class="nav-radio" type="radio" name="screen" id="go-A3">
+<input class="nav-radio" type="radio" name="screen" id="go-A4">
+<input class="nav-radio" type="radio" name="screen" id="go-A5">
+
+<div class="wrap">
+  <div class="left">
+    <div class="hint">홈에서 시작해요. 폰 안의 버튼을 누르거나, 아래 [다음 ▶]로 순서대로 넘겨 보세요.</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+
+      <!-- D1 홈 -->
+      <section class="screen" data-s="D1">
+        <div class="nav"><span></span><div class="title">문장일기</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content" style="padding-bottom: 96px">
+          <label for="go-C1" class="today">
+            <div class="lbl">오늘 돌아온 문장</div>
+            <p>우리는 만날 때에 떠날 것을 염려하는 것과 같이 떠날 때에…</p>
+            <div class="src">한용운, 『님의 침묵』 · 눌러서 곱씹기 ›</div>
+          </label>
+          <div class="banner"><span>☆</span><span>알림 없이도 쉽게 돌아오려면 오른쪽 위 ⋯에서 <b>찜하기</b>를 눌러 두세요. (알림을 거절한 사람에게만 보여요)</span></div>
+          <div class="section-t">최근 저장한 문장 <label for="go-D3" class="linkish">책별로 보기 ›</label></div>
+          <div class="list">
+            <label for="go-D2" class="item"><span class="grow"><span class="t">"우리는 만날 때에 떠날 것을 염려하는…"</span><br><span class="s">님의 침묵 · 생각 3개 · 12월 14일에 돌아와요</span></span><span class="chev">›</span></label>
+            <label for="go-D2" class="item"><span class="grow"><span class="t">"별 하나에 추억과 별 하나에 사랑과"</span><br><span class="s">하늘과 바람과 별과 시 · 생각 1개 · 내일 돌아와요</span></span><span class="chev">›</span></label>
+            <label for="go-D2" class="item"><span class="grow"><span class="t">"나 보기가 역겨워 가실 때에는…"</span><br><span class="s">진달래꽃 · 생각 2개 · 11월 28일에 돌아와요</span></span><span class="chev">›</span></label>
+          </div>
+          <div class="row2"><span class="small">예시 데이터예요</span><label for="go-D4" class="linkish">설정 ›</label></div>
+        </div>
+        <div class="fab"><label for="go-B1" class="btn primary">+ 문장 저장</label></div>
+      </section>
+
+      <!-- C1 오늘의 문장 -->
+      <section class="screen" data-s="C1">
+        <div class="nav"><label for="go-D1" class="back" aria-label="뒤로">‹</label><div class="title">오늘의 문장</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <span class="badge">세 번째로 돌아온 문장 · 3주 전 저장</span>
+          <div class="quote">
+            <p>우리는 만날 때에 떠날 것을 염려하는 것과 같이 떠날 때에 다시 만날 것을 믿습니다.</p>
+            <div class="src"><span>한용운, 『님의 침묵』 · 12쪽</span></div>
+          </div>
+          <p class="small">천천히 한 번 더 읽어 보세요.</p>
+        </div>
+        <div class="cta"><label for="go-C2" class="btn primary">곱씹기</label></div>
+      </section>
+
+      <!-- C2 곱씹기 질문 -->
+      <section class="screen" data-s="C2">
+        <div class="nav"><label for="go-C1" class="back" aria-label="뒤로">‹</label><div class="title">곱씹기</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <div class="quote sm"><p>우리는 만날 때에 떠날 것을 염려하는 것과 같이 떠날 때에 다시 만날 것을 믿습니다.</p></div>
+          <div class="ask"><div class="who">곱씹기 질문</div><div class="q">요즘 '다시 만날 것을 믿는' 사람이나 일이 있나요?</div></div>
+          <textarea id="c2-text" placeholder="한 줄이면 충분해요" aria-label="오늘의 생각"></textarea>
+        </div>
+        <div class="cta">
+          <label for="go-C3" class="btn primary" id="c2-save">남기기</label>
+          <label for="go-C3" class="btn ghost">건너뛰기</label>
+        </div>
+      </section>
+
+      <!-- C3 N주 전의 나 -->
+      <section class="screen" data-s="C3">
+        <div class="nav"><label for="go-C2" class="back" aria-label="뒤로">‹</label><div class="title">곱씹기</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <h1 class="h">3주 전의 나는<br>이렇게 읽었어요</h1>
+          <div class="timeline">
+            <div class="tl"><div class="d">11월 2일 · 처음 저장한 날</div><div class="b">이별 이야기인 줄 알았는데 이상하게 희망적이다.</div></div>
+            <div class="tl"><div class="d">11월 3일 · 하루 뒤</div><div class="b">이직하면서 헤어진 팀 사람들이 생각났다.</div></div>
+            <div class="tl"><div class="d">11월 6일 · 사흘 뒤</div><div class="b">떠날 때 이미 다시 만날 걸 믿는 마음. 그게 어른스러운 거 같다.</div></div>
+            <div class="tl now"><div class="d">오늘</div><div class="b" id="c3-today">오늘 남긴 생각이 여기에 붙어요</div></div>
+          </div>
+        </div>
+        <div class="cta"><label for="go-C4" class="btn primary">다음</label></div>
+      </section>
+
+      <!-- C4 오늘 끝 -->
+      <section class="screen" data-s="C4">
+        <div class="nav"><span></span><div class="title">곱씹기</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <div class="big-ok">✓</div>
+          <h1 class="h center">오늘의 곱씹기를 마쳤어요</h1>
+          <p class="p center">이 문장은 <b>3주 뒤, 12월 14일</b>에 다시 돌아와요.</p>
+          <div class="ad">배너 광고 자리 (전면 광고 없음)</div>
+        </div>
+        <div class="cta"><label for="go-D1" class="btn primary">홈으로</label></div>
+      </section>
+
+      <!-- B1 입력 방법 -->
+      <section class="screen" data-s="B1">
+        <div class="nav"><label for="go-D1" class="back" aria-label="뒤로">‹</label><div class="title">문장 저장</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <h1 class="h">어떻게 넣을까요?</h1>
+          <label for="go-B2" class="opt"><span class="ic">📷</span><span><span class="t">사진으로 찍기</span><span class="s">종이책 페이지</span></span></label>
+          <label for="go-B2" class="opt"><span class="ic">🖼</span><span><span class="t">앨범에서 고르기</span><span class="s">전자책 스크린샷, 찍어 둔 사진</span></span></label>
+          <label for="go-B3m" class="opt"><span class="ic">✎</span><span><span class="t">직접 쓰기</span><span class="s">짧은 문장이라면</span></span></label>
+          <p class="small">카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요.</p>
+        </div>
+      </section>
+
+      <!-- B2 글자 추출 -->
+      <section class="screen" data-s="B2">
+        <div class="nav"><label for="go-B1" class="back" aria-label="뒤로">‹</label><div class="title">문장 저장</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <h1 class="h">글자를 읽고 있어요</h1>
+          <div class="photo"><div class="scan"></div></div>
+          <p class="small center">몇 초면 끝나요. 시안에서는 아래 버튼으로 넘어가요.</p>
+        </div>
+        <div class="cta">
+          <label for="go-B3" class="btn primary">다 읽었어요 (시안용)</label>
+          <label for="go-B3m" class="btn ghost">직접 쓸게요</label>
+        </div>
+      </section>
+
+      <!-- B3 문장 고르기 -->
+      <section class="screen" data-s="B3">
+        <div class="nav"><label for="go-B1" class="back" aria-label="뒤로">‹</label><div class="title">문장 저장</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <h1 class="h">남길 문장을<br>눌러 주세요</h1>
+          <div class="extract">
+            <span class="sent">님은 갔습니다. </span><span class="sent">아아, 사랑하는 나의 님은 갔습니다. </span><span class="sent">푸른 산빛을 깨치고 단풍나무 숲을 향하여 난 작은 길을 걸어서, 차마 떨치고 갔습니다. </span><span class="sent picked">우리는 만날 때에 떠날 것을 염려하는 것과 같이 떠날 때에 다시 만날 것을 믿습니다.</span>
+          </div>
+          <p class="small">파랗게 칠해진 문장이 고른 문장이에요. 실제 앱은 손가락으로 끌어서 범위를 정하고, 고른 뒤 글자를 고칠 수 있어요.</p>
+        </div>
+        <div class="cta"><label for="go-B4" class="btn primary">다음</label></div>
+      </section>
+
+      <!-- B3m 직접 쓰기 -->
+      <section class="screen" data-s="B3m">
+        <div class="nav"><label for="go-B1" class="back" aria-label="뒤로">‹</label><div class="title">문장 저장</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <h1 class="h">문장을 적어 주세요</h1>
+          <textarea id="b3m-text" placeholder="마음에 남은 문장" aria-label="직접 쓴 문장">박제가 되어 버린 천재를 아시오?</textarea>
+        </div>
+        <div class="cta"><label for="go-B4" class="btn primary">다음</label></div>
+      </section>
+
+      <!-- B4 책 붙이기 -->
+      <section class="screen" data-s="B4">
+        <div class="nav"><label for="go-B3" class="back" aria-label="뒤로">‹</label><div class="title">문장 저장</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <h1 class="h">어느 책의 문장이에요?</h1>
+          <input type="text" id="book-search" placeholder="책 제목이나 지은이로 찾기" aria-label="책 검색">
+          <div class="section-t">최근 책</div>
+          <div class="list">
+            <label for="go-B5" class="item"><span class="cover" style="--c:#6d5a45"></span><span class="grow"><span class="t">님의 침묵</span><br><span class="s">한용운</span></span><span class="chev">›</span></label>
+            <label for="go-B5" class="item"><span class="cover" style="--c:#3e5c76"></span><span class="grow"><span class="t">하늘과 바람과 별과 시</span><br><span class="s">윤동주</span></span><span class="chev">›</span></label>
+            <label for="go-B5" class="item"><span class="cover" style="--c:#7a7f4e"></span><span class="grow"><span class="t">날개</span><br><span class="s">이상</span></span><span class="chev">›</span></label>
+          </div>
+          <input type="number" id="page-no" placeholder="쪽수 (선택)" aria-label="쪽수">
+        </div>
+        <div class="cta"><label for="go-B5" class="btn ghost">책 없이 저장할게요</label></div>
+      </section>
+
+      <!-- B5 저장 완료 -->
+      <section class="screen" data-s="B5">
+        <div class="nav"><span></span><div class="title">문장 저장</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <div class="big-ok">✓</div>
+          <h1 class="h center">저장했어요<br>내일 다시 돌아와요</h1>
+          <div class="quote sm"><p>우리는 만날 때에 떠날 것을 염려하는 것과 같이 떠날 때에 다시 만날 것을 믿습니다.</p><div class="src"><span>한용운, 『님의 침묵』</span></div></div>
+          <textarea id="b5-text" placeholder="지금 드는 생각이 있다면 한 줄 남겨도 돼요 (선택)" aria-label="첫 생각"></textarea>
+        </div>
+        <div class="cta"><label for="go-D1" class="btn primary">완료</label></div>
+      </section>
+
+      <!-- D2 문장 타임라인 -->
+      <section class="screen" data-s="D2">
+        <div class="nav"><label for="go-D1" class="back" aria-label="뒤로">‹</label><div class="title">문장 일기</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <div class="quote sm">
+            <p>우리는 만날 때에 떠날 것을 염려하는 것과 같이 떠날 때에 다시 만날 것을 믿습니다.</p>
+            <div class="src"><span>한용운, 『님의 침묵』 · 12쪽</span></div>
+          </div>
+          <div class="section-t">이 문장에 남긴 생각</div>
+          <div class="timeline">
+            <div class="tl"><div class="d">11월 2일</div><div class="b">이별 이야기인 줄 알았는데 이상하게 희망적이다.</div></div>
+            <div class="tl"><div class="d">11월 3일</div><div class="b">이직하면서 헤어진 팀 사람들이 생각났다.</div></div>
+            <div class="tl"><div class="d">11월 6일</div><div class="b">떠날 때 이미 다시 만날 걸 믿는 마음. 그게 어른스러운 거 같다.</div></div>
+          </div>
+          <div class="consent">다음에 돌아오는 날: <b>12월 14일</b> (21일 간격)</div>
+          <div class="row2"><span class="linkish">문장 고치기</span><span class="linkish" style="color:var(--warn)">삭제</span></div>
+        </div>
+      </section>
+
+      <!-- D3 책별 모아 보기 -->
+      <section class="screen" data-s="D3">
+        <div class="nav"><label for="go-D1" class="back" aria-label="뒤로">‹</label><div class="title">책별로 보기</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <div class="list">
+            <label for="go-D2" class="item"><span class="cover" style="--c:#6d5a45"></span><span class="grow"><span class="t">님의 침묵</span><br><span class="s">한용운 · 문장 4개</span></span><span class="chev">›</span></label>
+            <label for="go-D2" class="item"><span class="cover" style="--c:#3e5c76"></span><span class="grow"><span class="t">하늘과 바람과 별과 시</span><br><span class="s">윤동주 · 문장 3개</span></span><span class="chev">›</span></label>
+            <label for="go-D2" class="item"><span class="cover" style="--c:#8c4f5a"></span><span class="grow"><span class="t">진달래꽃</span><br><span class="s">김소월 · 문장 2개</span></span><span class="chev">›</span></label>
+            <label for="go-D2" class="item"><span class="cover" style="--c:#7a7f4e"></span><span class="grow"><span class="t">날개</span><br><span class="s">이상 · 문장 1개</span></span><span class="chev">›</span></label>
+          </div>
+          <p class="small">예시 데이터예요</p>
+        </div>
+      </section>
+
+      <!-- D4 설정 -->
+      <section class="screen" data-s="D4">
+        <div class="nav"><label for="go-D1" class="back" aria-label="뒤로">‹</label><div class="title">설정</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <div class="list">
+            <div class="item"><span class="grow"><span class="t">문장이 돌아오는 알림</span><br><span class="s">매일 오전 7:30</span></span><span class="switch" aria-hidden="true"></span></div>
+            <label for="go-A4" class="item"><span class="grow"><span class="t">돌아올 시각 바꾸기</span></span><span class="chev">›</span></label>
+            <div class="item muted-row"><span class="grow"><span class="t">토스로 로그인해서 문장 지키기</span><br><span class="s">준비 중이에요</span></span></div>
+            <div class="item"><span class="grow"><span class="t" style="color:var(--warn)">내 문장 모두 지우기</span></span></div>
+          </div>
+          <div class="consent">지금은 로그인 없이 이 기기에만 저장돼요. 기기를 바꾸면 문장이 옮겨지지 않아요.</div>
+          <label for="go-A1" class="btn secondary">처음 사용자 화면 보기 (시안용)</label>
+        </div>
+      </section>
+
+      <!-- A1 첫 화면 -->
+      <section class="screen" data-s="A1">
+        <div class="nav"><span></span><div class="title">문장일기</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <h1 class="h">읽은 문장이<br>다시 돌아와요</h1>
+          <p class="p">마음에 남은 문장을 저장하면, 며칠 뒤 다시 찾아와요. 그때마다 남긴 생각이 쌓여 나만의 문장 일기가 돼요.</p>
+          <div class="quote">
+            <p>죽는 날까지 하늘을 우러러<br>한 점 부끄럼이 없기를</p>
+            <div class="src"><span>윤동주, 「서시」</span><span>예시 문장</span></div>
+          </div>
+          <p class="small">먼저 이 문장으로 한 번 곱씹어 볼까요? 가입 없이 바로 할 수 있어요.</p>
+        </div>
+        <div class="cta"><label for="go-A2" class="btn primary">이 문장 곱씹어 보기</label></div>
+      </section>
+
+      <!-- A2 곱씹기 체험 -->
+      <section class="screen" data-s="A2">
+        <div class="nav"><label for="go-A1" class="back" aria-label="뒤로">‹</label><div class="title">곱씹기</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <div class="quote sm"><p>죽는 날까지 하늘을 우러러<br>한 점 부끄럼이 없기를</p><div class="src"><span>윤동주, 「서시」</span></div></div>
+          <div class="ask"><div class="who">곱씹기 질문</div><div class="q">요즘 나에게 '부끄럼 없는 하루'는 어떤 하루일까요?</div></div>
+          <textarea id="a2-text" placeholder="한 줄이면 충분해요" aria-label="곱씹기 답"></textarea>
+          <p class="small">이 생각은 다음에 이 문장이 돌아올 때 다시 보여 드려요.</p>
+        </div>
+        <div class="cta">
+          <label for="go-A3" class="btn primary">남기기</label>
+          <label for="go-A3" class="btn ghost">건너뛰기</label>
+        </div>
+      </section>
+
+      <!-- A3 내 문장 권하기 -->
+      <section class="screen" data-s="A3">
+        <div class="nav"><label for="go-A2" class="back" aria-label="뒤로">‹</label><div class="title">문장일기</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <h1 class="h">요즘 마음에 남은<br>문장이 있어요?</h1>
+          <p class="p">읽고 있는 책에서 한 문장만 넣어 보세요. 내일 다시 돌아와요.</p>
+          <label for="go-B2" class="opt"><span class="ic">📷</span><span><span class="t">사진으로 찍기</span><span class="s">책 페이지를 찍으면 글자를 읽어 와요</span></span></label>
+          <label for="go-B1" class="opt"><span class="ic">✎</span><span><span class="t">다른 방법으로</span><span class="s">앨범에서 고르거나 직접 써요</span></span></label>
+        </div>
+        <div class="cta"><label for="go-A4" class="btn ghost">나중에 할게요</label></div>
+      </section>
+
+      <!-- A4 돌아올 시각 정하기 -->
+      <section class="screen" data-s="A4">
+        <div class="nav"><label for="go-A3" class="back" aria-label="뒤로">‹</label><div class="title">문장일기</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <h1 class="h">문장이 언제<br>돌아오면 좋을까요?</h1>
+          <p class="p">정한 시각에 하루 한 문장만 보내 드려요.</p>
+          <div class="chips" role="radiogroup" aria-label="돌아올 시각">
+            <input type="radio" name="time" id="t1" checked><label for="t1" class="chip">출근길 · 7:30</label>
+            <input type="radio" name="time" id="t2"><label for="t2" class="chip">점심 · 12:30</label>
+            <input type="radio" name="time" id="t3"><label for="t3" class="chip">자기 전 · 22:30</label>
+            <input type="radio" name="time" id="t4"><label for="t4" class="chip">직접 고르기</label>
+          </div>
+          <div class="consent">매일 정한 시각에, 내가 저장한 글귀 1개를 알림으로 보내요. 설정에서 언제든 바꾸거나 끌 수 있어요.</div>
+        </div>
+        <div class="cta">
+          <label for="go-A5" class="btn primary">받을게요</label>
+          <label for="go-D1" class="btn ghost">괜찮아요</label>
+        </div>
+      </section>
+
+      <!-- A5 토스 알림 동의 창 -->
+      <section class="screen" data-s="A5">
+        <div class="nav"><span></span><div class="title">문장일기</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <div class="content">
+          <h1 class="h">문장이 언제<br>돌아오면 좋을까요?</h1>
+        </div>
+        <div class="sheet-bg">
+          <div class="sheet">
+            <div class="tag">토스가 띄우는 동의 창 · 모양은 예시</div>
+            <div style="font-weight:700;font-size:19px">문장일기에서 알림을 보내려고 해요</div>
+            <div class="consent">매일 정한 시각에, 저장한 글귀 1개</div>
+            <label for="go-D1" class="btn primary">동의하고 받기</label>
+            <label for="go-A4" class="btn ghost">닫기</label>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 이전 / 다음: 홈 → 오늘의 문장 흐름 → 문장 저장 흐름 → 서재 → 처음 사용자 흐름 -->
+    <div class="stepper">
+      <label for="go-A5" class="sbtn" data-s="D1">◀ 이전</label><span class="pos" data-s="D1">1 / 19 홈</span><label for="go-C1" class="sbtn" data-s="D1">다음 ▶</label>
+      <label for="go-D1" class="sbtn" data-s="C1">◀ 이전</label><span class="pos" data-s="C1">2 / 19 오늘의 문장</span><label for="go-C2" class="sbtn" data-s="C1">다음 ▶</label>
+      <label for="go-C1" class="sbtn" data-s="C2">◀ 이전</label><span class="pos" data-s="C2">3 / 19 곱씹기 질문</span><label for="go-C3" class="sbtn" data-s="C2">다음 ▶</label>
+      <label for="go-C2" class="sbtn" data-s="C3">◀ 이전</label><span class="pos" data-s="C3">4 / 19 N주 전의 나</span><label for="go-C4" class="sbtn" data-s="C3">다음 ▶</label>
+      <label for="go-C3" class="sbtn" data-s="C4">◀ 이전</label><span class="pos" data-s="C4">5 / 19 오늘 끝</span><label for="go-B1" class="sbtn" data-s="C4">다음 ▶</label>
+      <label for="go-C4" class="sbtn" data-s="B1">◀ 이전</label><span class="pos" data-s="B1">6 / 19 입력 방법</span><label for="go-B2" class="sbtn" data-s="B1">다음 ▶</label>
+      <label for="go-B1" class="sbtn" data-s="B2">◀ 이전</label><span class="pos" data-s="B2">7 / 19 글자 추출</span><label for="go-B3" class="sbtn" data-s="B2">다음 ▶</label>
+      <label for="go-B2" class="sbtn" data-s="B3">◀ 이전</label><span class="pos" data-s="B3">8 / 19 문장 고르기</span><label for="go-B3m" class="sbtn" data-s="B3">다음 ▶</label>
+      <label for="go-B3" class="sbtn" data-s="B3m">◀ 이전</label><span class="pos" data-s="B3m">9 / 19 직접 쓰기</span><label for="go-B4" class="sbtn" data-s="B3m">다음 ▶</label>
+      <label for="go-B3m" class="sbtn" data-s="B4">◀ 이전</label><span class="pos" data-s="B4">10 / 19 책 붙이기</span><label for="go-B5" class="sbtn" data-s="B4">다음 ▶</label>
+      <label for="go-B4" class="sbtn" data-s="B5">◀ 이전</label><span class="pos" data-s="B5">11 / 19 저장 완료</span><label for="go-D2" class="sbtn" data-s="B5">다음 ▶</label>
+      <label for="go-B5" class="sbtn" data-s="D2">◀ 이전</label><span class="pos" data-s="D2">12 / 19 문장 타임라인</span><label for="go-D3" class="sbtn" data-s="D2">다음 ▶</label>
+      <label for="go-D2" class="sbtn" data-s="D3">◀ 이전</label><span class="pos" data-s="D3">13 / 19 책별로 보기</span><label for="go-D4" class="sbtn" data-s="D3">다음 ▶</label>
+      <label for="go-D3" class="sbtn" data-s="D4">◀ 이전</label><span class="pos" data-s="D4">14 / 19 설정</span><label for="go-A1" class="sbtn" data-s="D4">다음 ▶</label>
+      <label for="go-D4" class="sbtn" data-s="A1">◀ 이전</label><span class="pos" data-s="A1">15 / 19 첫 화면</span><label for="go-A2" class="sbtn" data-s="A1">다음 ▶</label>
+      <label for="go-A1" class="sbtn" data-s="A2">◀ 이전</label><span class="pos" data-s="A2">16 / 19 곱씹기 체험</span><label for="go-A3" class="sbtn" data-s="A2">다음 ▶</label>
+      <label for="go-A2" class="sbtn" data-s="A3">◀ 이전</label><span class="pos" data-s="A3">17 / 19 내 문장 권하기</span><label for="go-A4" class="sbtn" data-s="A3">다음 ▶</label>
+      <label for="go-A3" class="sbtn" data-s="A4">◀ 이전</label><span class="pos" data-s="A4">18 / 19 돌아올 시각</span><label for="go-A5" class="sbtn" data-s="A4">다음 ▶</label>
+      <label for="go-A4" class="sbtn" data-s="A5">◀ 이전</label><span class="pos" data-s="A5">19 / 19 알림 동의 창</span><label for="go-D1" class="sbtn" data-s="A5">처음으로 ▶</label>
+    </div>
+    <div class="jumps" aria-label="화면 바로 가기">
+      <label for="go-D1">홈</label><label for="go-C1">C1</label><label for="go-C2">C2</label><label for="go-C3">C3</label><label for="go-C4">C4</label>
+      <label for="go-B1">B1</label><label for="go-B2">B2</label><label for="go-B3">B3</label><label for="go-B3m">B3m</label><label for="go-B4">B4</label><label for="go-B5">B5</label>
+      <label for="go-D2">D2</label><label for="go-D3">D3</label><label for="go-D4">D4</label>
+      <label for="go-A1">A1</label><label for="go-A2">A2</label><label for="go-A3">A3</label><label for="go-A4">A4</label><label for="go-A5">A5</label>
+    </div>
+  </div>
+
+  <aside class="notes">
+    <div class="note" data-s="D1"><div class="nid">D1</div><h2>홈</h2><div class="job">하려는 일: 오늘 할 일을 바로 본다</div><ul><li>맨 위는 오늘 돌아온 문장 (누르면 곱씹기 시작)</li><li>아래 고정 버튼으로 문장 저장</li><li>찜하기 안내는 알림을 거절한 사람에게만 보인다</li></ul></div>
+    <div class="note" data-s="C1"><div class="nid">C1</div><h2>오늘의 문장</h2><div class="job">하려는 일: 돌아온 문장을 다시 읽는다</div><ul><li>알림을 누르면 바로 이 화면 (딥링크)</li><li>몇 번째로 돌아왔는지, 언제 저장했는지 보여 준다</li><li class="warn">⚠️ 알림 본문에 글귀를 얼마나 넣을지 미정 (inbox I-4 b)</li></ul></div>
+    <div class="note" data-s="C2"><div class="nid">C2</div><h2>곱씹기 질문</h2><div class="job">하려는 일: 한 줄로 생각을 남긴다</div><ul><li>AI가 문장마다 질문 1개를 만든다</li><li class="warn">⚠️ 질문 생성 비용 D-R3</li><li>건너뛰기 가능</li></ul></div>
+    <div class="note" data-s="C3"><div class="nid">C3 ★</div><h2>N주 전의 나</h2><div class="job">하려는 일: 예전 내 생각과 비교한다</div><ul><li>이 앱의 차별점이 보이는 화면</li><li>두 번째로 돌아온 문장부터 보인다</li><li>오늘 남긴 생각이 맨 아래에 붙는다</li></ul></div>
+    <div class="note" data-s="C4"><div class="nid">C4</div><h2>오늘 끝</h2><div class="job">하려는 일: 끝났다는 걸 안다</div><ul><li>다음에 돌아올 날을 알려 준다 (1·3·7·21일 간격)</li><li>광고는 이 화면의 배너만. 전면 광고 없음</li><li>연속 기록은 넣지 않았다 (흐름도 질문 6)</li></ul></div>
+    <div class="note" data-s="B1"><div class="nid">B1</div><h2>입력 방법 고르기</h2><div class="job">하려는 일: 어떻게 넣을지 고른다</div><ul><li>카메라(openCamera)·앨범(fetchAlbumItems) 권한은 이때 처음 묻는다</li><li>전자책은 스크린샷을 앨범에서 고르는 길</li></ul></div>
+    <div class="note" data-s="B2"><div class="nid">B2</div><h2>글자 추출</h2><div class="job">하려는 일: 기다린다 (몇 초)</div><ul><li class="warn">⚠️ 기기 안에서 읽을지 서버에서 읽을지 D-R4·D-E1</li><li>실패하면 직접 쓰기로</li><li>시안에서는 버튼으로 다음 화면에 간다</li></ul></div>
+    <div class="note" data-s="B3"><div class="nid">B3</div><h2>문장 고르기</h2><div class="job">하려는 일: 남길 부분만 고른다</div><ul><li>실제 앱은 손가락으로 끌어서 범위를 정한다</li><li>고른 뒤 오타를 고칠 수 있게 한다</li></ul></div>
+    <div class="note" data-s="B3m"><div class="nid">B3m</div><h2>직접 쓰기</h2><div class="job">하려는 일: 짧은 문장을 바로 적는다</div><ul><li>글자 추출이 실패했을 때도 이 화면</li></ul></div>
+    <div class="note" data-s="B4"><div class="nid">B4</div><h2>책 붙이기</h2><div class="job">하려는 일: 어느 책인지 남긴다</div><ul><li>최근 책을 먼저 보여 줘서 대부분 탭 1번</li><li class="warn">⚠️ 책 검색 API는 D-R4</li><li>쪽수는 선택, 책 없이 저장도 된다</li></ul></div>
+    <div class="note" data-s="B5"><div class="nid">B5</div><h2>저장 완료</h2><div class="job">하려는 일: 언제 돌아오는지 안다</div><ul><li>첫 생각은 선택 (흐름도 질문 4의 지금 안)</li><li>처음 쓰는 사람이면 다음은 알림 시각 정하기(A4), 아니면 홈</li></ul></div>
+    <div class="note" data-s="D2"><div class="nid">D2 ★</div><h2>문장 타임라인</h2><div class="job">하려는 일: 한 문장에 쌓인 생각을 본다</div><ul><li>문장 일기의 본체</li><li>다음에 돌아오는 날과 간격을 보여 준다</li></ul></div>
+    <div class="note" data-s="D3"><div class="nid">D3</div><h2>책별로 보기</h2><div class="job">하려는 일: 책 단위로 문장을 본다</div><ul><li>책 표지는 시안에서 색으로 대신했다</li></ul></div>
+    <div class="note" data-s="D4"><div class="nid">D4</div><h2>설정</h2><div class="job">하려는 일: 알림과 내 데이터를 관리한다</div><ul><li>알림 끄기와 시각 바꾸기</li><li class="warn">⚠️ 토스 로그인은 사업자 등록 뒤에만 가능해서 '준비 중'</li><li>로그인 없이 쓰는 동안은 기기를 바꾸면 문장을 잃는다는 안내</li></ul></div>
+    <div class="note" data-s="A1"><div class="nid">A1</div><h2>첫 화면 (처음 사용자)</h2><div class="job">하려는 일: 이 앱이 뭔지 3초 안에 안다</div><ul><li>로그인·알림 동의를 먼저 묻지 않는다 (가치 먼저)</li><li>예시 문장은 저작권 만료 고전. 실제 출처는 D-R4에서 확인</li><li class="warn">⚠️ 앱 이름 미정 (문장일기는 가칭)</li></ul></div>
+    <div class="note" data-s="A2"><div class="nid">A2</div><h2>곱씹기 체험</h2><div class="job">하려는 일: 곱씹기를 한 번 해 본다</div><ul><li>질문은 AI가 문장마다 만든다</li><li>남긴 생각은 이 문장이 다시 돌아올 때 보인다</li></ul></div>
+    <div class="note" data-s="A3"><div class="nid">A3</div><h2>내 문장 첫 저장 권하기</h2><div class="job">하려는 일: 내 문장 하나를 넣어 본다</div><ul><li>사진이 가장 빠른 길이라 맨 위</li><li>나중에 → 알림 시각 정하기로</li></ul></div>
+    <div class="note" data-s="A4"><div class="nid">A4</div><h2>돌아올 시각 정하기</h2><div class="job">하려는 일: 문장이 언제 돌아올지 정한다</div><ul><li>동의문에 '정한 시각, 내 글귀 1개'를 밝히고 행동 유도 문구는 쓰지 않는다</li><li>받을게요 → 토스 알림 동의 창, 괜찮아요 → 홈에서 찜하기 안내</li><li class="warn">⚠️ 매일 글귀 알림이 기능성으로 인정되는지 미확인 (inbox I-4)</li></ul></div>
+    <div class="note" data-s="A5"><div class="nid">A5</div><h2>알림 동의 창</h2><div class="job">하려는 일: 알림 받기에 동의한다</div><ul><li>토스가 띄우는 창 (requestNotificationAgreement). 모양은 예시</li><li>동의하면 홈으로</li></ul></div>
+    <div class="foot">문장일기는 가칭이에요. 예시 문장은 저작권이 만료된 작품(윤동주, 김소월, 한용운, 이상)이고, 생각·날짜·책 목록은 예시 데이터예요. 버튼·색·간격은 토스 디자인 시스템 근사값이에요. 흐름: 화면 흐름 v0.1.</div>
+  </aside>
+</div>
+
+<script>
+  // 보조 기능만: 오늘 남긴 생각을 다음 화면에 이어 붙이고, 화면이 바뀌면 맨 위로 올린다. 화면 전환 자체는 스크립트 없이 동작한다.
+  try {
+    document.getElementById("c2-save").addEventListener("click", () => {
+      const v = document.getElementById("c2-text").value.trim();
+      document.getElementById("c3-today").textContent = v || "(건너뛰었어요)";
+    });
+    document.querySelectorAll(".nav-radio").forEach(r => r.addEventListener("change", () => {
+      document.querySelectorAll(".screen .content").forEach(c => { c.scrollTop = 0; });
+    }));
+  } catch (e) { /* 보조 기능이 실패해도 화면 전환은 그대로 동작한다 */ }
+</script>

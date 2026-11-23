@@ -3,7 +3,7 @@
 # 작업 규칙
 
 이 프로젝트는 사람(대표)과 Claude 에이전트들이 역할을 나눠 앱인토스 미니앱 두 개(독서 앱, 친구 사귀기 앱)를 리서치하고 기획해서 출시한다.
-야간에는 하네스(`harness/`)가 무인 배치로 기획 사이클을 돌린다.
+하네스(`harness/`)가 2시간마다 무인 배치로 기획·개발 사이클을 돌린다.
 
 ## 역할
 
@@ -18,8 +18,13 @@
 | 데브옵스 | `devops` 에이전트 | 호스팅, 배포, 인증서(mTLS), 모니터링, 백업, 인프라 비용 설계 |
 | 프론트엔드 | `frontend` 에이전트 | 앱인토스 개발 방식, SDK 기능, 화면 구현 구조 설계 |
 | 디자이너 | `designer` 에이전트 | 사용자 흐름, 화면 설계, 정적 HTML 목업, 문구 |
+| 코드 리뷰어 | `reviewer` 에이전트 | 구현 작업을 직접 빌드·테스트해서 승인 또는 반려 |
 
-기술·디자인 역할은 지금(기획 단계) **설계 문서와 정적 목업만** 만든다. 코드 구현은 대표가 개발 단계를 열면 시작하고, 그때 허용 목록을 넓힌다.
+**2026-11-23 대표가 개발 단계를 열었다.** 기획·리서치와 구현을 함께 진행한다.
+- 서버 코드: `reading/server/` (Spring Boot 4.1.3, Java 25 툴체인, Gradle 9.9). 검증: `/Users/dong/fold8-worker/appintoss/reading/server/gradlew -p /Users/dong/fold8-worker/appintoss/reading/server test`
+- 미니앱 코드: `reading/web/` (Vite + React + TypeScript). 검증: `npm --prefix /Users/dong/fold8-worker/appintoss/reading/web run build`
+- 로컬·배포 준비 파일: `reading/infra/`
+- 외부 서비스(토스, OCR, LLM, 책 검색)는 인터페이스와 테스트용 가짜로 만든다. 실제 연결, 키 발급, 배포는 대표와 함께 한다.
 
 ## 폴더
 

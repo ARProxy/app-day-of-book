@@ -25,7 +25,32 @@
       "Bash(git log*)",
       "Bash(git -C /Users/dong/fold8-worker/appintoss status*)",
       "Bash(git -C /Users/dong/fold8-worker/appintoss diff*)",
-      "Bash(git -C /Users/dong/fold8-worker/appintoss log*)"
+      "Bash(git -C /Users/dong/fold8-worker/appintoss log*)",
+      "Bash(/Users/dong/fold8-worker/appintoss/reading/server/gradlew *)",
+      "Bash(./gradlew *)",
+      "Bash(npm --prefix /Users/dong/fold8-worker/appintoss/reading/web *)",
+      "Bash(npm install*)",
+      "Bash(npm ci*)",
+      "Bash(npm run *)",
+      "Bash(npm test*)",
+      "Bash(npm view *)",
+      "Bash(npm ls*)",
+      "Bash(npm create vite*)",
+      "Bash(node --version)",
+      "Bash(java -version*)",
+      "Bash(javap *)",
+      "Bash(docker ps*)",
+      "Bash(docker images*)",
+      "Bash(docker compose *)",
+      "Bash(docker build *)",
+      "Bash(rm /Users/dong/fold8-worker/appintoss/reading/*)",
+      "Bash(mv /Users/dong/fold8-worker/appintoss/reading/*)",
+      "Bash(cp /Users/dong/fold8-worker/appintoss/reading/*)",
+      "Bash(cat *)",
+      "Bash(tail *)",
+      "Bash(find *)",
+      "Bash(sort *)",
+      "Bash(diff *)"
     ],
     "deny": [
       "Bash(git push*)",
@@ -43,7 +68,12 @@
       "Edit(/harness/**)",
       "Edit(/.claude/**)",
       "Read(~/.ssh/**)",
-      "Read(~/.config/fold8/**)"
+      "Read(~/.config/fold8/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.npmrc)",
+      "Read(~/.gradle/gradle.properties)"
     ]
   }
 }

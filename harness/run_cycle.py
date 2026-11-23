@@ -150,9 +150,14 @@ def check_gates(force: bool, state: dict, ledger: list[dict]) -> str | None:
         return "오늘 한도 초과가 이미 발생"
     if any(e["status"] == "auth_error" for e in ran):
         return "오늘 인증 실패가 이미 발생"
+    # 하네스가 대표의 구독 사용량을 다 쓰지 않도록 하루 상한을 둔다 (정가 환산, 서브에이전트 포함).
+    spent = sum(e.get("cost_usd") or 0 for e in ran)
+    if spent >= CONFIG["max_daily_usd"]:
+        return f"오늘 사용량 상한 도달 (정가 환산 ${spent:.1f} / ${CONFIG['max_daily_usd']})"
     if len(ran) >= state["cycles_per_day"]:
         return f"오늘 계획한 {state['cycles_per_day']}회를 모두 실행"
-    if user_active_recently(CONFIG["user_idle_min"]):
+    # 0이면 대표가 Claude를 쓰는 중이어도 건너뛰지 않는다 (2026-11-23 대표 결정: 2시간마다 무조건 실행, 하루 상한으로만 조절).
+    if CONFIG["user_idle_min"] and user_active_recently(CONFIG["user_idle_min"]):
         return f"최근 {CONFIG['user_idle_min']}분 안에 사용자 세션 활동이 있음"
     return None
 
@@ -172,6 +177,8 @@ def run_claude(t: datetime) -> dict:
         "--disallowedTools", *CONFIG["disallowed_tools"],
         "--max-budget-usd", str(CONFIG["max_cycle_usd"]),
         "--effort", CONFIG["effort"],
+        # 오케스트레이터는 진행 관리만 해서 가벼운 모델로 충분하다. 서브에이전트 모델은 각 에이전트 파일에서 정한다.
+        "--model", CONFIG["orchestrator_model"],
     ]
     LOGS.mkdir(exist_ok=True)
     log_path = LOGS / f"{t.strftime('%Y%m%d-%H%M')}.json"
