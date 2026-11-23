@@ -79,7 +79,9 @@ sequenceDiagram
 | C. 상태값 | `users.notify_status VARCHAR(20)` (`NONE`/`AGREED`/`REVOKED`) + 시각 | 상태가 한 눈에 보임 | A와 정보가 같은데 상태·시각이 어긋날 수 있어 두 곳을 맞춰야 함 |
 | D. 이력 테이블 | `notification_consents(user_id, action, at)` 행 추가 | 모든 동의·철회 이력 보존 | MVP 범위를 넘는 구조. 발송 조회가 조인 1회 늘어남 |
 
-**추천: A.** 1인 운영에서 가장 단순하면서 "마지막 동의·철회 시각"이라는 최소 근거는 남긴다. 이력이 필요해지면 D로 바꾸기도 쉽다(컬럼은 그대로 두고 테이블만 추가). 다시 켤 때는 동의 창을 다시 띄워 `agreed_at`을 새로 적는다. **D-I3·D-I4에서 `PUT /api/settings/notification`을 만들 때 V2 마이그레이션으로 `notify_revoked_at`을 추가한다.** 대표 결정이 필요한 사안은 아니라고 보지만(개인정보 보관 원칙과 어긋나지 않고 저장량도 시각 1개), 대표가 B(기록 안 남김)를 원하면 그때 되돌릴 수 있다. inbox에는 올리지 않았다(열린 질문 3개 꽉 찼고, 추천안이 되돌리기 쉬움).
+**추천: A.** 1인 운영에서 가장 단순하면서 "마지막 동의·철회 시각"이라는 최소 근거는 남긴다. 이력이 필요해지면 D로 바꾸기도 쉽다(컬럼은 그대로 두고 테이블만 추가). 다시 켤 때는 동의 창을 다시 띄워 `agreed_at`을 새로 적는다. 대표 결정이 필요한 사안은 아니라고 보지만(개인정보 보관 원칙과 어긋나지 않고 저장량도 시각 1개), 대표가 B(기록 안 남김)를 원하면 그때 되돌릴 수 있다. inbox에는 올리지 않았다(열린 질문 3개 꽉 찼고, 추천안이 되돌리기 쉬움).
+
+**구현 (D-I3, 2026-11-24, `V2__notify_revoked_and_review_count.sql`)**: A안대로 `users.notify_revoked_at DATETIME(6) NULL`을 추가했다. `User.enableNotification(시각, 동의시각)`은 철회 기록을 지우고, `User.revokeNotification(시각)`은 `notify_time`을 null로 하고 철회 시각을 적는다. 스케줄러 조회는 `findAllByNotifyTimeAndNotifyAgreedAtIsNotNullAndNotifyRevokedAtIsNull`, `GET /api/me`의 `notifyAgreed`는 "동의했고 철회하지 않음"이다. `PUT /api/settings/notification`(쓰는 쪽)은 D-I4.
 
 ## 4. 데이터 모델
 
@@ -95,10 +97,10 @@ erDiagram
 
 | 테이블 | 주요 칸 | 메모 |
 | --- | --- | --- |
-| `users` | id, anon_key(유일), toss_user_key(null), notify_time(시:분, null이면 알림 끔), notify_agreed_at, onboarded_at, created_at | 이름·전화번호 등 개인정보는 받지 않는다 |
+| `users` | id, anon_key(유일), toss_user_key(null), notify_time(시:분, null이면 알림 끔), notify_agreed_at, **notify_revoked_at**(V2, 3.1절), onboarded_at, created_at | 이름·전화번호 등 개인정보는 받지 않는다 |
 | `sessions` | id, user_id, token_hash, expires_at | |
 | `books` | id, isbn13(유일, null 가능), title, author, publisher, cover_url, source(api/manual) | 책 검색 API 결과를 캐시 |
-| `quotes` | id, user_id, book_id(null), text, page(null), input_type(photo/screenshot/manual/starter), review_stage(0~4), next_review_at, created_at, deleted_at | 간격 반복 상태를 문장에 둔다 |
+| `quotes` | id, user_id, book_id(null), text, page(null), input_type(photo/screenshot/manual/starter), review_stage(0~4), **review_count**, next_review_at, **last_reviewed_at**, created_at, deleted_at | 간격 반복 상태를 문장에 둔다. 굵은 칸은 D-I3에서 V2로 추가 (7.1절 구현 메모) |
 | `reflections` | id, quote_id, user_id, body, review_stage_at_write, created_at | "N주 전의 나" 타임라인 |
 | `quote_prompts` | quote_id, review_stage, question, model, created_at | AI 곱씹기 질문 캐시 |
 | `notifications` | id, user_id, quote_id, send_date, sent_at, status, error | (user_id, send_date) 유일: 하루 1회 보장 |
@@ -127,10 +129,10 @@ erDiagram
 | B1~B3 | `POST /api/captures` | 이미지 1장(멀티파트) → OCR + 표시 감지 → 전체 글과 **표시된 구간 후보** 반환 (6절) |
 | B4 | `GET /api/books?query=` · `GET /api/books/recent` | 책 검색(외부 API 프록시 + 캐시), 최근 책 |
 | B5 | `POST /api/quotes` | 글귀 저장 (text, bookId, page, inputType, 첫 생각 선택) → review_stage 0, 내일 돌아오게 |
-| C1 | `GET /api/today` | 오늘 돌아올 문장 1개 (+ 몇 번째, 저장일) |
-| C2 | `GET /api/quotes/{id}/prompt` | 곱씹기 질문 (캐시 없으면 생성) |
-| C2·C3 | `POST /api/quotes/{id}/reflections` | 생각 저장(건너뛰기면 빈 값) → 다음 단계로, 다음 돌아올 날 반환 |
-| D2 | `GET /api/quotes/{id}` | 문장 + 생각 타임라인 + 다음 돌아올 날 |
+| C1 | `GET /api/today` | 오늘 돌아올 문장 1개 (+ 몇 번째, 저장일). D-I3 구현: `{date, kind, quote, starter}`, `kind`는 `QUOTE`(돌아온 내 글귀) / `DONE`(오늘 이미 마침, `quote`는 마친 글귀) / `STARTER`(시작 묶음 문장 + 질문) / `NONE`(시작 묶음도 비어 있음). `quote.reviewCount + 1`이 "N번째로 돌아온 문장" |
+| C2 | `GET /api/quotes/{id}/prompt` | 곱씹기 질문 (캐시 없으면 생성). D-I3 구현: `{quoteId, reviewStage, question, model, createdAt}` |
+| C2·C3 | `POST /api/quotes/{id}/reflections` | 생각 저장(건너뛰기면 빈 값) → 다음 단계로, 다음 돌아올 날 반환. D-I3 구현: 요청 `{body}`(null·공백 = 건너뛰기, 최대 1,000자), 응답 `200 {skipped, reflection, reviewStage, reviewCount, nextReviewAt}`. 돌아올 날이 아니면(오늘 이미 마친 경우 포함) `409 QUOTE_NOT_DUE` |
+| D2 | `GET /api/quotes/{id}` | 문장 + 생각 타임라인 + 다음 돌아올 날. D-I3 구현: `{quote, reflections[]}`(오래된 순). 없거나 남의 것이면 둘 다 `404 QUOTE_NOT_FOUND` |
 | D2 | `PATCH` · `DELETE /api/quotes/{id}` | 고치기·삭제 |
 | D3 | `GET /api/books/mine` | 내 책별 문장 수 |
 | A4·D4 | `PUT /api/settings/notification` | 알림 시각·동의 기록 (동의 창 결과 `newAgreement`/`agreementRejected`) |
@@ -196,6 +198,20 @@ flowchart TB
 - 오늘의 문장 고르기: `next_review_at <= 오늘`인 문장 중 가장 오래 기다린 것 1개. 없으면 `starter_quotes`에서 1개.
 - 곱씹기를 남기거나 건너뛰면 stage +1, `next_review_at` 갱신. 안 열고 지나간 문장은 다음날 그대로 다시 후보.
 
+**구현 메모 (D-I3, 2026-11-24, `reading/server/src/main/java/com/fold8/reading/{review,quote,reflection}/`)**
+
+- 간격은 설정값이다: `app.review.interval-days=1,3,7,21`(단계 0~3), `app.review.repeat-interval-days=60`(마지막 단계 4, 대표 미확정 가설). 계산은 `review.ReviewSchedule` 한 곳에서 한다. 단계 s의 글귀는 `intervalDays(s)` 뒤에 돌아오고, 곱씹기를 마치면 `min(s+1, 4)`로 올라가 그 단계의 간격 뒤에 다시 돌아온다. 즉 저장(0) → 1일 → 곱씹기 → 1단계·3일 → 2단계·7일 → 3단계·21일 → 4단계·60일 → 4단계·60일…. **단계는 4에서 멈춘다**(DB `review_stage` 0~4 유지). 0~4 범위 밖 값은 `ReviewSchedule`이 `IllegalArgumentException`으로 거부한다(D-I1 후속 메모).
+- 날짜는 전부 한국 기준이다(`common.KoreaTime`): 오늘 = `Asia/Seoul`의 날짜(UTC 15:00가 자정), "오늘 마쳤는지"는 `last_reviewed_at >= 한국 오늘 0시`. 서버 `Clock`은 UTC이고 테스트는 `Clock.fixed`로 경계를 검증한다.
+- **V2에서 `quotes`에 칸 2개를 추가했다** (설계표에 없던 것): `review_count INT`(곱씹기를 마친 횟수, 건너뛰기 포함)와 `last_reviewed_at DATETIME(6)`(마지막으로 마친 시각). 이유: 단계가 4에서 멈추므로 단계만으로는 "세 번째로 돌아온 문장"(시안 C1)을 셀 수 없고, 건너뛰기는 행을 남기지 않으므로 `reflections` 수로도 셀 수 없다. `review_count`는 기획 v0.2 8절 "곱씹기 완료율"의 분모(생각 수 ÷ 돌아온 수)이기도 하다. 대안으로 건너뛰기를 빈 `reflections` 행으로 남기는 방법이 있었지만 타임라인 조회마다 걸러야 해서 고르지 않았다.
+- **하루에 한 문장**: `GET /api/today`는 오늘 이미 마친 글귀가 있으면 `DONE`을 돌려주고 다음 후보를 내보내지 않는다(기획 "하루 1분", 시안 C4 "오늘의 곱씹기를 마쳤어요"). 밀린 글귀는 하루 하나씩 소화된다. 대표가 "밀린 것은 몰아서"를 원하면 `TodayService` 한 곳만 바꾸면 된다(가설, 대표 확인 후보).
+- 건너뛰기는 `reflections` 행을 만들지 않고 단계·`review_count`·`last_reviewed_at`만 바꾼다. 생각은 앞뒤 공백을 지우고 저장하며, 쓴 시점의 `review_stage_at_write`를 함께 둔다.
+- 생각 쓰기는 **돌아온 날에만** 허용한다(`next_review_at <= 오늘`, 아니면 `409 QUOTE_NOT_DUE`). 오늘 마친 글귀에 두 번 쓰는 것도 같은 규칙으로 막힌다. 저장 때의 "첫 생각"은 `POST /api/quotes`(D-I4)가 직접 넣는다.
+- 시작 묶음 고르기: `(user_id × 31 + 날짜) mod 개수`로 결정적으로 1개. 같은 날 다시 열어도 같은 문장. 시작 문장은 사용자 소유가 아니라 생각을 저장할 수 없고 질문도 캐시하지 않는다(정해진 풀에서 즉시). `starter_quotes`가 비어 있으면(D-R4 전) `NONE`.
+- 곱씹기 질문: `quote.PromptGenerator` 인터페이스(`generate(PromptRequest) → Optional<GeneratedPrompt>`, r3-ai.md 6.1절 제안을 MVP로 줄임. 요청에는 글귀·책·저자·단계·최근 생각 2개가 들어간다). 구현은 `FixedPoolPromptGenerator`(단계별 질문 5개, `(글귀 id, 단계)`로 결정적 선택, 모델 이름 `fixed-pool-v1`, 기본값 `app.prompt.generator=fixed`)와 테스트용 `FakePromptGenerator`(`fake`)만 있다. 생성기가 `empty`를 주면 정해진 풀로 폴백한다. **`LlmPromptGenerator`, `quote_prompts` 토큰 칸, `shared_prompts`는 대표가 질문 생성 방식(r3-ai.md 6.4절 a/b/c)을 정할 때까지 만들지 않는다.** 질문 문안은 서버 개발자가 임시로 쓴 것이라 출시 전 디자이너·대표 검토가 필요하다.
+- 질문 캐시는 설계대로 `quote_prompts (quote_id, review_stage)` 유일. 유일 제약 충돌(같은 글귀를 동시에 두 번 열기)은 잡아서 먼저 저장된 것을 쓴다. 한계: 4단계는 60일마다 돌아와도 캐시 키가 같아 항상 같은 질문이다 — LLM을 붙일 때 키에 `review_count`를 넣을지 함께 정한다.
+- 오류 응답은 `common.ApiException`(상태 + 코드)로 통일했다: `404 QUOTE_NOT_FOUND`(없는 것과 남의 것을 구분하지 않아 존재 여부를 흘리지 않음), `409 QUOTE_NOT_DUE`, `400 BAD_REQUEST`.
+- 만료 세션 정리와 알림 발송 스케줄러(`@Scheduled`)는 아직 없다 → D-I4 또는 알림 작업에서 함께 만든다.
+
 ### 7.2 알림 발송
 
 - 1분마다 스케줄러: `notify_time = 지금(KST 시:분)`이고 동의한 사용자 → 오늘의 문장 1개 → 스마트 발송 단건 API(`x-anon-key`, mTLS) (확인: smart-message 문서).
@@ -235,10 +251,12 @@ flowchart TB
 | --- | --- |
 | anonKey가 폰을 바꿔도 같은가 | 개발 초기 직접 확인 |
 | anonKey의 실제 길이·형식 (문서에 없음, 3절 구현 메모) | 첫 실제 교환 때 확인 → 필요하면 V2 |
-| 알림 동의 철회 기록 방식 (3.1절, 추천 A) | 서버 개발자가 D-I3/I4에서 A로 진행. 대표가 반대하면 되돌림 |
+| 알림 동의 철회 기록 방식 (3.1절, 추천 A) | D-I3에서 A로 구현함(V2). 대표가 반대하면 되돌림 |
+| 하루에 한 문장만 돌아오게 할지, 밀린 글귀를 몰아서 보여 줄지 (7.1절 구현 메모) | 대표. 지금은 하루 한 문장 |
+| 곱씹기 질문 문안(정해진 풀 25개)의 톤·내용 | 디자이너·대표 검토 (출시 전) |
 | 매일 글귀 알림의 기능성 승인 | 대표가 토스에 문의 (I-4 a) |
 | OCR 서비스 선택, 표시 감지 기준 | 8절 시험 |
 | 책 이미지를 외부 OCR에 보내도 되는가 (약관·저작권) | D-R4 |
-| 4단계 이후 반복 간격 (60일?) | 대표 |
+| 4단계 이후 반복 간격 (60일?) | 대표. 설정값 `app.review.repeat-interval-days`(기본 60)로 두었으니 숫자만 바꾸면 된다 |
 | 곱씹기 질문 LLM과 비용 | D-R3 |
 | 책 검색 API 선택 | D-R4 |

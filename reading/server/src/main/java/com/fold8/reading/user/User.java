@@ -33,6 +33,10 @@ public class User {
 	@Column(name = "notify_agreed_at")
 	private Instant notifyAgreedAt;
 
+	/** 알림 동의 철회 시각 (backend-design.md 3.1절 A안). 다시 동의하면 null로 돌아간다. */
+	@Column(name = "notify_revoked_at")
+	private Instant notifyRevokedAt;
+
 	@Column(name = "onboarded_at")
 	private Instant onboardedAt;
 
@@ -77,14 +81,26 @@ public class User {
 		return notifyAgreedAt;
 	}
 
-	/** 알림 시각을 켠다. 동의 시각을 함께 기록한다. */
+	public Instant getNotifyRevokedAt() {
+		return notifyRevokedAt;
+	}
+
+	/** 동의했고 철회하지 않았다. 발송 조건의 사용자 쪽 절반 (나머지는 notify_time). */
+	public boolean isNotificationAgreed() {
+		return notifyAgreedAt != null && notifyRevokedAt == null;
+	}
+
+	/** 알림 시각을 켠다. 동의 시각을 새로 적고 철회 기록은 지운다 (다시 켤 때는 동의 창을 다시 띄운다). */
 	public void enableNotification(LocalTime notifyTime, Instant agreedAt) {
 		this.notifyTime = notifyTime;
 		this.notifyAgreedAt = agreedAt;
+		this.notifyRevokedAt = null;
 	}
 
-	public void disableNotification() {
+	/** 동의 철회(agreementRejected 또는 D4에서 알림 끔). 시각을 남기고 알림 시각을 지운다. */
+	public void revokeNotification(Instant revokedAt) {
 		this.notifyTime = null;
+		this.notifyRevokedAt = revokedAt;
 	}
 
 	public Instant getOnboardedAt() {

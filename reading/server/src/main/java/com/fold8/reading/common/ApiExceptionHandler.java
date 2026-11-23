@@ -22,6 +22,11 @@ public class ApiExceptionHandler {
 				.body(new ApiError("INVALID_AUTH_CODE", "인증 코드가 올바르지 않거나 만료됐습니다. 다시 시도해 주세요."));
 	}
 
+	@ExceptionHandler(ApiException.class)
+	ResponseEntity<ApiError> api(ApiException e) {
+		return ResponseEntity.status(e.getStatus()).body(new ApiError(e.getCode(), e.getMessage()));
+	}
+
 	@ExceptionHandler(UpstreamException.class)
 	ResponseEntity<ApiError> upstream(UpstreamException e) {
 		log.warn("외부 서비스 응답 오류: {}", e.getMessage());

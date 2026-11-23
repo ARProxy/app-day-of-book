@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -11,6 +12,13 @@ import java.util.Optional;
 public interface QuoteRepository extends JpaRepository<Quote, Long> {
 
 	Optional<Quote> findByIdAndUserIdAndDeletedAtIsNull(Long id, Long userId);
+
+	/** 내 글귀 1개를 책과 함께. 트랜잭션 밖에서도 책 제목을 읽을 수 있게 fetch join. 없거나 남의 것이면 empty. */
+	@Query("""
+			select q from Quote q left join fetch q.book
+			where q.id = :id and q.user.id = :userId and q.deletedAt is null
+			""")
+	Optional<Quote> findOwnedWithBook(@Param("id") Long id, @Param("userId") Long userId);
 
 	List<Quote> findAllByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
 
@@ -21,5 +29,9 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
 			order by q.nextReviewAt asc, q.id asc
 			""")
 	List<Quote> findDueQuotes(@Param("userId") Long userId, @Param("today") LocalDate today);
+
+	/** 오늘(KST 0시 이후) 곱씹기를 마친 글귀 중 가장 최근 것. 있으면 오늘의 곱씹기는 끝난 상태다. */
+	Optional<Quote> findFirstByUserIdAndDeletedAtIsNullAndLastReviewedAtGreaterThanEqualOrderByLastReviewedAtDesc(
+			Long userId, Instant since);
 
 }

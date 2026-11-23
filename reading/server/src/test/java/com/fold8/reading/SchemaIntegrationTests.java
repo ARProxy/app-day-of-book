@@ -218,8 +218,24 @@ class SchemaIntegrationTests {
 		User found = users.findById(user.getId()).orElseThrow();
 		assertThat(found.getNotifyTime()).isEqualTo(at);
 		assertThat(found.getNotifyAgreedAt()).isNotNull();
-		assertThat(users.findAllByNotifyTimeAndNotifyAgreedAtIsNotNull(at)).extracting(User::getId)
+		assertThat(found.isNotificationAgreed()).isTrue();
+		assertThat(users.findAllByNotifyTimeAndNotifyAgreedAtIsNotNullAndNotifyRevokedAtIsNull(at)).extracting(User::getId)
 				.contains(user.getId());
+
+		// 철회하면(V2 notify_revoked_at) 스케줄러 조회에서 빠지고 철회 시각이 남는다.
+		found.revokeNotification(Instant.now());
+		users.saveAndFlush(found);
+		User revoked = users.findById(user.getId()).orElseThrow();
+		assertThat(revoked.getNotifyTime()).isNull();
+		assertThat(revoked.getNotifyRevokedAt()).isNotNull();
+		assertThat(revoked.isNotificationAgreed()).isFalse();
+		assertThat(users.findAllByNotifyTimeAndNotifyAgreedAtIsNotNullAndNotifyRevokedAtIsNull(at)).extracting(User::getId)
+				.doesNotContain(user.getId());
+
+		// 다시 동의하면 철회 기록이 지워진다.
+		revoked.enableNotification(at, Instant.now());
+		users.saveAndFlush(revoked);
+		assertThat(users.findById(user.getId()).orElseThrow().getNotifyRevokedAt()).isNull();
 	}
 
 	@Test

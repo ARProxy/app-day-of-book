@@ -51,9 +51,17 @@ public class Quote {
 	@Column(name = "review_stage", nullable = false)
 	private int reviewStage;
 
+	/** 곱씹기를 마친 횟수(생각을 남겼든 건너뛰었든). "N번째로 돌아온 문장"은 이 값 + 1. */
+	@Column(name = "review_count", nullable = false)
+	private int reviewCount;
+
 	/** Asia/Seoul 기준 다음 돌아오는 날. */
 	@Column(name = "next_review_at", nullable = false)
 	private LocalDate nextReviewAt;
+
+	/** 마지막으로 곱씹기를 마친 시각(UTC). "오늘 이미 마쳤는지" 판정용. */
+	@Column(name = "last_reviewed_at")
+	private Instant lastReviewedAt;
 
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -121,14 +129,32 @@ public class Quote {
 		return reviewStage;
 	}
 
+	public int getReviewCount() {
+		return reviewCount;
+	}
+
 	public LocalDate getNextReviewAt() {
 		return nextReviewAt;
 	}
 
-	/** 곱씹기를 남기거나 건너뛰면 한 단계 올리고 다음 돌아올 날을 정한다 (간격 계산은 D-I2 이후 서비스에서). */
-	public void advanceReview(LocalDate nextReviewAt) {
-		this.reviewStage++;
+	public Instant getLastReviewedAt() {
+		return lastReviewedAt;
+	}
+
+	/** 오늘(KST) 돌아올 차례인가. */
+	public boolean isDue(LocalDate today) {
+		return !nextReviewAt.isAfter(today);
+	}
+
+	/**
+	 * 곱씹기를 남기거나 건너뛰었다. 단계와 다음 돌아올 날은 {@code review.ReviewSchedule}이 계산해서 넘긴다
+	 * (단계는 최대 4에서 멈추고 60일마다 돌아온다).
+	 */
+	public void completeReview(int nextStage, LocalDate nextReviewAt, Instant reviewedAt) {
+		this.reviewStage = nextStage;
+		this.reviewCount++;
 		this.nextReviewAt = nextReviewAt;
+		this.lastReviewedAt = reviewedAt;
 	}
 
 	public Instant getCreatedAt() {

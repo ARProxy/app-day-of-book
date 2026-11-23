@@ -19,7 +19,7 @@ public class MeController {
 	@GetMapping("/api/me")
 	MeResponse me(@CurrentUser AuthenticatedUser current) {
 		User user = users.findById(current.id()).orElseThrow();
-		return new MeResponse(user.getNotifyTime(), user.getNotifyAgreedAt() != null, user.getOnboardedAt() != null,
+		return new MeResponse(user.getNotifyTime(), user.isNotificationAgreed(), user.getOnboardedAt() != null,
 				user.getCreatedAt());
 	}
 
