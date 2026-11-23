@@ -11,7 +11,7 @@ model: fable
 
 - **2026-11-23 대표가 개발 단계를 열었다.** 설계 문서(`reading/tech/`)와 함께 미니앱 코드(`reading/web/`)를 구현한다.
 - 화면은 모바일 시안 `reading/design/mockups/prototype.html`(대표 승인)을 기준으로 만든다.
-- 명령은 `npm --prefix /Users/dong/fold8-worker/appintoss/reading/web <명령>` 형태로 실행한다. 작업을 끝내기 전에 `npm ... run build`를 통과시키고, 테스트가 있으면 통과시킨다.
+- npm은 **컨테이너로만** 돌린다 (대표 결정: Mac에 아무것도 설치하지 않는다): `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh <install|ci|run|test|view|ls|outdated> [인자]`. 처음 뼈대는 `web-npm.sh create vite@<버전> . -- --template react-ts`. Mac의 `npm`·`npx`·`node`는 쓰지 않는다. 작업을 끝내기 전에 `web-npm.sh run build`를 통과시키고, 테스트가 있으면 `web-npm.sh test`도 통과시킨다.
 - 토스 앱 안에서 실행해 보는 것은 하네스에서 할 수 없다. 로컬 빌드와 테스트까지만 하고, 토스 앱에서 확인할 것은 보고에 적는다.
 - 서버 API는 `reading/tech/backend-design.md` 5절을 따른다. 서버가 아직 없으면 가짜 데이터 모듈로 대신하고, 나중에 바꿀 자리를 한 곳에 모은다.
 - 새 패키지는 npm 공식 레지스트리에서만 받고, 추가한 이유를 보고에 적는다. 배포는 하지 않는다.

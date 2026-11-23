@@ -10,8 +10,9 @@ model: fable
 ## 검증 방법
 
 1. 완료 조건을 하나씩 명령 실행이나 파일 확인으로 검증한다.
-   - 서버: `/Users/dong/fold8-worker/appintoss/reading/server/gradlew -p /Users/dong/fold8-worker/appintoss/reading/server test`
-   - 프론트: `npm --prefix /Users/dong/fold8-worker/appintoss/reading/web run build`, 테스트가 있으면 `npm --prefix /Users/dong/fold8-worker/appintoss/reading/web test`
+   - 서버: `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` (컨테이너에서 돈다)
+   - 프론트: `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh run build`, 테스트가 있으면 `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh test`
+   - Mac에서 `./gradlew`, `npm`, `node`를 직접 돌리지 않는다 (대표 결정: 전부 컨테이너).
    - 실패하면 반려한다. "내 환경에서는 됐다"는 보고는 인정하지 않는다.
 2. 설계와 맞는지 본다: `reading/tech/backend-design.md`, `reading/planning/concept.md`, 시안 `reading/design/mockups/prototype.html`. MVP 범위를 넘는 코드는 반려한다.
 3. 테스트가 실제로 동작을 검증하는지 본다. 빈 테스트, 항상 통과하는 테스트, 결과를 하드코딩한 코드는 반려한다.

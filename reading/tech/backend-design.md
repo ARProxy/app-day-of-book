@@ -80,6 +80,17 @@ erDiagram
 | `captures` | id, user_id, status, provider, ocr_ms, marked_spans_count, created_at | 원본 이미지·전체 텍스트는 저장하지 않고 처리 결과의 통계만 남긴다 |
 | `starter_quotes` | id, text, author, work, source_note | 저작권 만료 문장 (첫날 문제, D-R4) |
 
+**구현 메모 (D-I1, 2026-11-23, `reading/server/src/main/resources/db/migration/V1__init.sql`)**
+
+- 모든 테이블은 `utf8mb4` / `utf8mb4_0900_ai_ci`, 기본 키는 `BIGINT AUTO_INCREMENT`. 시각은 `DATETIME(6)`에 UTC로 저장한다 (`hibernate.jdbc.time_zone=UTC`).
+- 날짜 기준 칸은 `DATE`로 둔다: `quotes.next_review_at`, `notifications.send_date` (Asia/Seoul의 날짜). "내일 돌아온다"는 시각이 아니라 날짜 단위 개념이라 `DATE`가 질의도 단순하다. `users.notify_time`은 `TIME`.
+- `quote_prompts`는 설계표에 없던 `id` 기본 키를 두고 `(quote_id, review_stage)`를 유일 제약으로 둔다. 이유: JPA 복합 키(`@IdClass`)보다 단순하다.
+- `notifications.quote_id`는 null 허용. 이유: 글귀가 지워지면 `ON DELETE SET NULL`로 발송 기록은 남기고, 저장한 문장이 없는 사용자에게 starter 문장을 보내는 경우도 담을 수 있다.
+- 외래 키 삭제 정책: 사용자를 지우면 세션·글귀·생각·알림·캡처 기록이 `ON DELETE CASCADE`로 함께 지워진다 (`DELETE /api/me` 구현을 단순하게). 글귀 → 생각·질문 캐시도 cascade. 책은 공유 캐시라 지우지 않고, 지워져도 글귀는 `book_id = NULL`로 남는다.
+- 인덱스: `users.anon_key` 유일, `sessions.token_hash` 유일, `books.isbn13` 유일(null 허용), `quotes (user_id, next_review_at)`, `notifications (user_id, send_date)` 유일, `captures (user_id, created_at)`(하루 50장 제한 확인용), `users.notify_time`(1분 스케줄러 조회용).
+- 열거형(`input_type`, `source`, `status`)은 MySQL `ENUM` 대신 `VARCHAR`에 이름을 저장한다. 값을 추가할 때 마이그레이션이 필요 없다. 엔티티는 `@Enumerated(STRING)` + `@JdbcTypeCode(VARCHAR)`로 `ddl-auto=validate`를 통과시킨다.
+- `review_stage`는 `INT` (설계의 0~4 범위 검사는 서비스 계층에서).
+
 ## 5. API (MVP)
 
 | 화면 | 메서드·경로 | 하는 일 |

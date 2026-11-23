@@ -10,7 +10,7 @@ model: fable
 ## 지금 할 수 있는 일
 
 - **2026-11-23 대표가 개발 단계를 열었다.** 설계 문서(`reading/tech/`)와 함께 서버 코드(`reading/server/`)를 구현한다.
-- 빌드·테스트: `/Users/dong/fold8-worker/appintoss/reading/server/gradlew -p /Users/dong/fold8-worker/appintoss/reading/server test`. 작업을 끝내기 전에 반드시 통과시킨다. JDK 25는 Gradle 툴체인이 자동으로 받는다. 통합 테스트의 MySQL은 Testcontainers(`mysql:9.7`)가 Docker로 띄운다.
+- 빌드·테스트는 **컨테이너로만** 돌린다 (대표 결정: Mac에 아무것도 설치하지 않는다): `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` (다른 Gradle 작업도 같은 스크립트에 인자로). JDK 25 컨테이너에서 돌고, 테스트용 MySQL 9.7 컨테이너를 따로 띄워 `SPRING_DATASOURCE_URL`로 넘긴다. 작업을 끝내기 전에 반드시 통과시킨다. `./gradlew`를 Mac에서 직접 실행하지 않는다.
 - 외부 서비스(토스 API, OCR, LLM, 책 검색)는 **인터페이스로 감싸고 테스트에서는 가짜 구현**을 쓴다. 실제 호출은 키와 인증서가 생긴 뒤 대표와 함께 연결한다.
 - 비밀값을 코드·설정·테스트에 넣지 않는다. 새 의존성은 Maven Central에서만 받고, 추가한 이유를 보고에 적는다.
 - 설계와 다르게 구현해야 하면 `reading/tech/backend-design.md`를 함께 고치고 보고에 적는다.

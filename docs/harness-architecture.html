@@ -1,0 +1,154 @@
+<title>appintoss 하네스 구성도</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* 레이아웃: 위에 전체 구성도(도표), 아래에 한 사이클의 순서, 역할표, 안전장치 순서로 읽는다 */
+  :root {
+    --bg: #f3f4f6; --card: #ffffff; --ink: #1a1d23; --sub: #5d6470; --line: #d9dde3;
+    --accent: #3182f6; --accent-weak: #e8f1ff; --ok: #0f9d6e; --warn: #c2410c;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --card: #1e2127; --ink: #e8eaee; --sub: #a1a8b3; --line: #343842;
+      --accent: #5b9dff; --accent-weak: #1d2a40; --ok: #38c99a; --warn: #fb923c; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --card: #1e2127; --ink: #e8eaee; --sub: #a1a8b3; --line: #343842;
+    --accent: #5b9dff; --accent-weak: #1d2a40; --ok: #38c99a; --warn: #fb923c; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font-body); }
+  main { max-width: 1120px; margin: 0 auto; padding-block: 28px 56px;
+         padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+         display: grid; gap: 22px; }
+  h1 { font-size: 26px; margin: 0; text-wrap: balance; }
+  .meta { color: var(--sub); font-size: 13px; margin-top: 4px; }
+  h2 { font-size: 18px; margin: 10px 0 0; text-wrap: balance; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; min-width: 0; }
+  .panel pre.mermaid { margin: 0; }
+  ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+  ol.steps li { max-width: 80ch; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12.5px; color: var(--sub); font-weight: 600; letter-spacing: .02em; }
+  code { font-family: var(--font-mono); font-size: 12.5px; background: var(--accent-weak); padding: 1px 5px; border-radius: 4px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; color: var(--sub); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 1px 8px; background: var(--accent-weak); color: var(--accent); }
+  .tag.fable { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@400&display=swap">
+
+<main>
+  <header>
+    <h1>appintoss 하네스 구성도</h1>
+    <div class="meta">2026-11-23 기준 · 독서 앱 기획·개발 병행 · Mac에는 설치 없이 빌드·테스트는 전부 Docker 컨테이너</div>
+  </header>
+
+  <h2>전체 구성</h2>
+  <div class="panel">
+<pre class="mermaid">
+flowchart TB
+  subgraph HUMAN["대표"]
+    CHAT["대화 세션<br>기획·결정·설계"]
+    INBOX["docs/inbox.md 답변<br>evidence/ 자료"]
+  end
+
+  subgraph SCHED["Mac · 스케줄러"]
+    LD["launchd<br>0~22시 2시간마다"] --> RUN["harness/run.sh<br>PATH · 장기 토큰 · 백그라운드 서브에이전트 끔"]
+    RUN --> CYC["harness/run_cycle.py<br>관문 검사 → 실행 → 판정 → 기록 → 커밋"]
+  end
+
+  subgraph CLAUDE["claude -p · 한 사이클 (권한: dontAsk + 허용 목록)"]
+    ORC["오케스트레이터<br>sonnet"]
+    PM["PM<br>sonnet"]
+    WORK["실행<br>리서처 · 서버 · 프론트 · 데브옵스 · 디자이너<br>fable"]
+    CHECK["검증<br>비평가(문서) · 리뷰어(코드)<br>fable"]
+    ORC --> PM --> WORK --> CHECK --> PM
+  end
+
+  subgraph DOCKER["Docker 컨테이너 (Mac에는 설치 없음)"]
+    G["harness/bin/server-gradle.sh<br>eclipse-temurin:25-jdk"]
+    DB["mysql:9.7<br>테스트 때만 띄우고 지움"]
+    N["harness/bin/web-npm.sh<br>node:24-alpine"]
+    G --- DB
+  end
+
+  subgraph REPO["저장소 (로컬 git, push 없음)"]
+    DOCS["docs/<br>backlog · inbox · reports · research"]
+    READ["reading/<br>planning · research · tech · design<br>server · web · infra"]
+    H["harness/ · .claude/<br>에이전트 수정 금지"]
+  end
+
+  CYC -- "프롬프트 cycle.md" --> ORC
+  WORK -- "빌드·테스트" --> G
+  WORK --> N
+  CHECK -- "직접 빌드·테스트" --> G
+  WORK --> READ
+  PM --> DOCS
+  CYC -- "ledger · 실패 보고 · 알림 · git commit" --> DOCS
+  CHAT --> READ
+  CHAT --> DOCS
+  INBOX --> DOCS
+  DOCS -- "아침 보고서" --> CHAT
+</pre>
+  </div>
+
+  <h2>한 사이클의 순서</h2>
+  <div class="panel">
+    <ol class="steps">
+      <li><b>관문 검사</b> (<code>run_cycle.py</code>): <code>harness/PAUSE</code> 파일, 다른 사이클 실행 중, 실행 시간대, 오늘 한도 초과·인증 실패, <b>하루 상한 정가 환산 $40</b>, 하루 회차(12회, 한도 초과 다음날 절반). 하나라도 걸리면 건너뛰고 기록만 남긴다</li>
+      <li><b>선정</b>: PM이 inbox 답변과 evidence 새 자료를 반영하고, 백로그에서 작업 하나를 고른다. 구현 2 : 리서치·설계 1, 친구 앱은 보류</li>
+      <li><b>실행</b>: 작업 종류에 따라 담당 에이전트가 문서를 쓰거나 코드를 짠다. 빌드·테스트는 <code>harness/bin/</code> 스크립트로만, 컨테이너 안에서</li>
+      <li><b>검증</b>: 문서는 비평가가 출처를 열어 대조, 코드는 리뷰어가 직접 빌드·테스트. 반려되면 한 번 고치고 다시 검증, 두 번째 반려면 <code>blocked</code></li>
+      <li><b>정리·보고</b>: PM이 백로그를 갱신하고, 대표의 결정이 필요하면 inbox에 선택지로 올린다. 오케스트레이터가 <code>docs/reports/날짜.md</code>에 보고</li>
+      <li><b>판정·기록</b>: 보고서가 없으면 <code>incomplete</code>, 인증 오류는 <code>auth_error</code>. 역할별 토큰 사용량을 <code>harness/usage/ledger.jsonl</code>에 남기고, 실패면 보고서에 해결 방법을 쓰고 macOS 알림. 마지막에 git commit</li>
+    </ol>
+  </div>
+
+  <h2>역할</h2>
+  <div class="panel">
+    <table>
+      <thead><tr><th>역할</th><th>모델</th><th>하는 일</th><th>결과물</th></tr></thead>
+      <tbody>
+        <tr><td>오케스트레이터</td><td><span class="tag">sonnet</span></td><td>사이클 진행, 에이전트 호출, 보고</td><td><code>docs/reports/</code></td></tr>
+        <tr><td>PM</td><td><span class="tag">sonnet</span></td><td>작업 선정, 백로그·inbox 관리, 기획 작업</td><td><code>docs/backlog.md</code>, <code>docs/inbox.md</code></td></tr>
+        <tr><td>리서처</td><td><span class="tag fable">fable</span></td><td>시장·정책·경쟁·기술 조사, 출처 필수</td><td><code>reading/research/</code></td></tr>
+        <tr><td>서버 개발자</td><td><span class="tag fable">fable</span></td><td>Java 25 · Spring Boot 4.1 · JPA · MySQL 9.7 설계와 구현</td><td><code>reading/tech/</code>, <code>reading/server/</code></td></tr>
+        <tr><td>프론트엔드</td><td><span class="tag fable">fable</span></td><td>앱인토스 WebView · Vite · React · TDS 설계와 구현</td><td><code>reading/tech/</code>, <code>reading/web/</code></td></tr>
+        <tr><td>데브옵스</td><td><span class="tag fable">fable</span></td><td>AWS 서울 구성 설계, 로컬 compose·Dockerfile·CI 파일 (배포 없음)</td><td><code>reading/tech/infra.md</code>, <code>reading/infra/</code></td></tr>
+        <tr><td>디자이너</td><td><span class="tag fable">fable</span></td><td>흐름·화면 설계, HTML 목업 (TDS + 글귀 카드만 책 느낌)</td><td><code>reading/design/</code></td></tr>
+        <tr><td>비평가</td><td><span class="tag fable">fable</span></td><td>문서 검증: 출처 대조, 추정 표시, 지어낸 대표 발언 반려</td><td>승인 / 반려</td></tr>
+        <tr><td>리뷰어</td><td><span class="tag fable">fable</span></td><td>코드 검증: 컨테이너로 직접 빌드·테스트, 비밀값·실제 외부 호출 반려</td><td>승인 / 반려</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>안전장치</h2>
+  <div class="grid2">
+    <div class="card"><h3>권한</h3><ul>
+      <li>승인 창 없음 (<code>dontAsk</code>): 허용 목록 밖은 바로 거부, 기록에 남김</li>
+      <li>빌드는 <code>harness/bin/</code> 스크립트로만. Mac의 npm·node·java·gradlew·docker run 직접 실행 금지</li>
+      <li><code>harness/</code>, <code>.claude/</code> 수정 금지, git push·reset 금지</li>
+    </ul></div>
+    <div class="card"><h3>비밀 보호</h3><ul>
+      <li>장기 토큰 파일 <code>~/.config/fold8/</code>, <code>~/.ssh</code>, <code>~/.aws</code> 등 읽기 금지</li>
+      <li>echo·env·python 금지 (환경 변수 토큰 보호)</li>
+      <li>외부 서비스(토스·OCR·LLM·책 검색)는 가짜 구현. 실제 키·인증서는 대표와 함께</li>
+    </ul></div>
+    <div class="card"><h3>사용량</h3><ul>
+      <li>사이클당 상한 $10·55분, 하루 상한 $40 (정가 환산, 실제 청구 아님)</li>
+      <li>한도 초과 다음날 회차 절반, 3일 정상이면 +1</li>
+      <li>역할별 사용량: <code>harness/cycle_usage.py &lt;session_id&gt;</code></li>
+    </ul></div>
+    <div class="card"><h3>사람의 결정</h3><ul>
+      <li>단계 전환·타겟·차별점·기술 스택은 대표만</li>
+      <li>inbox 열린 질문 최대 3개, 선택지와 추천을 함께</li>
+      <li>멈추기: <code>harness/PAUSE</code> 파일</li>
+    </ul></div>
+  </div>
+</main>

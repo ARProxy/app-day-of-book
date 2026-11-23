@@ -38,6 +38,7 @@
 | 2026-11-23 | 하네스에 서버 개발자, 데브옵스, 프론트엔드, 디자이너 역할을 추가한다. 지금은 설계 문서와 목업만 | 대표 결정 |
 | 2026-11-23 | **개발 단계를 연다.** 하네스가 기획·리서치와 함께 구현도 돌린다 (구현 2 : 그 밖 1). 서버 뼈대 `reading/server/`(Spring Boot 4.1.3, Java 25 툴체인, Gradle 9.9.2, MySQL 9.7 Testcontainers) 생성·테스트 통과. 코드 리뷰어(`reviewer`) 추가 | 대표 결정 |
 | 2026-11-23 | 하네스는 대표가 Claude를 쓰는 중에도 2시간마다 돈다 | 대표 결정 |
+| 2026-11-23 | **Mac에는 아무것도 설치하지 않는다. 빌드·테스트는 전부 Docker 컨테이너로** (`harness/bin/server-gradle.sh`, `harness/bin/web-npm.sh`). 앞서 Gradle이 Mac에 받은 JDK 25·Gradle 9.9.2는 지웠다 | 대표 결정. [하네스 구성도](docs/harness-architecture.html) |
 | 2026-11-23 | 모바일 시안 v0.1로 서버 설계를 시작한다. 글귀 입력은 전자책 스크린샷·종이책 사진, OCR로 밑줄·형광펜 부분을 자동으로 글귀 후보로 뽑는다. 사용자 식별은 로그인 없이 anonKey로 시작 | 대표 결정. [서버 설계 v0.1](reading/tech/backend-design.md) |
 | 2026-11-23 | 독서 앱 화면 흐름 v0.1을 승인한다. 흐름도의 피드백 질문 7개는 "지금 안"으로 모바일 시안 v0.1을 만든다 | 대표 승인. [흐름도](reading/design/flow-chart.html), [시안](reading/design/mockups/prototype.html) |
 

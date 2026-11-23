@@ -21,8 +21,9 @@
 | 코드 리뷰어 | `reviewer` 에이전트 | 구현 작업을 직접 빌드·테스트해서 승인 또는 반려 |
 
 **2026-11-23 대표가 개발 단계를 열었다.** 기획·리서치와 구현을 함께 진행한다.
-- 서버 코드: `reading/server/` (Spring Boot 4.1.3, Java 25 툴체인, Gradle 9.9). 검증: `/Users/dong/fold8-worker/appintoss/reading/server/gradlew -p /Users/dong/fold8-worker/appintoss/reading/server test`
-- 미니앱 코드: `reading/web/` (Vite + React + TypeScript). 검증: `npm --prefix /Users/dong/fold8-worker/appintoss/reading/web run build`
+- **Mac에는 아무것도 설치하지 않는다. 빌드·테스트는 전부 컨테이너로** (2026-11-23 대표 결정). 실행 스크립트는 `harness/bin/`에만 있고 에이전트는 고칠 수 없다.
+- 서버 코드: `reading/server/` (Spring Boot 4.1.3, Java 25, Gradle 9.9). 검증: `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` (JDK 25 컨테이너 + 테스트용 MySQL 9.7 컨테이너)
+- 미니앱 코드: `reading/web/` (Vite + React + TypeScript). 검증: `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh run build` (Node 24 컨테이너)
 - 로컬·배포 준비 파일: `reading/infra/`
 - 외부 서비스(토스, OCR, LLM, 책 검색)는 인터페이스와 테스트용 가짜로 만든다. 실제 연결, 키 발급, 배포는 대표와 함께 한다.
 
