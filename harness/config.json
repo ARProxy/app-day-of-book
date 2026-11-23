@@ -59,7 +59,9 @@
     "Bash(/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh*)",
     "Bash(/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh *)",
     "Bash(bash /Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh*)",
-    "Bash(bash /Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh *)"
+    "Bash(bash /Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh *)",
+    "Bash(/Users/dong/fold8-worker/appintoss/harness/bin/codex-review.sh *)",
+    "Bash(bash /Users/dong/fold8-worker/appintoss/harness/bin/codex-review.sh *)"
   ],
   "disallowed_tools": [
     "Bash(git push*)",
@@ -86,6 +88,7 @@
     "Bash(npx *)",
     "Bash(node *)",
     "Bash(java *)",
-    "Bash(*gradlew*)"
+    "Bash(*gradlew*)",
+    "Bash(codex*)"
   ]
 }

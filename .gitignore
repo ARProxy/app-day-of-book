@@ -11,3 +11,9 @@ reading/web/node_modules/
 reading/web/dist/
 .env
 .env.*
+
+# Codex 리뷰 부산물 (결과·요청 파일만 남긴다)
+docs/reviews/*-test.log
+docs/reviews/*-diff.patch
+docs/reviews/*-files.txt
+docs/reviews/*-codex.log

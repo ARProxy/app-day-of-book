@@ -50,6 +50,7 @@ FAILURE_HELP = {
 sys.path.insert(0, str(HARNESS))
 from analyze_usage import weighted  # noqa: E402
 from cycle_usage import session_usage  # noqa: E402
+from trace_cycle import write_trace  # noqa: E402
 
 
 def now() -> datetime:
@@ -164,7 +165,8 @@ def check_gates(force: bool, state: dict, ledger: list[dict]) -> str | None:
 
 def run_claude(t: datetime) -> dict:
     prompt = (HARNESS / "prompts" / "cycle.md").read_text()
-    prompt = prompt.replace("{date}", t.date().isoformat()).replace("{time}", t.strftime("%H:%M"))
+    prompt = (prompt.replace("{date}", t.date().isoformat()).replace("{time}", t.strftime("%H:%M"))
+              .replace("{stamp}", t.strftime("%Y-%m-%d-%H%M")))
     cmd = [
         "claude", "-p", prompt,
         "--output-format", "json",
@@ -312,10 +314,19 @@ def main() -> None:
             subprocess.run([sys.executable, "-E", "-s", str(HARNESS / "analyze_usage.py")],
                            cwd=HARNESS, capture_output=True, check=False)
         entry = {"start": t.isoformat(timespec="seconds"), "forced": force, **run_claude(t)}
+        # 지시서(docs/guides/thinking-log.md)대로 이번 사이클에 사고 흐름 일지를 덧붙인 역할을 기록한다.
+        thinking = ROOT / "docs" / "thinking"
+        entry["thinking_log"] = sorted(p.stem for p in thinking.glob("*.md") if p.stat().st_mtime >= t.timestamp()) \
+            if thinking.exists() else []
         append_ledger(entry)
         print(json.dumps(entry, ensure_ascii=False))
         if entry["status"] != "ok":
             report_failure(t, entry)
+        if entry.get("session_id"):
+            try:
+                write_trace(entry["session_id"], entry["start"])  # 에이전트별 작업 일지 (docs/traces/)
+            except Exception as exc:  # 일지 실패가 커밋을 막지 않게 한다
+                print(f"작업 일지 생성 실패: {exc}")
         git_commit(f"harness: 사이클 {t.strftime('%Y-%m-%d %H:%M')} ({entry['status']})")
     finally:
         LOCK.unlink(missing_ok=True)
