@@ -1,8 +1,8 @@
 """야간 배치 실행기. launchd가 config.json의 slots 시각마다 호출한다.
 
 한 번 호출되면:
-1. 실행 조건을 확인한다 (PAUSE 파일, 실행 시간대, 오늘 밤 실행 횟수, 한도 초과, 사용자 사용 중).
-2. 그날 밤 첫 실행이면 사용량을 분석하고 밤당 사이클 수를 조정한다.
+1. 실행 조건을 확인한다 (PAUSE 파일, 실행 시간대, 오늘 실행 횟수, 한도 초과, 사용자 사용 중).
+2. 그날 첫 실행이면 사용량을 분석하고 하루 사이클 수를 조정한다.
 3. claude -p로 사이클 하나를 실행한다 (prompts/cycle.md).
 4. 결과와 사용량을 usage/ledger.jsonl에 기록하고 변경 사항을 커밋한다.
 5. 실패하면 보고서에 실패 섹션을 남기고 macOS 알림을 띄운다 (아침에 대표가 바로 알 수 있게).
@@ -43,12 +43,13 @@ FAILURE_HELP = {
     "incomplete": "사이클이 보고서를 쓰지 않고 끝났다 (서브에이전트를 기다리지 않았을 가능성). 로그를 확인한다.",
     "timeout": "제한 시간 안에 끝나지 않았다. 로그를 확인한다.",
     "budget": "사이클 예산 상한에 걸렸다.",
-    "rate_limited": "사용량 한도에 걸렸다. 다음 밤부터 사이클 수가 자동으로 줄어든다.",
+    "rate_limited": "사용량 한도에 걸렸다. 오늘 남은 사이클은 건너뛰고, 내일부터 하루 사이클 수가 절반으로 줄어든다.",
     "error": "실행 오류. 로그를 확인한다.",
 }
 
 sys.path.insert(0, str(HARNESS))
 from analyze_usage import weighted  # noqa: E402
+from cycle_usage import session_usage  # noqa: E402
 
 
 def now() -> datetime:
@@ -70,7 +71,7 @@ def append_ledger(entry: dict) -> None:
 def load_state() -> dict:
     if STATE.exists():
         return json.loads(STATE.read_text())
-    return {"cycles_per_night": CONFIG["initial_cycles_per_night"], "adjusted_for": None, "history": []}
+    return {"cycles_per_day": CONFIG["initial_cycles_per_day"], "adjusted_for": None, "history": []}
 
 
 def save_state(state: dict) -> None:
@@ -78,37 +79,38 @@ def save_state(state: dict) -> None:
     STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2))
 
 
-def night_of(entry: dict) -> str:
+def day_of(entry: dict) -> str:
     return entry["start"][:10]
 
 
-def adjust_cycles(state: dict, ledger: list[dict], tonight: str) -> dict:
-    """지난 밤 결과를 보고 밤당 사이클 수를 조정한다.
+def adjust_cycles(state: dict, ledger: list[dict], today: str) -> dict:
+    """어제 결과를 보고 하루 사이클 수를 조정한다.
 
-    - 한도 초과가 있었던 밤이 있으면 1 줄인다.
-    - 최근 N일 밤이 모두 계획한 횟수를 문제없이 끝냈으면 1 늘린다.
+    - 어제 한도 초과가 있었으면 절반으로 줄인다 (2시간 간격이라 1씩 줄이면 너무 느리다).
+    - 최근 N일 동안 한도 초과 없이 실행한 사이클이 모두 정상이면 1 늘린다.
+      (대표가 쓰는 시간에는 건너뛰므로 계획한 횟수를 다 채웠는지는 보지 않는다.)
     """
-    if state["adjusted_for"] == tonight:
+    if state["adjusted_for"] == today:
         return state
-    nights: dict[str, list[dict]] = {}
+    days: dict[str, list[dict]] = {}
     for e in ledger:
-        if e["status"] in RAN_STATUSES and night_of(e) < tonight:
-            nights.setdefault(night_of(e), []).append(e)
+        if e["status"] in RAN_STATUSES and day_of(e) < today:
+            days.setdefault(day_of(e), []).append(e)
 
-    n = state["cycles_per_night"]
+    n = state["cycles_per_day"]
     reason = "변경 없음"
-    recent = sorted(nights)[-CONFIG["grow_after_clean_nights"]:]
-    if recent and any(e["status"] == "rate_limited" for e in nights[recent[-1]]):
-        n, reason = max(1, n - 1), "지난 밤 한도 초과"
-    elif len(recent) == CONFIG["grow_after_clean_nights"] and all(
-        len(nights[d]) >= n and all(e["status"] == "ok" for e in nights[d]) for d in recent
+    recent = sorted(days)[-CONFIG["grow_after_clean_days"]:]
+    if recent and any(e["status"] == "rate_limited" for e in days[recent[-1]]):
+        n, reason = max(1, n // 2), "어제 한도 초과"
+    elif len(recent) == CONFIG["grow_after_clean_days"] and all(
+        all(e["status"] == "ok" for e in days[d]) for d in recent
     ):
-        n, reason = min(CONFIG["max_cycles_per_night"], n + 1), f"최근 {len(recent)}일 밤 모두 정상"
+        n, reason = min(CONFIG["max_cycles_per_day"], n + 1), f"최근 {len(recent)}일 모두 정상"
 
-    state["history"].append({"night": tonight, "from": state["cycles_per_night"], "to": n, "reason": reason})
+    state["history"].append({"day": today, "from": state["cycles_per_day"], "to": n, "reason": reason})
     state["history"] = state["history"][-30:]
-    state["cycles_per_night"] = n
-    state["adjusted_for"] = tonight
+    state["cycles_per_day"] = n
+    state["adjusted_for"] = today
     return state
 
 
@@ -134,8 +136,8 @@ def in_window(t: datetime) -> bool:
 def check_gates(force: bool, state: dict, ledger: list[dict]) -> str | None:
     """실행하면 안 되는 이유를 돌려준다. 실행해도 되면 None."""
     t = now()
-    tonight = t.date().isoformat()
-    ran = [e for e in ledger if night_of(e) == tonight and e["status"] in RAN_STATUSES]
+    today = t.date().isoformat()
+    ran = [e for e in ledger if day_of(e) == today and e["status"] in RAN_STATUSES]
     if (HARNESS / "PAUSE").exists():
         return "PAUSE 파일이 있음"
     if LOCK.exists() and time.time() - LOCK.stat().st_mtime < CONFIG["cycle_timeout_min"] * 60 + 300:
@@ -145,11 +147,11 @@ def check_gates(force: bool, state: dict, ledger: list[dict]) -> str | None:
     if not in_window(t):
         return "실행 시간대가 아님"
     if any(e["status"] == "rate_limited" for e in ran):
-        return "오늘 밤 한도 초과가 이미 발생"
+        return "오늘 한도 초과가 이미 발생"
     if any(e["status"] == "auth_error" for e in ran):
-        return "오늘 밤 인증 실패가 이미 발생"
-    if len(ran) >= state["cycles_per_night"]:
-        return f"오늘 밤 계획한 {state['cycles_per_night']}회를 모두 실행"
+        return "오늘 인증 실패가 이미 발생"
+    if len(ran) >= state["cycles_per_day"]:
+        return f"오늘 계획한 {state['cycles_per_day']}회를 모두 실행"
     if user_active_recently(CONFIG["user_idle_min"]):
         return f"최근 {CONFIG['user_idle_min']}분 안에 사용자 세션 활동이 있음"
     return None
@@ -204,8 +206,13 @@ def run_claude(t: datetime) -> dict:
         "usage": {k: usage.get(k) for k in (
             "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"
         )},
+        # usage와 weighted는 메인(오케스트레이터) 대화만 센 값이다. 서브에이전트까지 합친 값은 weighted_total.
         "weighted": round(weighted(usage)),
     })
+    if result.get("session_id"):
+        full = session_usage(result["session_id"])
+        entry["weighted_total"] = round(full["total"].get("weighted", 0))
+        entry["by_role"] = {role: round(u["weighted"]) for role, u in full.items() if role != "total"}
     # 허용 목록 밖이라 자동 거부된 명령. 자주 거부되는 명령은 허용 목록을 손볼 근거가 된다.
     denials = result.get("permission_denials") or []
     entry["denials"] = [f"{d.get('tool_name')}: {str(d.get('tool_input'))[:80]}" for d in denials][:10]
@@ -276,25 +283,25 @@ def main() -> None:
     t = now()
     ledger = read_ledger()
     state = load_state()
-    tonight = t.date().isoformat()
+    today = t.date().isoformat()
 
-    first_tonight = not any(night_of(e) == tonight and e["status"] in RAN_STATUSES for e in ledger)
-    if first_tonight and not dry_run:
-        state = adjust_cycles(state, ledger, tonight)
+    first_today = not any(day_of(e) == today and e["status"] in RAN_STATUSES for e in ledger)
+    if first_today and not dry_run:
+        state = adjust_cycles(state, ledger, today)
         save_state(state)
 
     reason = check_gates(force, state, ledger)
     if reason or dry_run:
         status = "dry_run" if dry_run and not reason else "skipped"
         print(f"[{t.isoformat(timespec='seconds')}] {status}: {reason or '실행 가능'} "
-              f"(밤당 {state['cycles_per_night']}회)")
+              f"(하루 {state['cycles_per_day']}회)")
         if status == "skipped" and not dry_run:
             append_ledger({"start": t.isoformat(timespec="seconds"), "status": "skipped", "reason": reason})
         return
 
     LOCK.write_text(str(os.getpid()))
     try:
-        if first_tonight:
+        if first_today:
             subprocess.run([sys.executable, "-E", "-s", str(HARNESS / "analyze_usage.py")],
                            cwd=HARNESS, capture_output=True, check=False)
         entry = {"start": t.isoformat(timespec="seconds"), "forced": force, **run_claude(t)}

@@ -1,18 +1,18 @@
 {
-  "cycles_per_night": 2,
+  "cycles_per_day": 12,
   "adjusted_for": "2026-11-23",
   "history": [
     {
-      "night": "2026-11-22",
+      "day": "2026-11-22",
       "from": 2,
       "to": 2,
       "reason": "변경 없음"
     },
     {
-      "night": "2026-11-23",
+      "day": "2026-11-23",
       "from": 2,
-      "to": 2,
-      "reason": "변경 없음"
+      "to": 12,
+      "reason": "대표 결정: 2시간마다 실행 (밤 4회 → 하루 12회)"
     }
   ]
 }

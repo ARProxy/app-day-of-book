@@ -19,8 +19,14 @@
 - AI는 어디에 넣어야 쓸모가 있는가. 비용은 감당되는가
 - 글귀 공유와 AI 추천에서 저작권 문제는 없는가
 
+## 현재 기획
+
+[planning/concept.md](planning/concept.md) — v0.2 (2026-11-23): 저장한 글귀가 간격을 두고 돌아오고, 그때마다 한 줄 생각이 쌓이는 "문장 일기"
+
 ## 폴더
 
 - `research/` — 이 앱의 리서치
 - `planning/` — 타겟, 차별점, 기능 아이디어 등 기획 문서
+- `tech/` — 서버, 프론트엔드, 인프라 설계 (backend, frontend, devops 에이전트)
+- `design/` — 사용자 흐름, 화면 설계, 정적 HTML 목업 (designer 에이전트)
 - `evidence/` — 대표의 독서 일지(`reading-log.md`), 스크린샷, 인터뷰 메모

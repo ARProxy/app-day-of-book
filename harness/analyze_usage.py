@@ -20,7 +20,8 @@ ROOT = HARNESS.parent
 KST = timezone(timedelta(hours=9))
 
 # 하네스 배치 실행은 appintoss 폴더에서 돌기 때문에 이 프로젝트 키로 구분한다.
-HARNESS_PROJECT_KEY = "fold8-worker-appintoss"
+# 이전 하네스(startup, 2026-11-09~21)의 기록도 하네스로 센다. 빼면 대표의 새벽 사용량처럼 보인다.
+HARNESS_PROJECT_KEYS = ("fold8-worker-appintoss", "fold8-worker-startup")
 
 WEIGHTS = {
     "input_tokens": 1.0,
@@ -50,7 +51,8 @@ def load_messages() -> list[dict]:
     seen = set()
     messages = []
     for path in PROJECTS.glob("*/**/*.jsonl"):
-        source = "harness" if HARNESS_PROJECT_KEY in path.parts[len(PROJECTS.parts)] else "user"
+        project = path.parts[len(PROJECTS.parts)]
+        source = "harness" if any(key in project for key in HARNESS_PROJECT_KEYS) else "user"
         for line in path.open(encoding="utf-8", errors="replace"):
             try:
                 record = json.loads(line)
