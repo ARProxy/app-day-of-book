@@ -12,10 +12,9 @@
 > D-P2(타겟)·D-P3(차별점)는 대표와 대화로 정해 `reading/planning/concept.md` v0.2에 남겼다 (2026-11-23).
 > 2026-11-23 대표 결정: **개발 단계를 열었다.** 구현(I) 2 : 그 밖(R·E·P) 1. 빌드·테스트는 Mac에 설치하지 않고 **컨테이너로만** 돌린다: 서버 `harness/bin/server-gradle.sh test`, 미니앱 `harness/bin/web-npm.sh <명령>`.
 
-1. **D-I2** 세션과 인증: anonKey 교환 (backend) — D-I1 완료로 열림, 구현 2:1 비율상 다음
+1. **D-I3** 간격 반복과 오늘의 문장·곱씹기 API (backend) — D-I2 완료로 열림. V2 마이그레이션에 `users.notify_revoked_at` 포함
 2. **D-E1a** 프론트 설계 출처 정정 (frontend)
 3. **D-R3** AI 접목 방식과 비용
-4. **D-I3** 간격 반복과 오늘의 문장·곱씹기 API (backend) — D-I2 뒤
 6. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend)
 7. **D-R4** 글귀 수집의 기술과 법, OCR 서비스 비교
 8. **D-I4** 글귀 저장·홈·책 API (backend)
@@ -91,7 +90,7 @@
 | ID | 작업 | 담당 | 크기 | 선행 | 상태 |
 | --- | --- | --- | --- | --- | --- |
 | D-I1 | 서버 DB 스키마와 엔티티: Flyway `V1__init.sql`로 `backend-design.md` 4절의 테이블 9개(utf8mb4), 유일·조회 인덱스((user_id, next_review_at), notifications (user_id, send_date) 유일, users.anon_key 유일), JPA 엔티티·리포지토리. 완료 조건: `ddl-auto=validate`로 앱이 뜬다, 사용자→글귀→생각을 저장·조회하는 통합 테스트, 유일 제약 위반 테스트, 검증 명령 통과 | backend | S | - | done (2026-11-23, reviewer 승인: 테스트 11개 통과, 새 의존성 없음, `backend-design.md` 4절에 구현 메모 추가) |
-| D-I2 | 세션과 인증 (`backend-design.md` 3절): `TossUserClient` 인터페이스(authCode → anonKey 교환)와 테스트용 가짜, `POST /api/session`(사용자 찾기·만들기, 세션 토큰 발급, DB에는 해시만 저장, 만료 30일), `Authorization: Bearer` 인증 필터(`/api/session`, `/actuator/health` 제외). 완료 조건: 성공·만료·위조 토큰 테스트, 같은 anonKey로 두 번 오면 같은 사용자, 검증 명령 통과. 실제 mTLS 연결은 하지 않는다. **D-I1 후속 메모**: (a) `users.anon_key` 컬럼 길이가 실제 토스 anonKey 길이를 담는지 공식 문서로 확인하고 필요하면 V2 마이그레이션으로 조정 (b) 동의 철회 표현 방식(컬럼 vs 행 삭제 vs 상태값)은 D-I2/D-I3에서 정하되 대표 결정이 필요하면 inbox에 올린다 | backend | S | D-I1 | todo |
+| D-I2 | 세션과 인증 (`backend-design.md` 3절): `TossUserClient` 인터페이스(authCode → anonKey 교환)와 테스트용 가짜, `POST /api/session`(사용자 찾기·만들기, 세션 토큰 발급, DB에는 해시만 저장, 만료 30일), `Authorization: Bearer` 인증 필터(`/api/session`, `/actuator/health` 제외). 완료 조건: 성공·만료·위조 토큰 테스트, 같은 anonKey로 두 번 오면 같은 사용자, 검증 명령 통과. 실제 mTLS 연결은 하지 않는다. **D-I1 후속 메모**: (a) `users.anon_key` 컬럼 길이가 실제 토스 anonKey 길이를 담는지 공식 문서로 확인하고 필요하면 V2 마이그레이션으로 조정 (b) 동의 철회 표현 방식(컬럼 vs 행 삭제 vs 상태값)은 D-I2/D-I3에서 정하되 대표 결정이 필요하면 inbox에 올린다 | backend | S | D-I1 | done (2026-11-24, reviewer 승인: 테스트 25개 통과). 후속: (a) 동의 철회는 A안(`users.notify_revoked_at`)으로 구현했고 컬럼은 D-I3/I4에서 V2 마이그레이션으로 추가 (b) 만료 세션 정리는 D-I3/I4 스케줄러에서 (c) 토스 anonKey 실제 길이는 공식 문서로 확인하지 못함, `VARCHAR(255)` 유지하고 첫 실제 교환 때 재확인 (d) 가짜 코드 규칙 `fake:<anonKey>#<nonce>`를 D-I5 프론트 가짜 모듈에 맞출 것 |
 | D-I3 | 간격 반복과 오늘의 문장·곱씹기 API (`backend-design.md` 5·7절): 단계별 간격(1·3·7·21일, 4단계 이후 60일은 대표 미확정이라 설정값), 오늘의 문장 고르기(가장 오래 기다린 것, 없으면 starter), `GET /api/today`, `GET /api/quotes/{id}`(생각 타임라인), `POST /api/quotes/{id}/reflections`(빈 값 = 건너뛰기, 다음 돌아올 날 반환), `GET /api/quotes/{id}/prompt`(`PromptGenerator` 인터페이스 + 가짜, 캐시). 완료 조건: 날짜 경계(KST 자정) 포함 단위 테스트, API 테스트, 남의 글귀 접근 거부 테스트, 검증 명령 통과. **D-I1 후속 메모**: `review_stage` 0~4 범위를 DB가 아니라 서비스에서 검증하므로 범위 밖 값 거부 테스트를 넣는다. 동의 철회 표현 방식은 D-I2와 함께 확정 | backend | S | D-I2 | todo |
 | D-I4 | 글귀 저장·홈·책 API: `POST/PATCH/DELETE /api/quotes`, `GET /api/home`, `GET /api/books?query=`·`/api/books/recent`·`/api/books/mine`(`BookSearchClient` 인터페이스 + 가짜), `GET /api/starter`, `PUT /api/settings/notification`, `DELETE /api/me`. 완료 조건: 화면별 API 테스트, 삭제 시 생각·알림 기록까지 지워지는지 테스트, 검증 명령 통과 | backend | S | D-I3 | todo |
 | D-I5 | 미니앱 뼈대와 핵심 화면 (`reading/web/`): `frontend-stack.md` 추천대로 Vite + React + TS + 앱인토스 WebView SDK 3.x + TDS Mobile. 시안(`reading/design/mockups/prototype.html`)의 홈(D1)·오늘의 문장(C1)·곱씹기(C2)·N주 전의 나(C3)·오늘 끝(C4)을 가짜 데이터 모듈로 구현. 완료 조건: `web-npm.sh run build` 통과, 화면 이동 컴포넌트 테스트 1개 이상(`web-npm.sh test`), 서버 API를 붙일 자리가 한 파일에 모여 있다 | frontend | M | - | todo |

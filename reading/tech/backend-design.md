@@ -56,6 +56,31 @@ sequenceDiagram
 - ⚠️ 폰을 바꾸거나 토스를 재설치해도 anonKey가 같은지 문서에 없다. 같다면 시안 D4의 "기기를 바꾸면 문장을 잃어요" 안내가 필요 없다 → 개발 초기에 직접 확인.
 - 나중에 사업자 등록 후 토스 로그인을 붙이면 `toss_user_key` 칸에 연결한다.
 
+**구현 메모 (D-I2, 2026-11-24, `reading/server/src/main/java/com/fold8/reading/{toss,user,common}/`)**
+
+- `TossUserClient.exchangeAnonKey(authCode)` 인터페이스. 실제 API는 `POST https://apps-in-toss-api.toss.im/api-partner/v1/apps-in-toss/users/anon-key/exchange`(mTLS, 요청 `{code}`, 응답 `{resultType, success:{anonKey}, error:{errorCode, reason}}`, `resultType != SUCCESS`면 실패. errorCode 4011 코드 무효, 4095 분당 3,000회 한도) (확인: https://developers-apps-in-toss.toss.im/api/en/user-key , 2026-11-24). 실제 구현은 인증서가 나오면 `app.toss.user-client=real`로 붙인다. 지금은 `fake`(기본)만 있다.
+- 가짜 `FakeTossUserClient` 규칙: 코드 `fake:<anonKey>#<아무 값>` → `<anonKey>`. 같은 코드는 한 번만(실제 API와 같음). 미니앱 가짜 모듈(D-I5)이 같은 규칙으로 코드를 만들면 서버와 바로 붙는다.
+- `POST /api/session` → `201 {token, expiresAt, newUser}`. 토큰은 무작위 32바이트 base64url 43자. DB `sessions.token_hash`에는 SHA-256 16진수 64자만 저장하고 원문은 응답에만 담는다. 만료는 `app.session.ttl`(기본 30일). `newUser`는 온보딩(A1) 분기용.
+- 사용자 찾기·만들기는 `users.anon_key` 유일 제약 충돌을 잡아 다시 조회한다(동시에 두 번 들어와도 사용자 1명). 그래서 `SessionService`는 바깥 `@Transactional`을 두지 않는다.
+- 인증 필터 `BearerAuthFilter`(`OncePerRequestFilter`): `POST /api/session`, `/actuator/health`(하위 포함)만 제외하고 나머지 모든 경로에서 `Authorization: Bearer`를 검사한다. 실패는 `401 {code:"UNAUTHORIZED"}` + `WWW-Authenticate: Bearer`. 통과하면 컨트롤러가 `@CurrentUser AuthenticatedUser(id, anonKey)`로 받는다. **Spring Security를 쓰지 않았다**: 역할·OAuth·CSRF가 없고 토큰 한 종류만 보므로 필터 하나가 더 단순하고 의존성이 늘지 않는다. 토스 로그인을 붙일 때 다시 본다.
+- 오류 응답 모양은 모두 `{code, message}`(`common.ApiError`). 인증 코드 무효 `401 INVALID_AUTH_CODE`, 요청 형식 오류 `400 BAD_REQUEST`, 토스가 이상한 값을 주면 `502 UPSTREAM_ERROR`.
+- `GET /api/me`를 설계표에 추가했다(5절). 인증이 붙었는지 확인하는 가장 작은 API이고 D4 설정 화면의 상태(알림 시각·동의·온보딩 여부)도 준다. anonKey는 응답에 내보내지 않는다.
+- ⚠️ **anonKey 길이: 확인 못함.** user-key API 문서, SDK `User.getAnonymousKey`/`createAnonymousKeyAuthCode` 문서, 블로그(toss-login-vs-anonkey) 모두 "문자열"이라고만 하고 형식·길이·예시 값이 없다 (2026-11-24 확인). `users.anon_key VARCHAR(255)`는 그대로 두고, 서버가 255자를 넘는 값을 받으면 길이만 로그에 남기고 502로 거절한다(`SessionService.ANON_KEY_MAX_LENGTH`). 실제 교환을 처음 성공한 날 길이를 보고 필요하면 V2 마이그레이션으로 늘린다. V2는 지금 만들지 않았다(근거 없는 변경을 피함).
+- 만료 세션 정리(`SessionRepository.deleteByExpiresAtBefore`)는 호출하는 곳이 아직 없다. 알림 스케줄러(D-I3/I4)에 하루 1회 작업으로 붙인다.
+
+### 3.1 알림 동의 철회를 어떻게 적을까 (D-I1 후속, 추천 포함)
+
+기능성 알림은 사용자가 동의 창에서 `newAgreement`를 눌렀을 때만 보낼 수 있고, 나중에 끄면(`agreementRejected` 또는 D4에서 알림 끔) 더 보내면 안 된다. 지금 `users`에는 `notify_time`(null이면 끔)과 `notify_agreed_at`만 있어서 "동의했다가 철회했다"를 구분하지 못한다. 선택지:
+
+| 안 | 방법 | 장점 | 단점 |
+| --- | --- | --- | --- |
+| A. 컬럼 추가 | `users.notify_revoked_at DATETIME(6) NULL`. 동의하면 `agreed_at` 갱신·`revoked_at` null, 철회하면 `revoked_at` 기록. 발송 조건은 `notify_time = 지금 AND agreed_at IS NOT NULL AND revoked_at IS NULL` | 단순, 조회 1회, 마지막 동의·철회 시각이 남아 분쟁 때 근거가 됨 | 이력이 마지막 1회만 남음 |
+| B. `notify_time`을 null로 두는 것으로 끝 (지금 구조) | 철회 = 알림 끔 | 컬럼 추가 없음 | 철회 시각이 안 남고, 다시 켤 때 재동의가 필요한지 판단할 수 없음 |
+| C. 상태값 | `users.notify_status VARCHAR(20)` (`NONE`/`AGREED`/`REVOKED`) + 시각 | 상태가 한 눈에 보임 | A와 정보가 같은데 상태·시각이 어긋날 수 있어 두 곳을 맞춰야 함 |
+| D. 이력 테이블 | `notification_consents(user_id, action, at)` 행 추가 | 모든 동의·철회 이력 보존 | MVP 범위를 넘는 구조. 발송 조회가 조인 1회 늘어남 |
+
+**추천: A.** 1인 운영에서 가장 단순하면서 "마지막 동의·철회 시각"이라는 최소 근거는 남긴다. 이력이 필요해지면 D로 바꾸기도 쉽다(컬럼은 그대로 두고 테이블만 추가). 다시 켤 때는 동의 창을 다시 띄워 `agreed_at`을 새로 적는다. **D-I3·D-I4에서 `PUT /api/settings/notification`을 만들 때 V2 마이그레이션으로 `notify_revoked_at`을 추가한다.** 대표 결정이 필요한 사안은 아니라고 보지만(개인정보 보관 원칙과 어긋나지 않고 저장량도 시각 1개), 대표가 B(기록 안 남김)를 원하면 그때 되돌릴 수 있다. inbox에는 올리지 않았다(열린 질문 3개 꽉 찼고, 추천안이 되돌리기 쉬움).
+
 ## 4. 데이터 모델
 
 ```mermaid
@@ -95,7 +120,8 @@ erDiagram
 
 | 화면 | 메서드·경로 | 하는 일 |
 | --- | --- | --- |
-| 진입 | `POST /api/session` | authCode → anonKey 교환 → 세션 토큰 |
+| 진입 | `POST /api/session` | authCode → anonKey 교환 → 세션 토큰 (`201 {token, expiresAt, newUser}`, 인증 불필요) |
+| 진입·D4 | `GET /api/me` | 내 상태: 알림 시각, 동의·온보딩 여부, 가입일 (D-I2에서 추가. anonKey는 내보내지 않음) |
 | D1 홈 | `GET /api/home` | 오늘의 문장(있으면), 최근 문장 5개, 알림 상태 |
 | A1·A2 | `GET /api/starter` | 첫 체험용 고전 문장 1개와 질문 |
 | B1~B3 | `POST /api/captures` | 이미지 1장(멀티파트) → OCR + 표시 감지 → 전체 글과 **표시된 구간 후보** 반환 (6절) |
@@ -208,6 +234,8 @@ flowchart TB
 | 질문 | 누가 |
 | --- | --- |
 | anonKey가 폰을 바꿔도 같은가 | 개발 초기 직접 확인 |
+| anonKey의 실제 길이·형식 (문서에 없음, 3절 구현 메모) | 첫 실제 교환 때 확인 → 필요하면 V2 |
+| 알림 동의 철회 기록 방식 (3.1절, 추천 A) | 서버 개발자가 D-I3/I4에서 A로 진행. 대표가 반대하면 되돌림 |
 | 매일 글귀 알림의 기능성 승인 | 대표가 토스에 문의 (I-4 a) |
 | OCR 서비스 선택, 표시 감지 기준 | 8절 시험 |
 | 책 이미지를 외부 OCR에 보내도 되는가 (약관·저작권) | D-R4 |
