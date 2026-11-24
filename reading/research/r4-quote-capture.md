@@ -1,13 +1,16 @@
 # R4. 글귀 수집의 법·데이터
 
-> 작업 D-R4a (1~3절, 2026-11-24). 4~6절(OCR·표시 감지·비용)은 D-R4b에서 이어 쓴다.
-> 모든 확인 날짜는 2026-11-24. 출처 종류: **공식**(정부·기관·제공사 문서) / **보도** / **사용자 목소리**(개발자 포럼 질의 등) / **2차 자료**(위키, 법률 해설). 법 조문 원문은 국가법령정보센터(law.go.kr) 페이지가 스크립트로만 렌더링돼 자동 열람에 실패했고, 위키문헌 사본(2020-08-05 시행본)으로 확인했다. 해당 조문은 2026-10-29 시행 현행법(법률 제21595호)에서도 조문 번호·취지가 유지됐는지 비평가·대표가 law.go.kr에서 한 번 더 확인하길 권한다.
+> 작업 D-R4a (1~3절, 2026-11-24), D-R4b (4~6절, 2026-11-25).
+> 1~3절의 확인 날짜는 2026-11-24, 4~6절은 2026-11-25. 출처 종류: **공식**(정부·기관·제공사 문서) / **보도** / **사용자 목소리**(개발자 포럼 질의 등) / **2차 자료**(위키, 법률 해설, 미러 사이트, 개인 블로그·오픈소스 README). 법 조문 원문은 국가법령정보센터(law.go.kr) 페이지가 스크립트로만 렌더링돼 자동 열람에 실패했고, 위키문헌 사본(2020-08-05 시행본)으로 확인했다. 해당 조문은 2026-10-29 시행 현행법(법률 제21595호)에서도 조문 번호·취지가 유지됐는지 비평가·대표가 law.go.kr에서 한 번 더 확인하길 권한다.
 
 ## 요약
 
 1. **책 검색 API는 선택지가 급격히 줄었다.** 알라딘 Open API는 2026-10-30에 기존 이용자 서비스까지 종료됐고(공식), 네이버 책 검색은 신설 '네이버 API 허브' 제공 목록에 없다(공식 목록 확인, 종료 공지 원문은 못 찾음). 남는 현실적 후보는 **카카오(Daum) 책 검색 API**(일 30,000건, 표지 썸네일 제공)와 **국립중앙도서관 ISBN 서지정보 API**(표지 URL 필드 있음, 호출 한도·상업 이용 조건은 공식 문서에서 못 찾음)다.
 2. **글귀 저작권**: 개인 보관은 저작권법 제30조(사적 복제)로 가장 안전하다. 다른 사람에게 공유·이미지 카드 배포는 제28조(인용) 또는 제35조의5(공정이용)에 기대야 하는데, 글귀 **단독** 카드는 판례의 "주종관계" 기준(인용물이 보조여야 함)을 충족하기 어렵다(추정). 출처 명시(제37조)는 필요조건일 뿐 충분조건이 아니다.
 3. **시작 묶음**: 저작자 사후 70년(제39조)이 지난 한국 근대 문학(김소월·이상·윤동주 등)은 공유마당에 "자유이용 만료"로 올라 있어 합법적 출처가 있다. **외국 고전의 한국어 번역본은 번역자에게 별도 저작권(제5조 2차적저작물)이 있어 원작이 만료돼도 못 쓴다.** 시작 묶음은 한국어 원작 만료 작품으로 한정하는 것이 가장 안전하다.
+4. **(D-R4b) OCR은 서버에서 외부 API로 한다.** 앱인토스 WebView에는 네이티브 OCR(Apple Vision, ML Kit)을 부를 길이 없고, 브라우저 안 Tesseract.js는 한국어 정확도·속도 근거가 없다. 후보 중 **Google Cloud Vision**이 한국어 "우선 평가 언어", 단어 좌표, 공개 단가(월 1,000장 무료, 이후 1,000장당 $1.50), "저장 안 함·학습 안 함" 문서를 모두 갖췄다. **CLOVA OCR**은 한국어 특화와 "저장·학습 안 함" FAQ가 있지만 **글자 추출 호출당 단가를 공식 문서에서 찾지 못했다**(콘솔 요금 페이지가 스크립트 렌더링). **AWS Textract는 한국어를 지원한다**(공식 언어표 Category 3) — 서버 설계 6.3절의 "미지원으로 알려짐"은 정정 대상. Rekognition은 한국어 미지원.
+5. **(D-R4b) 형광펜 감지는 공개 사례가 여럿 있고(HSV 색 마스크 + OCR 단어 상자 겹침), 밑줄 감지는 "하이라이트 추출" 용도로 공개된 사례를 찾지 못했다.** 비전 LLM은 표시 감지의 통제된 평가가 없고, 2024~2025 공개 사례에서 "출력이 들쭉날쭉(요약·누락·환각)"과 "취소선 같은 표시를 모델마다 다르게 인식"이 확인된다. 서버 설계의 "글자는 OCR, LLM은 줄 번호만" 2단계 대안은 이 한계를 비껴가는 구조라 유지할 만하다.
+6. **(D-R4b) 비용**: 사용자 1명이 한 달 10장이라는 가설(서버 설계 6.3절)에서 Google Vision은 100명 $0, 1,000명 약 $13.5, 10,000명 약 $148.5/월. 비전 LLM(Gemini 3.1 Flash-Lite)을 모든 장에 추가하면 10,000명 기준 약 +$60/월(추정). 규칙 기반이 먼저 통하면 OCR 단가가 사실상 전부다.
 
 ---
 
@@ -117,9 +120,104 @@
 - 2030 직장인 타겟(기획 v0.2)이 "다시 읽기 시작한" 책은 대부분 현대 출판물이다. 근대 시 위주의 시작 묶음은 **첫날 경험이 제품의 실제 쓰임과 어긋나** "옛 시 앱"이라는 첫인상을 줄 수 있다(추정). 완화: 시작 묶음은 "첫날 1문장 체험"에만 쓰고 둘째 날부터는 사용자 글귀로 빨리 넘어간다. 또는 대표가 **직접 쓴 문장**(저작권 우리 소유)을 섞는다.
 - 만료 작품은 밀리의서재 등 기존 서비스 리뷰에서 "고전 부족"이 불만으로 나온 영역이라(R1 54행, 사용자 목소리) 수요가 있을 수도 있지만, 통계 근거는 없다.
 
-## 4~6. (D-R4b에서 작성)
+---
 
-OCR 서비스 비교, 밑줄·형광펜 표시 감지 방법, 외부 OCR에 책 페이지 이미지를 보내는 것의 약관·저작권, 비용 계산은 D-R4b에서 이어 쓴다.
+## 4. 글자 추출(OCR) 후보 — 기기 안 처리 vs 외부 API
+
+> D-R4b, 확인 2026-11-25. 전제: 서버 설계 6.1절(전처리 → OCR 단어 좌표 → OpenCV 표시 감지 → 겹침 판정)과 프론트 스택 문서("OCR은 서버에서", `openCamera`·`fetchAlbumItems`가 `dataUri`를 돌려줌).
+
+### 4.1 처리 위치 비교
+
+| 방식 | 앱인토스 미니앱에서 가능한가 | 한국어 | 단어 좌표 | 비용 | 판단 |
+| --- | --- | --- | --- | --- | --- |
+| **(가) 기기 OS 네이티브 OCR** — Apple Vision(`RecognizeTextRequest`), Google ML Kit Text Recognition v2 | **불가(추정)**. 미니앱은 토스 앱 안의 WebView에서 JS로만 돌고, 우리가 네이티브 코드를 넣을 수 없다. 앱인토스 WebView SDK 문서에서 OCR 함수를 찾지 못했다(프론트 스택 문서 기준, 카메라·앨범은 있고 글자 인식은 없음) | ML Kit v2: "Chinese, Devanagari, Japanese, Korean and Latin scripts" 지원(공식). Apple Vision: 리비전 3에서 `ko-KR` 지원 — **검색 요약·개발자 포럼만 봄**, 공식 언어 목록 페이지는 본문 열람 실패 | 둘 다 있음(일반 지식) | 무료 | 토스가 SDK에 OCR을 넣기 전에는 선택지가 아니다. 네이티브 앱을 따로 낼 때의 후보 |
+| **(나) 브라우저 안 OCR** — Tesseract.js(WASM) + OpenCV.js | 가능(추정). zirkelc/highlights가 "브라우저에서 OCR + 이미지 처리로 책 사진의 형광펜 텍스트 추출"을 구현한 공개 예가 있다(2차 자료, README에 라이브러리명·언어·라이선스 없음) | Tesseract 공식 모델 저장소에 `kor.traineddata`, `kor_vert.traineddata`가 있고 Apache-2.0(공식). **한국어 인식 정확도 벤치마크는 찾지 못함.** 모델 파일 크기(수 MB~십수 MB, 추정)를 미니앱 첫 실행 때 내려받아야 하고, 모바일 WebView에서 장당 수 초(추정) | 있음(Tesseract 단어 상자) | 무료(사용자 기기 CPU) | 비용은 0이지만 **정확도·속도 근거가 없고**, 서버 설계가 "원본 이미지를 서버로 올려 처리"로 잡혀 있어 구조를 바꿔야 한다. PoC 때 같은 이미지로 한 번 비교해 볼 가치는 있음 |
+| **(다) 서버 → 외부 OCR API** — CLOVA, Google Vision, Textract | 가능. 현 설계 | 5절 비교 | 있음 | 5절·6절 | **추천(현 설계 유지)**. 이유: 한국어 정확도 근거, 단어 좌표, 공식 단가, 데이터 보관 정책이 모두 문서로 확인된다 |
+| **(라) 서버 → 비전 LLM에 통째로** | 가능 | 모델별 | 좌표는 정규화 상자(Gemini), 정확도 미확인 | 6절 | 글자 추출 용도로는 **비추천**. 2024~2025 공개 사례에서 전사 대신 요약·누락·환각이 반복 확인(5.4절). 표시 감지 보조로만 |
+
+출처: ML Kit [Text Recognition v2](https://developers.google.com/ml-kit/vision/text-recognition/v2) (공식, 2026-11-25) / Apple [supportedRecognitionLanguages](https://developer.apple.com/documentation/vision/recognizetextrequest/supportedrecognitionlanguages) (공식, 본문 열람 실패), [Apple 포럼 684807](https://developer.apple.com/forums/thread/684807)·[765905](https://developer.apple.com/forums/thread/765905) (사용자 목소리, **검색 요약만 봄**: 리비전 3에서 ko-KR이 목록에 있다는 보고, VisionKit 문서 카메라에는 한국어 설정이 안 먹었다는 보고) / Tesseract [tessdata_best](https://github.com/tesseract-ocr/tessdata_best) (공식, Apache-2.0, `kor.traineddata` 확인) / [zirkelc/highlights](https://github.com/zirkelc/highlights) (2차 자료) / 앱인토스 카메라·앨범: `reading/tech/frontend-stack.md` 2절 (개발자센터 링크 포함).
+
+### 4.2 외부 OCR에 책 페이지를 보내는 것 — 약관·저작권
+
+- **저작권**: 2.2절 (e)와 같은 구조다. 사용자가 자기 책을 찍은 사진을 사용자 본인의 글귀 저장을 위해 일시적으로 외부 처리기에 보내고, 처리 후 보관하지 않으면 사적 복제(제30조)의 연장으로 볼 여지가 있다(추정, 법률 자문 아님). 핵심은 **처리 업체가 이미지를 저장·학습에 쓰지 않는다는 문서**다. Google·네이버는 있다(5.1절). AWS Textract는 이번에 데이터 정책 페이지를 열지 않았다(**공식 문서에서 찾지 못함**).
+- **개인정보**: 종이책 사진에는 사용자의 손글씨 메모가 같이 찍힐 수 있다. 원본 이미지를 서버에 남기지 않는 현 설계(9절)를 유지하고, 개인정보 처리방침에 "글자 추출을 위해 이미지를 외부 처리 업체(이름 명시)에 전송하며 처리 후 보관하지 않는다"를 적는다(추정, 처리위탁 고지 요건).
+- **외국 서버**: Google Vision은 리전 지정 없이 쓰면 데이터가 미국 등에서 처리될 수 있다(추정, 이번에 리전 문서 미확인). 개인정보 국외 이전 고지 요건이 붙을 수 있으니 D-E3(인프라)에서 리전 옵션(`asia-northeast3` 등 지정 가능 여부)을 확인한다. CLOVA OCR은 한국 리전이 기본(가이드에 "한국 리전" 기준 제한이 따로 있음).
+
+## 5. OCR 서비스 비교
+
+### 5.1 비교표 (확인 2026-11-25)
+
+| 항목 | 네이버 CLOVA OCR (General) | Google Cloud Vision (`DOCUMENT_TEXT_DETECTION`) | AWS Textract (`DetectDocumentText`) | AWS Rekognition (`DetectText`) |
+| --- | --- | --- | --- | --- |
+| **한국어** | `lang` 값 `ko`(한국어)·`ja`·`zh-TW`(공식 API 문서). 한국어 중심 서비스 | 지원 언어표에서 한국어 `ko`/`Kore`는 **"prioritized and regularly evaluated"** 그룹, 손글씨도 `Kore` Supported. `DOCUMENT_TEXT_DETECTION`은 "auto-detects the full set of supported languages"(한국어 자동 감지 포함). `TEXT_DETECTION`은 일부만 자동 감지 — 한국어 포함 여부 명시 없음 → `languageHints: ["ko"]` 권장 | **지원**. 공식 언어표 Category 3(40여 개 언어, Korean 포함)이 `DetectDocumentText`·Layout·Tables에 적용. 손글씨는 영어만 | **미지원**. "designed to detect words in English, Arabic, Russian, German, French, Italian, Portuguese and Spanish". 이미지당 100단어 한도 → 책 페이지 용도 자체가 안 됨 |
+| **단어 좌표** | `boundingPoly.vertices[].x/y`(Float). **`version: "V2"`일 때만 제공**. V1은 `lineBreak`·`type`도 없음 → 반드시 V2로 호출 | 있음(`fullTextAnnotation` 블록→문단→단어→심볼 계층 + `boundingBox`, 일반 지식. 이번에 응답 스키마 문서는 따로 안 열었음) | 있음(`Geometry.BoundingBox`·`Polygon`, 일반 지식, 이번에 문서 미확인) | 있음 |
+| **단가 (2026)** | **글자 추출 호출당 단가를 공식 문서에서 찾지 못함.** 공식 가이드는 "포털 > 서비스 > AI Services > CLOVA OCR 요금 안내"로 보내는데 그 페이지가 스크립트 렌더링이라 본문 열람 실패(ncloud.com, v2, gov, fin 미러 모두). 확인된 것: General은 **글자 추출·표 추출 각각 월 100회 무료**, 표 추출은 글자 추출 비용 **+25원/건(VAT 별도)** — 금융 클라우드 미러 페이지의 **검색 요약만 봄**(날짜 없음). 공식 가이드: "일반 및 Free 플랜을 제외한 템플릿 Basic/Premium·특화모델 도메인은 이용량이 없더라도 매월 기본 이용요금 청구" → **General은 기본료 없음**. 콘솔에서 결과만 봐도 1회 과금 | **월 처음 1,000 unit 무료, 1,001~5,000,000 unit은 1,000당 $1.50, 그 이상 1,000당 $0.60**. 과금 단위는 "이미지 1장에 적용한 기능 1개 = 1 unit", 1,000 단위 블록으로 계산하고 마지막 블록은 비례 — 공식 가격 페이지가 스크립트 렌더링이라 **검색 결과의 공식 페이지 캐시 요약만 봄**(여러 언어판 동일 숫자, 날짜 표기 없음). 서버 설계 6.3절의 "$1.50/1,000장"과 일치 | **페이지당 $0.0015(월 100만 페이지까지), 이후 $0.0006**. 무료: 월 1,000페이지, **가입 후 3개월만**. 가격 표기는 **미국 서부(오리건) 리전 기준** — 서울 리전 제공 여부·단가는 **공식 문서에서 찾지 못함** | (후보 제외) |
+| **이미지 제한** | 50MB, `jpg/jpeg/png/pdf/tif/tiff`, 호출당 이미지 1개(API 문서). 권장: "A4 기준 150dpi 이상, 최소 10px~장축 1960px 이하". **2026-04-23부터 한국 리전 API: 장축 8,000px 미만** | 파일 20MB, JSON 요청 10MB, **OCR 픽셀 상한 75,000,000(가로×세로)**, 텍스트 감지 권장 해상도 1024×768. 포맷 JPEG/PNG/GIF/BMP/WEBP/RAW/ICO/PDF/TIFF | 동기 호출 10MB(JPEG/PNG/PDF/TIFF), 모든 변 10,000px 이하, 최소 글자 높이 15px, 면내 회전 전부 지원 | JPEG/PNG |
+| **데이터 보관·학습** | 공식 FAQ: **"사용자가 전송한 이미지나 문서는 클라우드 상에 저장되지 않으며, 엔진 성능 개선이나 데이터를 활용한 패턴 분석의 목적으로 활용하지 않습니다."** | 공식 데이터 사용 문서: 동기 호출은 "processed in memory and not persisted to disk", 비동기는 처리 직후 삭제·TTL 수 시간. **"Google does not use the content you send to train and improve our Cloud Vision features"**, 공개·제3자 공유 안 함, 소유권 주장 안 함, Cloud Data Processing Addendum 적용. 요청 메타데이터(시각·크기)는 일시 로그 | **공식 문서에서 찾지 못함**(이번에 데이터 정책 페이지 미열람) | — |
+| **우리 설계와의 맞물림** | 서버 전처리 장축 2,000px이 권장 1,960px를 살짝 넘음 → **1,960px로 맞추면 됨**. 한국 리전 기본 | 권장 1024×768이라 2,000px 축소본도 충분. 리전 지정 여부는 D-E3 확인 | 인프라가 AWS 서울이라 IAM만으로 붙일 수 있어 키 관리가 단순. 단 서울 리전 제공·데이터 정책 미확인 | — |
+
+출처(공식, 2026-11-25): CLOVA [General OCR 가이드](https://guide.ncloud-docs.com/docs/clovaocr-general), [OCR API 레퍼런스](https://api.ncloud-docs.com/docs/ai-application-service-ocr-ocr), [FAQ](https://guide.ncloud-docs.com/docs/clovaocr-faq), [요금 문제 해결](https://guide.ncloud-docs.com/docs/clovaocr-troubleshoot-pricing), 상품 페이지 https://www.ncloud.com/product/aiService/ocr (본문 열람 실패) / 2차(검색 요약): [금융 클라우드 미러](https://fin-ncloud.com/product/aiService/ocr) / Google [가격](https://cloud.google.com/vision/pricing) (본문 열람 실패, 검색 캐시 요약), [지원 파일](https://docs.cloud.google.com/vision/docs/supported-files), [언어](https://docs.cloud.google.com/vision/docs/languages), [데이터 사용](https://docs.cloud.google.com/vision/docs/data-usage) / AWS Textract [지원 언어](https://docs.aws.amazon.com/textract/latest/dg/supported-languages.html), [고정 쿼터](https://docs.aws.amazon.com/textract/latest/dg/limits-document.html), [가격](https://aws.amazon.com/textract/pricing/) / Rekognition [텍스트 감지](https://docs.aws.amazon.com/rekognition/latest/dg/text-detection.html).
+
+### 5.2 판단
+
+- **Google Cloud Vision을 1순위로 PoC한다.** 이유: (가) 한국어가 "우선 평가 언어"로 명시, (나) 공개 단가와 월 1,000장 영구 무료, (다) "저장 안 함·학습 안 함" 공식 문서, (라) 75M 픽셀까지라 제한에 걸릴 일이 없다. 약점: 가격 페이지 본문을 직접 못 열었고(캐시 요약), 리전·국외 이전 문제가 남는다.
+- **CLOVA OCR은 같은 PoC에 나란히 넣는다.** 한국어 특화와 한국 리전, "저장·학습 안 함" FAQ는 강점이지만 **단가를 대표가 콘솔(로그인 필요)에서 직접 확인해야** 비용 비교가 된다. 월 100건 무료는 PoC에 충분.
+- **Textract는 "한국어 미지원"이 아니다(정정).** 서버 설계 6.3절의 "⚠️ 한국어 미지원으로 알려짐"은 Rekognition에만 맞고, Textract `DetectDocumentText`는 Category 3(Korean 포함)이다. 다만 서울 리전 제공 여부, 데이터 정책, 한국어 정확도 근거가 없어 **3순위**. AWS 인프라와 통합이 쉬운 점은 D-E3에서 참고.
+- **Rekognition은 제외**(한국어 미지원 + 100단어 한도).
+- PoC 측정 항목은 서버 설계 8절 그대로(표시 구간 적중률, 글자 오류율, 처리 시간, 장당 비용). 대표 이미지 10장은 `reading/evidence/ocr-samples/`에 아직 없다(2026-11-25 기준 `.gitkeep`뿐).
+
+## 6. 밑줄·형광펜 감지와 비용
+
+### 6.1 OpenCV 규칙 기반 — 공개 사례
+
+| 사례 | 방법 | 확인된 내용 | 한계 | 출처(종류) |
+| --- | --- | --- | --- | --- |
+| **zirkelc — "extract highlighted text from a book"** (Python, 2022경) 및 브라우저 포트 `highlights` | RGB→HSV 변환, `cv2.inRange`로 형광펜 색 범위 마스크 → OCR 단어 상자와 마스크 겹침으로 "표시된 단어"만 남김 | 서버 설계 6.1절과 **같은 구조**(색 마스크 + 단어 상자 겹침). 브라우저 포트는 사용자가 색을 직접 고르면 OCR을 다시 돌린다 | 색 범위를 사람이 정해야 함. 언어·정확도·한계 항목 없음 | [dev.to 글](https://dev.to/zirkelc/extract-highlighted-text-from-a-book-using-python-e15), [GitHub highlights](https://github.com/zirkelc/highlights) (2차 자료, 검색 요약 + README 열람) |
+| **Digi-Lighter** (Medium) | 고정 HSV 범위(색상 약 22~45, 높은 채도·명도)로 노란 형광펜 윤곽 검출 → OCR | 위 사례들의 원형 | **노란색 고정**. 조명이 바뀌면 범위가 틀어짐 | [Medium](https://medium.com/@shahamfarooq/digi-lighter-digitize-your-highlights-5fa905d0b4f4) (2차 자료, **검색 요약만 봄**) |
+| **pyhighlight-ocr PR #4** | 색 지정 없이 **채도(S) 임계값**으로 형광펜 영역 검출("표시 부분이 종이보다 채도가 높다") | 서버 설계 6.2절의 "채도가 높은 영역" 가설과 같은 접근이 공개 코드로 존재 | "work in progress" 표기 | [PR #4](https://github.gg22.workers.dev/zirkelc/pyhighlight-ocr/pull/4) (2차 자료, **검색 요약만 봄**) |
+| **Technion·IBM, "Detecting Highlights and Notes on Printed Text" (IEEEI 2008)** | 1단계: RGB에서 회색(세 채널이 비슷한) 픽셀 제거 → 남은 색 픽셀을 연결 성분으로 묶음 → HSV 색상(hue) 통계 룩업 테이블로 "형광펜 색인지" 판정, K-means(K=1~4)로 한 영역의 색 수 판정(4색이면 그래픽). 2단계: 비색 영역은 에지 밀도·국소 표준편차로 본문과 손글씨를 분리. 분류 규칙: "형광펜은 글자 높이보다 높고 글자보다 크다" | **논문 PDF 직접 열람.** 가정: 손글씨 메모는 단색, 한 문단에 형광펜 최대 2색. "dozens of document images", 스캔 약 1700×2400px, 여러 색 형광펜·여백 메모. 결과는 그림으로만 제시, **수치 정확도 없음** | 스캐너 입력 전제(사진의 조명·그림자·원근 왜곡은 다루지 않음). 룩업 테이블은 사용자가 "자기 형광펜 샘플 이미지"로 갱신 가능 — 우리 앱에 그대로 쓰면 온보딩 부담 | [논문 PDF](https://sipl.ece.technion.ac.il/wp-content/uploads/2024/06/paper08-Detecting-Highlights-And-Notes-On-Printed-Text.pdf) (학술, 1~4쪽 열람) |
+| **Readwise — "Scan your physical highlights"** (상용 제품) | 방식 비공개. "looks for text you've highlighted with a marker and extracts it automatically" | 상용 앱이 **형광펜 자동 감지 + 실패 시 "nothing selected" 상태로 열어 길게 눌러 직접 선택**하는 흐름을 쓴다 → 서버 설계 6.2절 "둘 다 없음이면 전체 글 보여 주고 사용자가 고른다"와 같은 설계. "Scanning works with books in any language", 인식은 온라인(기기 아님) | **밑줄 언급 없음**(형광펜만). 정확도 공개 없음 | [Readwise 문서](https://docs.readwise.io/readwise/docs/importing-highlights/ocr) (제품 공식 문서) |
+| **OpenCV 공식 튜토리얼 — 가로·세로선 추출** | 이진화 후 폭 = 이미지 폭/30, 높이 1px 직사각 커널로 열기(erode→dilate) | **밑줄 후보 추출의 표준 방법**. 서버 설계 6.2절 "긴 가로 커널로 모폴로지 열기"와 같음 | 악보 예제. 이진화 임계값에 민감(아래 특허도 같은 지적) | [docs.opencv.org](https://docs.opencv.org/5.0/tutorials/imgproc/morph_lines_detection/morph_lines_detection.html) (공식) |
+| **문서 이미지 밑줄 제거 특허 (US 9275030, 9235755)** | 가로선 상자 검출 → 상자 안에서 위아래로 뻗지 않는 성분만 제거(글자 획 보존) → 짧은 가로 커널로 닫기(디센더 복원) | 밑줄이 **글자 하단(g, y 꼬리)과 겹친다**는 문제와 해법이 문서화돼 있음 | 밑줄 "제거"가 목적이지 "어느 단어에 밑줄이 있는가" 판정은 아님 | [USPTO 9275030](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/9275030), [9235755](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/9235755) (공식 특허 문서, **검색 요약만 봄**) |
+
+**규칙 기반에서 드러난 한계 (우리 PoC가 확인할 것)**
+
+1. **형광펜은 사례가 많고 밑줄은 없다.** "밑줄 친 단어만 골라내는" 공개 프로젝트를 이번 검색에서 찾지 못했다. 밑줄은 펜 선이 기울고 끊기고 글자에 닿는다(서버 설계 6.2절 가설) — 특허가 같은 문제를 다룬다. 전자책 스크린샷의 밑줄은 앱이 그린 직선이라 쉽고, **종이책 펜 밑줄이 가장 불확실**하다.
+2. **한글 자형의 가로획**(ㅡ, ㅗ·ㅜ·ㅛ·ㅠ의 밑선, 받침)이 긴 가로 커널에 걸릴 수 있다(추정, 영문 대상 사례만 있어 미검증). 커널 폭을 단어 폭 이상으로 잡고 단어 상자 **아래쪽 띠**에서만 찾는 현 설계 규칙이 이를 막는지 PoC에서 본다.
+3. **색 고정의 함정**: 노란 형광펜 고정 범위(Digi-Lighter)보다 채도 임계값(PR #4, Technion)이 색에 덜 묶이지만, 사진의 그림자(채도 낮음·명도 낮음)와 종이 누런색(채도 약간 높음)에서 오탐·미탐이 난다(추정). 2008 논문도 스캐너 입력만 다뤘다.
+4. **수치 근거가 없다.** 모든 사례가 "잘 된다"를 그림으로만 보여 준다. 적중률은 대표 이미지로 직접 재야 한다.
+
+### 6.2 비전 LLM — 공개 사례와 한계
+
+| 사례 | 내용 | 시사점 | 출처(종류) |
+| --- | --- | --- | --- |
+| **GDELT 블로그, 2024-11-06** — ChatGPT 4o·Gemini 1.5 Flash/Pro vs Cloud Vision OCR | 방송 화면 2장으로 반복 실험. LMM은 표 구조 묶기는 나았지만 **같은 이미지·같은 프롬프트에서도 결과가 들쭉날쭉**: 전사 대신 요약, 일부 누락, 원문에 없는 "Market Overview" 삽입(환각). "Output the text as-is exactly as it appears" 지시가 가장 나았음. 100만 프레임 비용 Gemini 1.5 Pro 약 $1,892 vs Cloud Vision 약 $1,500 | **글자 추출을 LLM에 맡기면 안 된다**는 근거. 서버 설계 6.2절 2단계 대안("글자는 OCR 것, LLM은 줄 번호만")이 맞는 방향 | [GDELT](https://blog.gdeltproject.org/can-lmms-like-chatgpt-4o-and-gemini-yield-better-results-than-cloud-visions-classical-ai-ocr/) (2차 자료, 본문 열람) |
+| **Google AI 개발자 포럼 — "Gemini가 취소선을 인식 못 한다"** (2024-07~11) | PDF 페이지 이미지에서 취소선 그은 부분을 빼고 추출하려 했으나 Gemini가 취소선을 못 봄. Claude 3.5 Sonnet(Vertex)은 인식, Bedrock의 Claude는 "일관되지 않음", 최종적으로 GPT-4o 배치 처리로 해결. 원질문자: "대부분의 모델·도구가 취소선을 제대로 인식 못 한다" | 취소선·밑줄 같은 **얇은 선 표시 인식은 모델마다, 같은 모델도 경로마다 다르고 불안정**. 밑줄 감지를 LLM에 맡기면 PoC에서 모델별로 재야 함 | [discuss.ai.google.dev 7059](https://discuss.ai.google.dev/t/why-cant-i-get-gemini-to-recognize-strikethrough-text-in-an-image/7059?page=2) (사용자 목소리, 본문 열람) |
+| **AWS Builder 글, 2025-03-06** — Bedrock Claude 3.5 Sonnet에 "Extract all highlighted text from the provided image" | 이미지 처리 없이 프롬프트만으로 형광펜 부분 추출 + 설명 생성. **정확도 수치·한계 서술 없음**, 모델명도 글 안에서 불일치 | "된다"는 데모 수준. 형광펜(면 색)은 LLM이 보기 쉬운 편이라는 간접 근거일 뿐 | [builder.aws.com](https://builder.aws.com/content/2tR9TjKFDGazW9jhSu17knkzdjY) (2차 자료, 본문 열람) |
+| **Gemini 공식 — 바운딩 박스 출력** | 객체 감지 좌표를 0~1000 정규화 `[ymin, xmin, ymax, xmax]`로 돌려줌. 이미지 토큰: 384px 이하 258토큰, 그 이상은 768×768 타일당 258토큰 | 줄 단위 상자를 LLM이 주는 것은 가능하지만, **텍스트 줄에 대한 좌표 정확도 평가는 찾지 못함**. 우리 설계처럼 OCR 줄 번호를 주고 번호만 받는 편이 안전 | [image-understanding](https://aistudio.google.com/docs/image-understanding) (공식) |
+| **통제된 평가** | "책 사진의 형광펜·밑줄 구간 추출" 정확도를 잰 논문·벤치마크는 **찾지 못함**. 영수증·방송 화면·책등(book spine) 사례만 있고, 책등 사례(검색 요약)는 35권 중 4권 누락·2권 환각 | 근거 없음 = 우리 PoC가 첫 측정 | 검색 결과 요약 |
+
+### 6.3 비용 계산
+
+가정(서버 설계 6.3절 가설 유지): 사용자 1명이 한 달 **10장** 올린다. 환율은 **1달러 1,450원(추정)**. 부가세 제외.
+
+| 사용자 | 월 이미지 | Google Vision (처음 1,000장 무료, 이후 1,000장당 $1.50) | AWS Textract ($0.0015/장, 오리건 기준. 무료는 첫 3개월만) | CLOVA General | 비전 LLM 추가 시 (Gemini 3.1 Flash-Lite, 아래 계산) |
+| --- | --- | --- | --- | --- | --- |
+| 100 | 1,000 | **$0** (무료 구간) | $1.5 (무료 기간 뒤) | 월 100건 무료 뒤 단가 미확인 | +$0.6 |
+| 1,000 | 10,000 | (10,000−1,000)×$0.0015 = **$13.5** ≈ 19,600원 | $15 | 단가 미확인 | +$6 |
+| 10,000 | 100,000 | (100,000−1,000)×$0.0015 = **$148.5** ≈ 215,000원 | $150 | 단가 미확인 | +$60 |
+
+비전 LLM 장당 계산(2단계 대안을 **모든 장**에 적용할 때의 상한): 2,000×1,500px 이미지 → 크롭 단위 floor(1,500/1.5)=1,000 → 2×2=4타일 → 1,032토큰(공식 계산식). OCR 줄 목록 텍스트 약 1,000토큰(추정) + 지시문 100토큰 → 입력 약 2,100토큰, 출력(줄 번호) 50토큰. Gemini 3.1 Flash-Lite 입력 $0.25/1M·출력 $1.50/1M(공식 가격 페이지, r3-ai.md와 동일) → 2,100×0.25/1M + 50×1.5/1M = $0.000525 + $0.000075 = **약 $0.0006/장(≈0.9원)**. 2.5 Flash-Lite($0.10/$0.40)면 약 $0.00023/장. 규칙 기반이 실패한 장에만 보내면 이 값의 일부다.
+
+읽는 법: **OCR 단가가 비용의 거의 전부**이고, 비전 LLM 보조는 OCR의 40% 이내(추정)라 "규칙 실패 시에만"으로 묶으면 부담이 작다. 10,000명 규모에서도 월 20만 원대라 광고 수익(C-R2 참고)과 견줄 만한지는 D-E3에서 합산한다. 1인당 장수가 10장을 크게 넘는 사용자(예: 하루 50장 상한을 매일 채움)는 비용 보호 규칙(서버 설계 6.4절)이 막는다.
+
+### 6.4 결론 (4~6절)
+
+- **OCR은 서버에서 외부 API로, Google Vision과 CLOVA를 같은 이미지로 PoC**한다. Google은 근거가 다 갖춰졌고, CLOVA는 단가만 대표가 콘솔에서 확인하면 된다. Textract는 한국어 지원을 확인했으니 3순위로 두되 서버 설계 6.3절의 "미지원" 문구를 고친다.
+- **표시 감지는 규칙 기반(현 설계)을 먼저 밀고, 형광펜은 채도 임계값, 밑줄은 단어 아래 띠 + 긴 가로 커널**로 간다. 공개 사례가 뒷받침하는 것은 형광펜까지이고 **종이책 펜 밑줄은 근거가 없다** — PoC의 핵심 측정 대상이다. 실패 시 Readwise처럼 "아무것도 선택 안 된 전체 글"로 떨어뜨리는 현 설계가 상용 제품의 선례와 같다.
+- **비전 LLM은 글자 추출에 쓰지 않고(불안정·환각 근거), 표시 감지 보조로만** 쓴다. 그마저도 얇은 선(밑줄) 인식은 모델별 편차가 커서 PoC에서 모델 2개 이상을 같은 이미지로 비교해야 한다.
+
+**반대 근거**: (1) 밑줄 감지가 종이책에서 안 되면 "자동으로 글귀 후보를 뽑아 준다"는 입력 경험이 형광펜 사용자에게만 통한다 — 밑줄 치는 독자 비율은 조사된 바 없다(찾지 못함). (2) R1 결론대로 OCR 입력은 경쟁 앱(북모리·퀄렉트·고양이 책집사)이 이미 하는 것이라, 표시 감지가 잘 돼도 **차별점이 아니라 기본기**다. 여기에 PoC 시간을 많이 쓰면 "곱씹기" 검증이 밀린다. (3) 외부 OCR 비용은 사용자가 늘수록 선형으로 늘고 광고 수익은 보장이 없다.
 
 ---
 
@@ -128,8 +226,9 @@ OCR 서비스 비교, 밑줄·형광펜 표시 감지 방법, 외부 OCR에 책 
 1. **책 검색은 카카오 책 검색 API로 시작하고, 국립중앙도서관 ISBN API를 대체 경로로 둔다.** 둘 다 키 발급(계정 생성)이 필요해 대표 작업이다. 발급 화면의 약관에서 (가) 광고형 무료 앱 허용, (나) 검색 결과(제목·저자·표지 URL) 서버 캐시 허용 여부를 확인한다. 알라딘·네이버는 끝났다.
 2. **MVP(개인 보관)는 저작권 위험이 낮다. 공유를 열 때는 "글귀 + 내 생각 + 출처" 묶음만 허용**하고 글귀 단독 카드를 막는다. 이 제약은 기획 "곱씹기"의 방향과 같다. 출시 전 한국저작권위원회 상담을 inbox 후보로 올린다.
 3. **시작 묶음은 한국어 원작 만료 작품(공유마당 "만료" 표기)으로만 채운다.** 번역본은 번역자 권리가 살아 있어 제외. 대표가 쓴 문장을 섞는 것이 타겟과의 어긋남을 줄이는 현실적 대안이다.
+4. **(D-R4b) OCR은 Google Vision 1순위·CLOVA 병행 PoC, 표시 감지는 규칙 기반 먼저, 비전 LLM은 보조.** 10,000명 규모 월 OCR 비용 약 $150(약 21만 원, 추정 환율). 서버 설계 6.3절의 Textract "한국어 미지원" 문구는 정정한다.
 
-**반대 근거**: 카카오 한 곳에 의존하면 알라딘·네이버처럼 1년 안에 정책이 바뀔 수 있고, 운영정책 원문(캐시·저장 조항)을 아직 못 봤다. 저작권 결론은 법률 자문 없는 조문·해설 기반 판단이라 "낮음"이 "없음"은 아니다.
+**반대 근거**: 카카오 한 곳에 의존하면 알라딘·네이버처럼 1년 안에 정책이 바뀔 수 있고, 운영정책 원문(캐시·저장 조항)을 아직 못 봤다. 저작권 결론은 법률 자문 없는 조문·해설 기반 판단이라 "낮음"이 "없음"은 아니다. OCR·표시 감지는 입력 편의일 뿐 차별점이 아니며, 종이책 펜 밑줄 감지는 공개 근거가 전혀 없어 PoC에서 실패할 수 있다.
 
 ## 대표가 결정할 것 (inbox 후보)
 
@@ -137,3 +236,4 @@ OCR 서비스 비교, 밑줄·형광펜 표시 감지 방법, 외부 OCR에 책 
 - 글귀 길이 상한(저장·공유 각각)과 시 장르 공유 제한 여부
 - 시작 묶음에 대표가 쓴 문장을 섞을지
 - 공유 기능 출시 전 저작권 상담 여부
+- (D-R4b) OCR PoC용 이미지 10장을 `reading/evidence/ocr-samples/`에 넣기 (서버 설계 8절), Google Cloud·네이버 클라우드 계정과 API 키(과금 발생 가능, 무료 구간 안에서 PoC 가능), **CLOVA OCR General 글자 추출 단가를 콘솔 요금 페이지에서 확인**

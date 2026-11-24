@@ -8,3 +8,12 @@
 - **바로잡은 실수**: 없음
 - **확인 못 한 것**: 카카오 운영정책의 검색 결과 저장·캐시 조항, 국중도·정보나루 API의 상업 이용 조건과 호출 한도, 시작 묶음 저자 사망 연도(일반 지식 추정, 공유마당 작가 연대기로 확인 필요), 글귀 길이 상한(추정값)
 - **인계**: 비평가는 알라딘 종료 공지·카카오 쿼터·공유마당 만료 표기 URL을 우선 열람하면 좋다. 백엔드는 `FakeBookSearchClient` 8권을 3.4절 목록과 맞추고, 실제 구현은 카카오 우선으로. D-R4b(OCR)는 같은 파일 4~6절에 이어 쓴다. API 키 발급 두 건은 inbox 자리가 나면 대표 질문으로
+
+## 2026-11-25 04:00 · D-R4b
+
+- **목표**: OCR 후보(기기 안 vs 외부 API), CLOVA·Google Vision·Textract·Rekognition 비교, 밑줄·형광펜 감지(OpenCV 규칙 vs 비전 LLM) 공개 사례와 비용을 `reading/research/r4-quote-capture.md` 4~6절로
+- **한 일과 결정**: 서버 설계 6·8절과 프론트 스택 문서(카메라·앨범은 있고 OCR 함수 없음)를 먼저 읽고, 제공사 공식 문서(CLOVA 가이드·API 레퍼런스·FAQ·요금 FAQ, Google 지원 파일·언어·데이터 사용, Textract 언어·쿼터·가격, Rekognition 텍스트 감지, ML Kit, tessdata, Gemini 이미지 토큰)를 직접 열었다. 출처 등급은 "공식 문서 본문 열람 > 2차 자료 본문 열람 > 검색 요약만"으로 갈라 표기. 결론이 바뀐 지점 둘: **(1) Textract는 한국어를 지원한다**(공식 언어표 Category 3) — 서버 설계 6.3절 "미지원으로 알려짐"은 Rekognition에만 맞아 정정 권고. (2) 기기 안 OCR은 WebView 미니앱에서 네이티브를 못 불러 선택지가 아니고, 브라우저 Tesseract.js는 한국어 근거가 없어 외부 API(Google 1순위, CLOVA 병행 PoC)로 권고. 비전 LLM은 GDELT 2024·Gemini 취소선 포럼 사례로 "글자 추출엔 쓰지 않고 표시 감지 보조로만"
+- **문제와 해결**: 네이버 클라우드 상품 페이지(ncloud·v2·gov·fin 미러 전부)와 Google 가격 페이지가 스크립트 렌더링이라 본문 열람 실패 → Google 단가는 검색 결과의 공식 페이지 캐시 요약(여러 언어판 동일)으로 적고 표시, CLOVA 글자 추출 단가는 "공식 문서에서 찾지 못함"으로 두고 대표 콘솔 확인을 inbox 후보에 올렸다. Technion 논문은 WebFetch가 PDF를 못 읽어 저장된 PDF를 Read로 1~4쪽 열람했다
+- **바로잡은 실수**: 없음
+- **확인 못 한 것**: CLOVA General 글자 추출 호출당 단가(월 100건 무료·표 추출 +25원은 미러 검색 요약), Google Vision 리전 지정·국외 이전 여부, Textract 서울 리전 제공·데이터 정책, Apple Vision 한국어(포럼 요약만), 비용표의 환율 1,450원과 1인 월 10장은 추정, 한글 가로획이 밑줄 커널에 걸리는지(미검증 추정)
+- **인계**: 비평가는 Google 데이터 사용 문서·Textract 언어표·CLOVA FAQ URL을 우선 열람하면 좋다. 백엔드는 `backend-design.md` 6.3절 Textract 문구 정정과 전처리 장축을 CLOVA 권장 1,960px로 맞출지 검토. D-I7·D-I8 PoC는 대표의 `ocr-samples/` 이미지 10장과 API 키가 선행. D-E3는 6.3절 비용표를 합산에 쓴다
