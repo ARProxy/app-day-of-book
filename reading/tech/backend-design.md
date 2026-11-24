@@ -137,19 +137,33 @@ erDiagram
 | --- | --- | --- |
 | 진입 | `POST /api/session` | authCode → anonKey 교환 → 세션 토큰 (`201 {token, expiresAt, newUser}`, 인증 불필요) |
 | 진입·D4 | `GET /api/me` | 내 상태: 알림 시각, 동의·온보딩 여부, 가입일 (D-I2에서 추가. anonKey는 내보내지 않음) |
-| D1 홈 | `GET /api/home` | 오늘의 문장(있으면), 최근 문장 5개, 알림 상태 |
-| A1·A2 | `GET /api/starter` | 첫 체험용 고전 문장 1개와 질문 |
+| D1 홈 | `GET /api/home` | 오늘의 문장(있으면), 최근 문장 5개, 알림 상태. D-I4b 구현: `{today, recentQuotes[], notification}` — `today`는 `GET /api/today`와 같은 값, `recentQuotes`는 새것부터 5개 `{id, text, book, reflectionCount, nextReviewAt, createdAt}`, `notification`은 `{notifyTime, notifyAgreed}`(찜하기 배너 분기) |
+| A1·A2 | `GET /api/starter` | 첫 체험용 고전 문장 1개와 질문. D-I4b 구현: `{date, starter}` — `starter`는 `/api/today`의 `STARTER`와 같은 문장(같은 사용자·같은 날 결정적), 묶음이 비어 있으면 null |
 | B1~B3 | `POST /api/captures` | 이미지 1장(멀티파트) → OCR + 표시 감지 → 전체 글과 **표시된 구간 후보** 반환 (6절) |
-| B4 | `GET /api/books?query=` · `GET /api/books/recent` | 책 검색(외부 API 프록시 + 캐시), 최근 책 |
-| B5 | `POST /api/quotes` | 글귀 저장 (text, bookId, page, inputType, 첫 생각 선택) → review_stage 0, 내일 돌아오게 |
+| B4 | `GET /api/books?query=` · `GET /api/books/recent` | 책 검색(외부 API 프록시 + 캐시), 최근 책. D-I4b 구현: 검색은 `{books[]: {id, title, author, publisher, coverUrl, source}}`(결과를 `books`에 캐시해 id를 붙임, 최대 10개), `query` 없음·공백·100자 초과는 `400 BAD_REQUEST`. 최근 책은 내 글귀가 최근에 붙은 순 5권 `{books[]: {id, title, author, publisher, coverUrl, quoteCount, lastQuoteAt}}` |
+| B5 | `POST /api/quotes` | 글귀 저장 (text, bookId, page, inputType, 첫 생각 선택) → review_stage 0, 내일 돌아오게. D-I4b 구현: 요청 `{text(필수, ≤2,000자), inputType(필수), bookId 또는 book{title, author}(직접 입력), page(≥1), firstReflection(≤1,000자)}`, 응답 `201 {quote, firstReflection}`. 없는 책 id `400 BOOK_NOT_FOUND`, bookId와 book 동시 `400 BOOK_CONFLICT` |
 | C1 | `GET /api/today` | 오늘 돌아올 문장 1개 (+ 몇 번째, 저장일). D-I3 구현: `{date, kind, quote, starter}`, `kind`는 `QUOTE`(돌아온 내 글귀) / `DONE`(오늘 이미 마침, `quote`는 마친 글귀) / `STARTER`(시작 묶음 문장 + 질문) / `NONE`(시작 묶음도 비어 있음). `quote.reviewCount + 1`이 "N번째로 돌아온 문장" |
 | C2 | `GET /api/quotes/{id}/prompt` | 곱씹기 질문 (캐시 없으면 생성). D-I3 구현: `{quoteId, reviewStage, question, model, createdAt}` |
 | C2·C3 | `POST /api/quotes/{id}/reflections` | 생각 저장(건너뛰기면 빈 값) → 다음 단계로, 다음 돌아올 날 반환. D-I3 구현: 요청 `{body}`(null·공백 = 건너뛰기, 최대 1,000자), 응답 `200 {skipped, reflection, reviewStage, reviewCount, nextReviewAt}`. 돌아올 날이 아니면(오늘 이미 마친 경우 포함) `409 QUOTE_NOT_DUE` |
 | D2 | `GET /api/quotes/{id}` | 문장 + 생각 타임라인 + 다음 돌아올 날. D-I3 구현: `{quote, reflections[]}`(오래된 순). 없거나 남의 것이면 둘 다 `404 QUOTE_NOT_FOUND` |
-| D2 | `PATCH` · `DELETE /api/quotes/{id}` | 고치기·삭제 |
-| D3 | `GET /api/books/mine` | 내 책별 문장 수 |
+| D2 | `PATCH` · `DELETE /api/quotes/{id}` | 고치기·삭제. D-I4b 구현: PATCH 요청 `{text(필수), bookId 또는 book, page}`를 **폼 전체로** 보낸다(null = 없음으로 바꿈), 응답 `200 QuoteSummary`, 간격 반복 상태·생각은 그대로. DELETE는 `204` soft delete(`deleted_at`), 다시 지우면 `404`. 없거나 남의 것은 둘 다 `404 QUOTE_NOT_FOUND` |
+| D3 | `GET /api/books/mine` | 내 책별 문장 수. D-I4b 구현: `{books[]: {…, quoteCount, lastQuoteAt}}`(글귀 많은 순, 지운 글귀 제외) + `withoutBook`(책 없는 글귀 수) |
 | A4·D4 | `PUT /api/settings/notification` | 알림 시각·동의 기록 (동의 창 결과 `newAgreement`/`agreementRejected`). D-I4a 구현: 요청 `{enabled, notifyTime}`, 응답 `{notifyTime, notifyAgreed, notifyAgreedAt, notifyRevokedAt}`, 켜기인데 시각이 없으면 `400 NOTIFY_TIME_REQUIRED` (3.1절 표) |
 | D4 | `DELETE /api/me` | 내 데이터 모두 삭제. D-I4a 구현: `204`, `users` 행 삭제 + FK cascade (3절 구현 메모) |
+
+### 5.1 구현 메모 (D-I4b, 2026-11-24, `reading/server/src/main/java/com/fold8/reading/{quote,book,home,review}/`)
+
+- **책 검색은 `book.BookSearchClient` 인터페이스**(`search(query, limit) → List<BookSearchResult{isbn13, title, author, publisher, coverUrl}>`). 구현은 `FakeBookSearchClient`(기본, `app.book.search-client=fake`, 저작권 만료 한국 문학 8권, ISBN은 979로 시작하는 가짜 값)만 있다. 실제 구현은 D-R4에서 서비스를 정하고 키가 나오면 `real`로 붙인다. 미니앱 가짜 모듈(D-I5)이 같은 목록을 쓰면 서버와 맞물린다.
+- **검색 결과를 `books`에 캐시하고 id를 붙여 돌려준다** (`BookService.search`). 그래서 글귀 저장은 `bookId`만 보낸다. 캐시 키는 ISBN13, 없으면 제목+지은이(`isbn13 IS NULL AND title = ? AND author = ?`, 콜레이션 `ai_ci`라 대소문자 무시). 동시에 같은 ISBN을 넣는 유일 제약 충돌은 잡아 먼저 들어간 것을 쓴다. 대안으로 저장 요청에 책 정보를 통째로 넣는 방법이 있었지만, "검색 → 선택 → 저장"에서 클라이언트가 책 정보를 들고 다녀야 해서 버렸다. 검색마다 `books`가 늘어나는 비용은 행 하나가 작아 MVP에서는 감수한다.
+- **직접 입력 책**(`book{title, author}`, `source=MANUAL`)을 저장·수정 요청에 넣었다. 시안 B4에는 없지만 검색이 못 찾는 책(독립 출판 등)을 막아서는 안 된다고 봤다 (가설, 디자이너 확인 후보). 같은 제목+지은이의 직접 입력 책은 다시 쓴다.
+- **첫 글귀를 저장하면 `users.onboarded_at`을 적는다** (`QuoteWriteService.create`). 온보딩 완료의 정의가 설계에 없었는데, 기획의 첫 사용 흐름(A1 → A2 → A3 → B 저장)이 저장으로 끝나므로 "첫 저장"을 그 시점으로 잡았다. `GET /api/me`의 `onboarded`는 이 값이다. 알림 시각 설정(A4)으로 바꾸고 싶으면 `UserSettingsService` 한 곳만 옮기면 된다.
+- 첫 생각(`firstReflection`)은 `review_stage_at_write=0`으로 저장하고 **단계를 올리지 않는다**(저장 다음 날이 첫 곱씹기). 그래서 `GET /api/quotes/{id}/prompt`의 이전 생각에 첫 생각이 들어가고, 홈 목록의 `reflectionCount`에도 세어진다.
+- **PATCH는 폼 전체 교체**다 (`QuoteUpdateRequest`: `text` 필수, `page`·`bookId` null이면 없음). JSON에서 "안 보냄"과 "null"을 구분하려면 `JsonNullable` 같은 의존성이 필요해서(새 의존성 금지 원칙), 수정 화면이 세 칸을 그대로 보내는 쪽으로 단순하게 정했다. `inputType`은 고칠 수 없다.
+- 삭제는 soft delete(`deleted_at`). 생각·질문 캐시 행은 남지만 모든 조회가 `deleted_at IS NULL`을 걸므로 보이지 않고, 탈퇴 때 cascade로 함께 지워진다. 하드 삭제·복구(되살리기)는 MVP 밖.
+- 홈의 "생각 N개"는 글귀 5개의 id로 `group by` 1회(`QuoteRepository.countReflectionsByQuoteIds`). 글귀마다 세는 N+1을 피했다. 책별 글귀 수(`BookRepository.findAllUsageByUser`/`findRecentUsageByUser`)는 JPQL 생성자 표현식 `BookUsage`로 바로 만들고, 집계 정렬은 Pageable `Sort`가 아니라 **쿼리의 `order by`에 직접** 썼다(Spring Data가 집계 별칭에 루트 별칭을 붙여 깨질 수 있음). 상한은 `Limit`.
+- **입력 검증 오류의 상태 코드 규칙 (완료 조건 "400인지 500인지")**: 클라이언트가 고칠 수 있는 입력 문제는 **전부 400**이다. (a) 형식 오류 — `@Valid` 본문 검증 실패, 읽을 수 없는 JSON·모르는 enum 값, 쿼리 파라미터 누락(`MissingServletRequestParameterException`)·검증 실패(`HandlerMethodValidationException`), 경로 변수·파라미터 타입 불일치(`MethodArgumentTypeMismatchException`, 예 `/api/quotes/abc`) — 는 `400 BAD_REQUEST` 한 코드. (b) 형식은 맞지만 뜻이 안 맞는 입력 — 없는 책 id `BOOK_NOT_FOUND`, bookId와 book 동시 `BOOK_CONFLICT`, 알림 켜기인데 시각 없음 `NOTIFY_TIME_REQUIRED` — 는 `400` + 세부 코드(`ApiException.badRequest`). (c) 다른 사용자 자원은 존재 여부를 흘리지 않도록 `404 QUOTE_NOT_FOUND`. (d) **500은 서버 데이터·설정이 깨진 경우만**(7.1절 구현 메모의 `IllegalArgumentException` 규칙 유지). 뒤의 세 예외 클래스는 이번에 `ApiExceptionHandler`에 추가했다 — 전에는 Spring 기본 처리로 400이지만 본문이 비어 있어 `{code, message}` 모양이 깨졌다. 테스트: `QuoteWriteApiTests.형식_오류는_400_BAD_REQUEST_이고_저장되지_않는다`(9가지), `BookApiTests.검색어가_없거나_공백이거나_너무_길면_400`.
+- 상한 값(가설): 글귀 2,000자(책 한 쪽 남짓), 검색어 100자, 검색 결과 10개, 최근 책 5권, 홈 최근 문장 5개. 모두 상수로 두었다.
+- **나중**: 책별 글귀 목록(`GET /api/books/{id}/quotes`)은 시안 D3가 책을 누르면 어디로 가는지 정해지지 않아 만들지 않았다(D-I5에서 필요하면 추가). 글귀 전체 목록·검색, 삭제 복구도 MVP 밖.
 
 ## 6. 글자 읽기와 밑줄 자동 찾기
 
@@ -275,4 +289,7 @@ flowchart TB
 | 책 이미지를 외부 OCR에 보내도 되는가 (약관·저작권) | D-R4 |
 | 4단계 이후 반복 간격 (60일?) | 대표. 설정값 `app.review.repeat-interval-days`(기본 60)로 두었으니 숫자만 바꾸면 된다 |
 | 곱씹기 질문 LLM과 비용 | D-R3 |
-| 책 검색 API 선택 | D-R4 |
+| 책 검색 API 선택 (지금은 `FakeBookSearchClient`, 5.1절) | D-R4 |
+| 직접 입력 책을 B4 화면에 둘지 (서버는 `book{title, author}`로 받음, 5.1절) | 디자이너·대표 |
+| 온보딩 완료 시점을 "첫 글귀 저장"으로 둔 것 (5.1절) | 대표 확인 후보. 지금은 되돌리기 쉬움 |
+| 시안 D3에서 책을 누르면 어디로 가는지 (책별 글귀 목록 API 필요 여부) | 디자이너 → D-I5 |

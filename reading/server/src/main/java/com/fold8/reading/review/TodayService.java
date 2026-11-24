@@ -57,13 +57,19 @@ public class TodayService {
 			return new TodayResponse(today, TodayResponse.Kind.QUOTE, QuoteSummary.from(due.getFirst()), null);
 		}
 
-		return pickStarter(userId, today)
+		return starter(userId, today)
 				.map(starter -> new TodayResponse(today, TodayResponse.Kind.STARTER, null, starter))
 				.orElseGet(() -> new TodayResponse(today, TodayResponse.Kind.NONE, null, null));
 	}
 
-	/** 시작 묶음에서 (사용자, 날짜)로 결정적으로 1개. 같은 날 다시 열어도 같은 문장이 나온다. */
-	private Optional<TodayResponse.Starter> pickStarter(Long userId, LocalDate today) {
+	/** 한국 기준 오늘. */
+	public LocalDate today() {
+		return schedule.today();
+	}
+
+	/** 시작 묶음에서 (사용자, 날짜)로 결정적으로 1개. 같은 날 다시 열어도 같은 문장이 나온다. A1·A2 {@code GET /api/starter}도 쓴다. */
+	@Transactional(readOnly = true)
+	public Optional<TodayResponse.Starter> starter(Long userId, LocalDate today) {
 		long count = starterQuotes.count();
 		if (count == 0) {
 			return Optional.empty();
