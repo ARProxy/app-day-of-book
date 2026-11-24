@@ -39,4 +39,7 @@ dependencies {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+	// 모든 테스트에 test 프로필(src/test/resources/application-test.properties)을 켠다.
+	// 테스트 클래스마다 @ActiveProfiles를 붙이는 방식은 새 클래스에서 빠뜨리기 쉬워 여기서 한 번에 건다.
+	systemProperty("spring.profiles.active", "test")
 }

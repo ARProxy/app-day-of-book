@@ -28,6 +28,7 @@ import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
@@ -47,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * D-I4a: PUT /api/settings/notification, DELETE /api/me, 만료 세션 정리 스케줄러.
+ * D-I4a: PUT /api/settings/notification, DELETE /api/me, 만료 세션 정리(D-I4c: 벌크 삭제, 테스트 프로필에서 cron 끔).
  * 시계는 {@link FixedClockTestConfiguration}(2026-11-24 12:00 KST)로 고정해 동의·철회 시각과 만료 경계를 정확히 비교한다.
  */
 @Import({ TestcontainersConfiguration.class, FixedClockTestConfiguration.class })
@@ -90,6 +91,9 @@ class UserSettingsApiTests {
 
 	@Autowired
 	Clock clock;
+
+	@Autowired
+	TransactionTemplate tx;
 
 	private record Account(String token, User user) {
 	}
@@ -329,14 +333,45 @@ class UserSettingsApiTests {
 	}
 
 	@Test
-	void 만료_세션_정리는_하루_1회_cron으로_등록된다() {
+	void 벌크_삭제_쿼리는_여러_사용자의_만료_세션만_한_번에_지운다() throws Exception {
+		Instant now = FixedClockTestConfiguration.FIXED_NOW;
+		User a = users.save(new User("anon-" + UUID.randomUUID()));
+		User b = users.save(new User("anon-" + UUID.randomUUID()));
+		Session aExpired = sessions.save(new Session(a, SessionTokens.hash(SessionTokens.newToken()), now.minus(1, ChronoUnit.DAYS)));
+		Session aAlive = sessions.save(new Session(a, SessionTokens.hash(SessionTokens.newToken()), now.plus(1, ChronoUnit.DAYS)));
+		Session bExpired = sessions.save(new Session(b, SessionTokens.hash(SessionTokens.newToken()), now));
+		Session bAlive = sessions.save(new Session(b, SessionTokens.hash(SessionTokens.newToken()), now.plusSeconds(1)));
+		Account other = signUp();
+
+		// @Modifying 쿼리는 쓰기 트랜잭션이 필요하다 (리포지토리 기본은 readOnly).
+		Integer deleted = tx.execute(status -> sessions.deleteAllExpired(now));
+
+		// 다른 테스트가 남긴 만료 세션도 함께 지워지므로 하한만 본다.
+		assertThat(deleted).isGreaterThanOrEqualTo(2);
+		assertThat(sessions.findById(aExpired.getId())).isEmpty();
+		assertThat(sessions.findById(bExpired.getId())).isEmpty();
+		assertThat(sessions.findById(aAlive.getId())).isPresent();
+		assertThat(sessions.findById(bAlive.getId())).isPresent();
+		assertThat(sessions.countByUserId(a.getId())).isEqualTo(1);
+		assertThat(sessions.countByUserId(b.getId())).isEqualTo(1);
+		assertThat(users.findById(a.getId())).isPresent();
+		assertThat(users.findById(b.getId())).isPresent();
+		mvc.perform(authed(get("/api/me"), other)).andExpect(status().isOk());
+		// 만료 세션이 더 없으면 0
+		Integer second = tx.execute(status -> sessions.deleteAllExpired(now));
+		assertThat(second).isZero();
+	}
+
+	@Test
+	void 테스트_프로필에서는_만료_세션_정리_cron이_등록되지_않는다() {
+		// application-test.properties가 app.session.cleanup-cron=-로 끈다. 등록 자체는 SessionCleanupSchedulerRegistrationTests가 본다.
 		List<String> crons = scheduledTaskHolders.stream()
 				.flatMap(holder -> holder.getScheduledTasks().stream())
 				.map(task -> task.getTask())
 				.filter(CronTask.class::isInstance)
 				.map(task -> ((CronTask) task).getExpression())
 				.toList();
-		assertThat(crons).contains("0 30 4 * * *");
+		assertThat(crons).isEmpty();
 	}
 
 	// ---- 인증 ----

@@ -17,3 +17,12 @@
 - **바로잡은 실수**: `BookUsage.quoteCount`를 `long`(원시형)으로 썼다가 JPQL `count()`가 `Long`을 주므로 생성자 매칭이 깨질 수 있어 `Long`으로 고쳤다. 테스트에서 Jackson 3 `JsonNode.valueStream()`을 썼다가 존재 여부가 불확실해 for 반복으로 바꿨다
 - **확인 못 한 것**: 글귀 2,000자·검색어 100자·검색 결과 10개·최근 책 5권 상한은 추정. 직접 입력 책을 B4 화면에 둘지, 온보딩 완료 시점을 "첫 저장"으로 둘지, 시안 D3에서 책을 누르면 어디로 가는지(책별 글귀 목록 API 필요 여부)는 디자이너·대표 확인 후보. 실제 책 검색 API는 D-R4
 - **인계**: 검증 `server-gradle.sh test` 통과, 테스트 78개(58 + 20: `QuoteWriteApiTests` 9, `BookApiTests` 6, `HomeApiTests` 5). 리뷰 포인트는 남의 글귀 PATCH/DELETE 404 테스트, 400 규칙 9가지 테스트, 책 캐시의 ISBN 없는 책 중복 방지. D-I5는 `FakeBookSearchClient.POOL`과 같은 목록을 가짜 데이터로 쓰면 서버와 맞물린다. D-I4c(테스트 프로필 cron 끄기, 벌크 삭제)는 손대지 않았다
+
+## 2026-11-25 00:00 · D-I4c
+
+- **목표**: D-I4a 후속 정리 — 테스트 프로필에서 만료 세션 정리 cron을 끄고, 만료 세션 삭제를 `@Modifying` 벌크 삭제 쿼리로 바꾼다
+- **한 일과 결정**: 백로그 D-I4c, `backend-design.md` 3절(69행), `SessionRepository`·`SessionCleanupScheduler`·`UserSettingsApiTests`, `server-gradle.sh`, `build.gradle.kts`를 먼저 읽었다. 테스트 프로필이 아직 없어서 `src/test/resources/application-test.properties`(`app.session.cleanup-cron=-`)를 만들고 **`build.gradle.kts`의 Test 작업에 `spring.profiles.active=test`를 걸었다** (클래스마다 `@ActiveProfiles`를 붙이는 안은 8개 클래스를 고쳐야 하고 새 클래스에서 빠뜨리기 쉬워 버림). 삭제는 파생 메서드 `deleteByExpiresAtLessThanEqual`(SELECT 후 행별 DELETE)을 `deleteAllExpired` — `@Modifying(clearAutomatically, flushAutomatically) @Query("delete from Session s where s.expiresAt <= :now")` 한 문장으로 바꿨다(경계 `<=`는 그대로). 기존 "cron 등록" 테스트는 테스트 프로필에서 성립하지 않아 "테스트 프로필에서는 cron이 등록되지 않는다"로 바꾸고, 등록 자체는 새 클래스 `SessionCleanupSchedulerRegistrationTests`(`@SpringBootTest(properties = "app.session.cleanup-cron=0 30 4 * * *")`, 별도 컨텍스트 1개 추가)에서 본다. 벌크 삭제가 여러 사용자의 만료 세션만 지우는 리포지토리 테스트를 추가했다(`TransactionTemplate`으로 쓰기 트랜잭션을 감쌈 — 리포지토리 기본 트랜잭션이 readOnly라서). 새 의존성 없음
+- **문제와 해결**: 컴파일 1회 실패 — `assertThat(tx.execute(...))`에서 AssertJ `assertThat(IntPredicate)`/`assertThat(Predicate<T>)` 오버로드가 `TransactionTemplate.execute`의 제네릭과 겹쳐 모호. 결과를 `Integer` 변수로 받아 해결. 작업 기록을 Bash `cat >>`로 붙이려다 허용 목록에 막혀 Edit 도구로 바꿨다
+- **바로잡은 실수**: 위 컴파일 오류 외 없음
+- **확인 못 한 것**: 공유 DB에 다른 테스트가 남긴 만료 세션이 있어 벌크 삭제 개수는 하한(`>= 2`)만 단언한다(정확한 개수 단언은 테스트 간 격리가 필요). 새 컨텍스트 1개로 테스트 시간이 수 초 늘었다(추정, 전체 BUILD 11초)
+- **인계**: 검증 `server-gradle.sh test` 통과, 테스트 80개(78 + 2: 벌크 삭제 1, cron 등록 1, 기존 1개는 "등록 안 됨"으로 교체). 리뷰 포인트는 `build.gradle.kts`의 `systemProperty`가 모든 Test 작업에 걸리는지, `@Modifying`의 `clearAutomatically`가 같은 트랜잭션 안의 다른 영속 객체에 미치는 영향(지금은 스케줄러 트랜잭션 안에서 단독 호출이라 문제 없음). D-I5 시작 전 `TERMS_DISAGREED_MEMBER` 문구는 디자이너와 정한다
