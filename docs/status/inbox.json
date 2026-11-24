@@ -1,0 +1,27 @@
+{
+ "rows": [
+  {
+   "question": "I-1. 독서 일지 쓰기 부탁"
+  },
+  {
+   "question": "I-2. 토스 앱 화면 스크린샷 부탁"
+  },
+  {
+   "question": "I-4. 매일 글귀 알림 — 토스에 문의를 보낼지, 알림에 글귀를 얼마나 담을지 (2026-11-23, D-R6 결과)"
+  }
+ ],
+ "meta": [
+  {
+   "label": "만든 곳",
+   "value": "harness/status_export.py"
+  },
+  {
+   "label": "읽은 것",
+   "value": "docs/inbox.md 열린 질문"
+  },
+  {
+   "label": "만든 시각",
+   "value": "2026-11-24 13:17 KST"
+  }
+ ]
+}

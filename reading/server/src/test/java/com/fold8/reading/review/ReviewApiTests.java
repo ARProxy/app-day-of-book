@@ -1,5 +1,6 @@
 package com.fold8.reading.review;
 
+import com.fold8.reading.FixedClockTestConfiguration;
 import com.fold8.reading.TestcontainersConfiguration;
 import com.fold8.reading.book.Book;
 import com.fold8.reading.book.BookRepository;
@@ -22,11 +23,8 @@ import com.fold8.reading.user.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -39,7 +37,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
@@ -54,24 +51,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 가짜 질문 생성기 + 실제 MySQL. 시계는 {@link Clock#fixed}로 고정해(한국 정오) 자정 경계를 지나는 실행에도 결과가 같다.
  * 날짜는 서버와 같은 규칙(한국 기준 오늘)으로 그 시계에서 계산한다.
  */
-@Import({ TestcontainersConfiguration.class, FakePromptConfiguration.class, ReviewApiTests.FixedClockConfiguration.class })
+@Import({ TestcontainersConfiguration.class, FakePromptConfiguration.class, FixedClockTestConfiguration.class })
 @SpringBootTest(properties = "app.prompt.generator=fake")
 @AutoConfigureMockMvc
 class ReviewApiTests {
-
-	/** 2026-11-24 12:00 KST (= 03:00 UTC). 서버 Clock 빈을 이 값으로 바꿔 끼운다. */
-	static final Instant FIXED_NOW = Instant.parse("2026-11-24T03:00:00Z");
-
-	@TestConfiguration(proxyBeanMethods = false)
-	static class FixedClockConfiguration {
-
-		@Bean
-		@Primary
-		Clock fixedClock() {
-			return Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
-		}
-
-	}
 
 	@Autowired
 	MockMvc mvc;

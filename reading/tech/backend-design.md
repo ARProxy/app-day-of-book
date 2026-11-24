@@ -66,7 +66,8 @@ sequenceDiagram
 - 오류 응답 모양은 모두 `{code, message}`(`common.ApiError`). 인증 코드 무효 `401 INVALID_AUTH_CODE`, 요청 형식 오류 `400 BAD_REQUEST`, 토스가 이상한 값을 주면 `502 UPSTREAM_ERROR`.
 - `GET /api/me`를 설계표에 추가했다(5절). 인증이 붙었는지 확인하는 가장 작은 API이고 D4 설정 화면의 상태(알림 시각·동의·온보딩 여부)도 준다. anonKey는 응답에 내보내지 않는다.
 - ⚠️ **anonKey 길이: 확인 못함.** user-key API 문서, SDK `User.getAnonymousKey`/`createAnonymousKeyAuthCode` 문서, 블로그(toss-login-vs-anonkey) 모두 "문자열"이라고만 하고 형식·길이·예시 값이 없다 (2026-11-24 확인). `users.anon_key VARCHAR(255)`는 그대로 두고, 서버가 255자를 넘는 값을 받으면 길이만 로그에 남기고 502로 거절한다(`SessionService.ANON_KEY_MAX_LENGTH`). 실제 교환을 처음 성공한 날 길이를 보고 필요하면 V2 마이그레이션으로 늘린다. V2는 지금 만들지 않았다(근거 없는 변경을 피함).
-- 만료 세션 정리(`SessionRepository.deleteByExpiresAtBefore`)는 호출하는 곳이 아직 없다. 알림 스케줄러(D-I3/I4)에 하루 1회 작업으로 붙인다.
+- **만료 세션 정리 (D-I4a, 2026-11-24, `user.SessionCleanupScheduler`)**: `@Scheduled(cron = "${app.session.cleanup-cron}", zone = "Asia/Seoul")`, 기본 `0 30 4 * * *`(매일 새벽 4:30 KST)에 `SessionRepository.deleteByExpiresAtLessThanEqual(now)`로 지운다. 경계는 인증 필터(`expires_at > now`만 통과)와 맞춰 `expires_at <= now`를 만료로 본다 (처음 만든 `deleteByExpiresAtBefore`는 `<`라 `== now`인 행이 남아 이름을 바꿨다). 시각은 `Clock` 빈에서 읽어 테스트는 `Clock.fixed`로 경계를 검증한다. `@EnableScheduling`은 `common.SchedulingConfiguration`에 있다. 만료 세션은 필터가 이미 거절하므로 이 작업은 저장 공간 정리이고 늦게 돌아도 보안 영향은 없다. 서버 1대 전제라 잠금은 없고, 2대가 돼도 두 번 돌면 뒤는 지울 것이 없을 뿐이다. 분산 잠금(ShedLock 등) 의존성은 그래서 넣지 않았다.
+- **탈퇴 (D-I4a, `DELETE /api/me` → 204, `user.UserSettingsService.deleteAccount`)**: `users` 행 하나를 지우고 나머지는 V1 스키마의 `ON DELETE CASCADE`에 맡긴다(세션·글귀(soft delete된 것 포함)·생각·질문 캐시·알림 기록·캡처 기록). 서비스에서 테이블별로 지우는 대안은 테이블이 늘 때마다 빠뜨릴 수 있어 고르지 않았다. 책(`books`)은 공유 캐시라 남는다. 복구는 없다. 들고 있던 토큰은 세션이 함께 지워져 바로 401이 되고, 같은 anonKey로 다시 들어오면 새 사용자(`newUser: true`)다. 로그에는 사용자 id만 남기고 anonKey는 남기지 않는다.
 
 ### 3.1 알림 동의 철회를 어떻게 적을까 (D-I1 후속, 추천 포함)
 
@@ -81,7 +82,19 @@ sequenceDiagram
 
 **추천: A.** 1인 운영에서 가장 단순하면서 "마지막 동의·철회 시각"이라는 최소 근거는 남긴다. 이력이 필요해지면 D로 바꾸기도 쉽다(컬럼은 그대로 두고 테이블만 추가). 다시 켤 때는 동의 창을 다시 띄워 `agreed_at`을 새로 적는다. 대표 결정이 필요한 사안은 아니라고 보지만(개인정보 보관 원칙과 어긋나지 않고 저장량도 시각 1개), 대표가 B(기록 안 남김)를 원하면 그때 되돌릴 수 있다. inbox에는 올리지 않았다(열린 질문 3개 꽉 찼고, 추천안이 되돌리기 쉬움).
 
-**구현 (D-I3, 2026-11-24, `V2__notify_revoked_and_review_count.sql`)**: A안대로 `users.notify_revoked_at DATETIME(6) NULL`을 추가했다. `User.enableNotification(시각, 동의시각)`은 철회 기록을 지우고, `User.revokeNotification(시각)`은 `notify_time`을 null로 하고 철회 시각을 적는다. 스케줄러 조회는 `findAllByNotifyTimeAndNotifyAgreedAtIsNotNullAndNotifyRevokedAtIsNull`, `GET /api/me`의 `notifyAgreed`는 "동의했고 철회하지 않음"이다. `PUT /api/settings/notification`(쓰는 쪽)은 D-I4.
+**구현 (D-I3, 2026-11-24, `V2__notify_revoked_and_review_count.sql`)**: A안대로 `users.notify_revoked_at DATETIME(6) NULL`을 추가했다. `User.enableNotification(시각, 동의시각)`은 철회 기록을 지우고, `User.revokeNotification(시각)`은 `notify_time`을 null로 하고 철회 시각을 적는다. 스케줄러 조회는 `findAllByNotifyTimeAndNotifyAgreedAtIsNotNullAndNotifyRevokedAtIsNull`, `GET /api/me`의 `notifyAgreed`는 "동의했고 철회하지 않음"이다.
+
+**쓰는 쪽 (D-I4a, 2026-11-24, `PUT /api/settings/notification`, `user.UserSettingsService.updateNotification`)**: 요청 `{enabled: boolean(필수), notifyTime: "HH:mm"}`, 응답 `200 {notifyTime, notifyAgreed, notifyAgreedAt, notifyRevokedAt}`.
+
+| 요청 | 현재 상태 | 결과 |
+| --- | --- | --- |
+| `enabled=true` + 시각 | 동의한 적 없음 또는 철회함 (동의 창 `newAgreement`) | `notify_time`=시각, `notify_agreed_at`=지금, `notify_revoked_at`=null |
+| `enabled=true` + 시각 | 동의 중 (D4에서 시각만 변경) | `notify_time`만 바꾸고 `notify_agreed_at`은 그대로 |
+| `enabled=true`, 시각 없음 | - | `400 NOTIFY_TIME_REQUIRED` |
+| `enabled=false` | 동의 중 (`agreementRejected` 또는 D4에서 끔) | `notify_time`=null, `notify_revoked_at`=지금 (`notify_agreed_at`은 남겨 분쟁 근거) |
+| `enabled=false` | 동의한 적 없음 (첫 동의 창에서 거절) | `notify_time`=null만. 철회할 동의가 없어 `notify_revoked_at`은 적지 않는다 |
+
+- 시각의 초 이하는 버린다(`TIME` 칸에 시:분만, 스케줄러가 분 단위로 비교). 동의 창 결과 문자열(`newAgreement`/`agreementRejected`)을 서버가 직접 받지 않고 미니앱이 `enabled`로 바꿔 보내는 이유: 서버가 SDK 문자열에 묶이지 않고, D4의 "끄기"와 동의 창의 "거절"이 서버 입장에서는 같은 일(철회)이기 때문이다. 미니앱은 다시 켤 때 동의 창을 다시 띄워야 한다(서버는 강제하지 못한다 — 확인 못함: SDK가 "이미 동의한 사용자"에게 동의 창을 다시 띄우는지).
 
 ## 4. 데이터 모델
 
@@ -135,8 +148,8 @@ erDiagram
 | D2 | `GET /api/quotes/{id}` | 문장 + 생각 타임라인 + 다음 돌아올 날. D-I3 구현: `{quote, reflections[]}`(오래된 순). 없거나 남의 것이면 둘 다 `404 QUOTE_NOT_FOUND` |
 | D2 | `PATCH` · `DELETE /api/quotes/{id}` | 고치기·삭제 |
 | D3 | `GET /api/books/mine` | 내 책별 문장 수 |
-| A4·D4 | `PUT /api/settings/notification` | 알림 시각·동의 기록 (동의 창 결과 `newAgreement`/`agreementRejected`) |
-| D4 | `DELETE /api/me` | 내 데이터 모두 삭제 |
+| A4·D4 | `PUT /api/settings/notification` | 알림 시각·동의 기록 (동의 창 결과 `newAgreement`/`agreementRejected`). D-I4a 구현: 요청 `{enabled, notifyTime}`, 응답 `{notifyTime, notifyAgreed, notifyAgreedAt, notifyRevokedAt}`, 켜기인데 시각이 없으면 `400 NOTIFY_TIME_REQUIRED` (3.1절 표) |
+| D4 | `DELETE /api/me` | 내 데이터 모두 삭제. D-I4a 구현: `204`, `users` 행 삭제 + FK cascade (3절 구현 메모) |
 
 ## 6. 글자 읽기와 밑줄 자동 찾기
 
@@ -211,7 +224,7 @@ flowchart TB
 - 질문 캐시는 설계대로 `quote_prompts (quote_id, review_stage)` 유일. 유일 제약 충돌(같은 글귀를 동시에 두 번 열기)은 잡아서 먼저 저장된 것을 쓴다. 한계: 4단계는 60일마다 돌아와도 캐시 키가 같아 항상 같은 질문이다 — LLM을 붙일 때 키에 `review_count`를 넣을지 함께 정한다.
 - 오류 응답은 `common.ApiException`(상태 + 코드)로 통일했다: `404 QUOTE_NOT_FOUND`(없는 것과 남의 것을 구분하지 않아 존재 여부를 흘리지 않음), `409 QUOTE_NOT_DUE`, `400 BAD_REQUEST`.
 - **`IllegalArgumentException`은 `500`으로 나간다 — 의도한 동작이다** (D-I3a, reviewer 지적에 답). `ReviewSchedule.requireValidStage`, `ReviewProperties`, `FixedPoolPromptGenerator`가 던지는 `IllegalArgumentException`은 사용자 입력이 아니라 **DB 값(`review_stage`)이나 서버 설정(`app.review.*`)이 깨진 상황**에서만 나온다. 사용자가 고칠 수 있는 문제가 아니므로 `ApiExceptionHandler`에 핸들러를 두지 않고 Spring Boot 기본 처리(500, `server.error.include-message=never` 기본값이라 본문에 예외 메시지 없음)에 맡기며, 로그로 발견해 운영자가 고친다. 사용자 입력 검증은 전부 `@Valid`(`400 BAD_REQUEST`)와 `ApiException`으로 하고, 서비스 코드에서 입력 검증 용도로 `IllegalArgumentException`을 던지지 않는 것이 규칙이다. 500이 사용자 입력으로 나오는 경로가 발견되면 그건 버그이고, 그때 `ApiException`으로 바꾼다.
-- 만료 세션 정리와 알림 발송 스케줄러(`@Scheduled`)는 아직 없다 → D-I4 또는 알림 작업에서 함께 만든다.
+- 만료 세션 정리 스케줄러는 D-I4a에서 만들었다(3절 구현 메모). 알림 발송 스케줄러(1분 주기, 7.2절)는 아직 없다 → 알림 작업(기능성 템플릿 승인 I-4 이후)에서 만든다. `@EnableScheduling`은 켜져 있으니 `@Scheduled` 메서드만 추가하면 된다.
 
 ### 7.2 알림 발송
 
@@ -252,7 +265,9 @@ flowchart TB
 | --- | --- |
 | anonKey가 폰을 바꿔도 같은가 | 개발 초기 직접 확인 |
 | anonKey의 실제 길이·형식 (문서에 없음, 3절 구현 메모) | 첫 실제 교환 때 확인 → 필요하면 V2 |
-| 알림 동의 철회 기록 방식 (3.1절, 추천 A) | D-I3에서 A로 구현함(V2). 대표가 반대하면 되돌림 |
+| 알림 동의 철회 기록 방식 (3.1절, 추천 A) | D-I3에서 A로 구현함(V2), D-I4a에서 쓰는 API까지 완성. 대표가 반대하면 되돌림 |
+| 다시 켤 때 SDK가 동의 창을 다시 띄우는지 (3.1절. 서버는 `enabled=true`를 새 동의로 간주) | D-I5 프론트에서 SDK 동작 확인 |
+| 탈퇴 시 백업에 남은 데이터의 보관 기간 (9절) | devops 문서 |
 | 하루에 한 문장만 돌아오게 할지, 밀린 글귀를 몰아서 보여 줄지 (7.1절 구현 메모) | 대표. 지금은 하루 한 문장 |
 | 곱씹기 질문 문안(정해진 풀 25개)의 톤·내용 | 디자이너·대표 검토 (출시 전) |
 | 매일 글귀 알림의 기능성 승인 | 대표가 토스에 문의 (I-4 a) |

@@ -15,6 +15,9 @@ public interface SessionRepository extends JpaRepository<Session, Long> {
 	@Query("select s from Session s join fetch s.user where s.tokenHash = :tokenHash and s.expiresAt > :now")
 	Optional<Session> findActiveByTokenHash(@Param("tokenHash") String tokenHash, @Param("now") Instant now);
 
-	long deleteByExpiresAtBefore(Instant now);
+	/** 만료 세션 정리용. {@link Session#isExpired}·{@link #findActiveByTokenHash}와 같은 경계({@code expires_at <= now}). */
+	long deleteByExpiresAtLessThanEqual(Instant now);
+
+	long countByUserId(Long userId);
 
 }

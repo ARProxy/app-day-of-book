@@ -1,0 +1,53 @@
+{
+ "rows": [
+  {
+   "suite": "ReadingServerApplicationTests",
+   "tests": 1,
+   "failed": 0
+  },
+  {
+   "suite": "SchemaIntegrationTests",
+   "tests": 10,
+   "failed": 0
+  },
+  {
+   "suite": "FixedPoolPromptGeneratorTests",
+   "tests": 4,
+   "failed": 0
+  },
+  {
+   "suite": "ReviewApiTests",
+   "tests": 11,
+   "failed": 0
+  },
+  {
+   "suite": "ReviewScheduleTests",
+   "tests": 8,
+   "failed": 0
+  },
+  {
+   "suite": "FakeTossUserClientTests",
+   "tests": 3,
+   "failed": 0
+  },
+  {
+   "suite": "SessionApiTests",
+   "tests": 11,
+   "failed": 0
+  }
+ ],
+ "meta": [
+  {
+   "label": "만든 곳",
+   "value": "harness/status_export.py"
+  },
+  {
+   "label": "읽은 것",
+   "value": "reading/server/build/test-results (마지막 테스트 실행)"
+  },
+  {
+   "label": "만든 시각",
+   "value": "2026-11-24 13:17 KST"
+  }
+ ]
+}

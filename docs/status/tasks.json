@@ -1,0 +1,240 @@
+{
+ "rows": [
+  {
+   "id": "C-R1",
+   "area": "공통",
+   "title": "앱인토스 정책·수익·노출·SDK",
+   "status": "할 일"
+  },
+  {
+   "id": "C-R2",
+   "area": "공통",
+   "title": "신뢰·차별화 사례 조사",
+   "status": "할 일"
+  },
+  {
+   "id": "C-P1",
+   "area": "공통",
+   "title": "토스 앱 스크린샷 분석",
+   "status": "할 일"
+  },
+  {
+   "id": "C-P2",
+   "area": "공통",
+   "title": "두 앱의 연결 검토",
+   "status": "할 일"
+  },
+  {
+   "id": "D-R1",
+   "area": "리서치",
+   "title": "독서 기록 앱 경쟁 조사",
+   "status": "완료"
+  },
+  {
+   "id": "D-R2",
+   "area": "리서치",
+   "title": "독서 인구와 습관",
+   "status": "완료"
+  },
+  {
+   "id": "D-R3",
+   "area": "리서치",
+   "title": "AI 접목 방식과 비용",
+   "status": "완료"
+  },
+  {
+   "id": "D-R4",
+   "area": "리서치",
+   "title": "글귀 수집의 기술과 법",
+   "status": "할 일"
+  },
+  {
+   "id": "D-R6",
+   "area": "리서치",
+   "title": "곱씹기 재방문 장치",
+   "status": "완료"
+  },
+  {
+   "id": "D-R5",
+   "area": "리서치",
+   "title": "독서 모임 서비스 조사",
+   "status": "할 일"
+  },
+  {
+   "id": "D-P1",
+   "area": "기획",
+   "title": "독서 일지 분석",
+   "status": "할 일"
+  },
+  {
+   "id": "D-P2",
+   "area": "기획",
+   "title": "타겟 후보 정의",
+   "status": "완료"
+  },
+  {
+   "id": "D-P3",
+   "area": "기획",
+   "title": "차별점 후보",
+   "status": "완료"
+  },
+  {
+   "id": "D-E1",
+   "area": "디자인",
+   "title": "앱인토스 프론트엔드 개발 방식",
+   "status": "완료"
+  },
+  {
+   "id": "D-E1a",
+   "area": "설계",
+   "title": "reading/tech/frontend-stack.md 출처 정정",
+   "status": "완료"
+  },
+  {
+   "id": "D-E1b",
+   "area": "설계",
+   "title": "D-E1에서 프론트가 확인하지 못한 항목 목록 정리와 재확인. 칩 컴포넌",
+   "status": "할 일"
+  },
+  {
+   "id": "D-E2",
+   "area": "설계",
+   "title": "서버 설계 초안",
+   "status": "진행 중"
+  },
+  {
+   "id": "D-E3",
+   "area": "인프라",
+   "title": "인프라 구성과 비용",
+   "status": "할 일"
+  },
+  {
+   "id": "D-E4",
+   "area": "디자인",
+   "title": "핵심 흐름 화면 설계와 목업",
+   "status": "진행 중"
+  },
+  {
+   "id": "F-R1",
+   "area": "친구 앱 (보류)",
+   "title": "친구 사귀기·모임 앱 경쟁 조사",
+   "status": "완료"
+  },
+  {
+   "id": "F-R2",
+   "area": "친구 앱 (보류)",
+   "title": "친구가 필요한 사람들",
+   "status": "할 일"
+  },
+  {
+   "id": "F-P1",
+   "area": "친구 앱 (보류)",
+   "title": "대표의 친구 경험 정리",
+   "status": "할 일"
+  },
+  {
+   "id": "F-P2",
+   "area": "친구 앱 (보류)",
+   "title": "타겟 후보 정의",
+   "status": "할 일"
+  },
+  {
+   "id": "F-P3",
+   "area": "친구 앱 (보류)",
+   "title": "차별점 후보",
+   "status": "할 일"
+  },
+  {
+   "id": "D-I1",
+   "area": "서버",
+   "title": "서버 DB 스키마와 엔티티",
+   "status": "완료"
+  },
+  {
+   "id": "D-I2",
+   "area": "서버",
+   "title": "세션과 인증",
+   "status": "완료"
+  },
+  {
+   "id": "D-I3",
+   "area": "서버",
+   "title": "간격 반복과 오늘의 문장·곱씹기 API",
+   "status": "완료"
+  },
+  {
+   "id": "D-I3a",
+   "area": "서버",
+   "title": "D-I3 후속 정리",
+   "status": "완료"
+  },
+  {
+   "id": "D-I4",
+   "area": "서버",
+   "title": "글귀 저장·홈·책 API",
+   "status": "할 일"
+  },
+  {
+   "id": "D-I5",
+   "area": "미니앱",
+   "title": "미니앱 뼈대와 핵심 화면",
+   "status": "할 일"
+  },
+  {
+   "id": "D-I6",
+   "area": "인프라",
+   "title": "로컬 실행·컨테이너 이미지·CI 파일",
+   "status": "할 일"
+  },
+  {
+   "id": "D-I7",
+   "area": "서버",
+   "title": "밑줄·형광펜 감지 모듈",
+   "status": "할 일"
+  },
+  {
+   "id": "D-I8",
+   "area": "서버",
+   "title": "글귀 사진 API POST /api/captures",
+   "status": "할 일"
+  },
+  {
+   "id": "D-E5",
+   "area": "설계",
+   "title": "밑줄·형광펜 자동 추출 시험",
+   "status": "할 일"
+  },
+  {
+   "id": "D-P4",
+   "area": "기획",
+   "title": "독서 앱 시장성 평가",
+   "status": "할 일"
+  },
+  {
+   "id": "F-P4",
+   "area": "친구 앱 (보류)",
+   "title": "친구 앱 시장성 평가",
+   "status": "할 일"
+  },
+  {
+   "id": "C-P3",
+   "area": "공통",
+   "title": "인터뷰 질문지와 인터뷰 대상 조건",
+   "status": "할 일"
+  }
+ ],
+ "meta": [
+  {
+   "label": "만든 곳",
+   "value": "harness/status_export.py"
+  },
+  {
+   "label": "읽은 것",
+   "value": "docs/backlog.md 작업 표"
+  },
+  {
+   "label": "만든 시각",
+   "value": "2026-11-24 13:17 KST"
+  }
+ ]
+}

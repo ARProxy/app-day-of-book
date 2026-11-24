@@ -20,6 +20,11 @@ public class ApiException extends RuntimeException {
 		return new ApiException(HttpStatus.NOT_FOUND, code, message);
 	}
 
+	/** 형식은 맞지만 뜻이 안 맞는 입력 (예: 알림 켜기인데 시각이 없음). 형식 오류는 @Valid가 BAD_REQUEST로 처리한다. */
+	public static ApiException badRequest(String code, String message) {
+		return new ApiException(HttpStatus.BAD_REQUEST, code, message);
+	}
+
 	public static ApiException conflict(String code, String message) {
 		return new ApiException(HttpStatus.CONFLICT, code, message);
 	}

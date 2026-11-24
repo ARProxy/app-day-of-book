@@ -97,6 +97,11 @@ public class User {
 		this.notifyRevokedAt = null;
 	}
 
+	/** 동의 상태는 건드리지 않고 알림 시각만 바꾼다 (D4에서 시각 변경, 또는 동의한 적 없는 사용자의 끄기). */
+	public void changeNotifyTime(LocalTime notifyTime) {
+		this.notifyTime = notifyTime;
+	}
+
 	/** 동의 철회(agreementRejected 또는 D4에서 알림 끔). 시각을 남기고 알림 시각을 지운다. */
 	public void revokeNotification(Instant revokedAt) {
 		this.notifyTime = null;

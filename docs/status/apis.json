@@ -1,0 +1,48 @@
+{
+ "rows": [
+  {
+   "method": "GET",
+   "path": "/api/quotes/{id}",
+   "file": "QuoteController.java"
+  },
+  {
+   "method": "GET",
+   "path": "/api/quotes/{id}/prompt",
+   "file": "QuoteController.java"
+  },
+  {
+   "method": "POST",
+   "path": "/api/quotes/{id}/reflections",
+   "file": "ReflectionController.java"
+  },
+  {
+   "method": "GET",
+   "path": "/api/today",
+   "file": "TodayController.java"
+  },
+  {
+   "method": "GET",
+   "path": "/api/me",
+   "file": "MeController.java"
+  },
+  {
+   "method": "POST",
+   "path": "/api/session",
+   "file": "SessionController.java"
+  }
+ ],
+ "meta": [
+  {
+   "label": "만든 곳",
+   "value": "harness/status_export.py"
+  },
+  {
+   "label": "읽은 것",
+   "value": "reading/server 컨트롤러의 매핑 어노테이션"
+  },
+  {
+   "label": "만든 시각",
+   "value": "2026-11-24 13:17 KST"
+  }
+ ]
+}
