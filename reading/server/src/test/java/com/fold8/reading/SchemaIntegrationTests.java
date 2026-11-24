@@ -241,8 +241,11 @@ class SchemaIntegrationTests {
 	@Test
 	void 첫_체험_문장과_책_isbn을_저장한다() {
 		StarterQuote starter = starterQuotes.save(new StarterQuote("나는 생각한다, 고로 존재한다.", "데카르트", "방법서설",
-				"저작권 만료"));
+				"테스트 행"));
 		assertThat(starterQuotes.findById(starter.getId())).isPresent();
+		// 시험용 행은 지운다. V3 시드 전체를 검사하는 StarterQuoteSeedTests에 남지 않게.
+		starterQuotes.deleteById(starter.getId());
+		assertThat(starterQuotes.findById(starter.getId())).isEmpty();
 
 		String isbn = "978" + String.format("%010d", Math.abs(UUID.randomUUID().getLeastSignificantBits() % 10_000_000_000L));
 		books.saveAndFlush(new Book(isbn, "책", null, null, null, BookSource.API));

@@ -38,6 +38,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -159,34 +160,43 @@ class ReviewApiTests {
 	@Test
 	void 돌아올_글귀가_없으면_시작_묶음_문장과_질문을_준다() throws Exception {
 		Account me = signUp();
+		// V3 시드를 비우고 검사한 뒤 내용 그대로 되돌린다(id는 새로 붙는다). 시험용 데카르트 행도 남기지 않는다.
+		List<StarterQuote> seeded = starterQuotes.findAll();
 		starterQuotes.deleteAll();
+		try {
+			mvc.perform(authed(get("/api/today"), me))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.kind").value("NONE"))
+					.andExpect(jsonPath("$.quote").doesNotExist())
+					.andExpect(jsonPath("$.starter").doesNotExist());
 
-		mvc.perform(authed(get("/api/today"), me))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.kind").value("NONE"))
-				.andExpect(jsonPath("$.quote").doesNotExist())
-				.andExpect(jsonPath("$.starter").doesNotExist());
+			StarterQuote starter = starterQuotes.save(new StarterQuote("나는 생각한다, 고로 존재한다.", "데카르트", "방법서설", "테스트 행"));
+			quoteDue(me, "내일 문장", today().plusDays(1));
 
-		StarterQuote starter = starterQuotes.save(new StarterQuote("나는 생각한다, 고로 존재한다.", "데카르트", "방법서설", "저작권 만료"));
-		quoteDue(me, "내일 문장", today().plusDays(1));
-
-		MvcResult first = mvc.perform(authed(get("/api/today"), me))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.kind").value("STARTER"))
-				.andExpect(jsonPath("$.quote").doesNotExist())
-				.andExpect(jsonPath("$.starter.id").value(starter.getId()))
-				.andExpect(jsonPath("$.starter.author").value("데카르트"))
-				.andReturn();
-		String question = read(first).get("starter").get("question").asString();
-		assertThat(question).endsWith("?");
-		// 시작 묶음 질문은 정해진 풀에서 오고, 같은 날 다시 열어도 같다.
-		assertThat(question).isEqualTo(new FixedPoolPromptGenerator()
-				.generate(new com.fold8.reading.quote.PromptGenerator.PromptRequest(starter.getId(), starter.getText(),
-						starter.getWork(), starter.getAuthor(), 0, java.util.List.of()))
-				.orElseThrow()
-				.question());
-		assertThat(read(mvc.perform(authed(get("/api/today"), me)).andReturn()).get("starter").get("id").asLong())
-				.isEqualTo(starter.getId());
+			MvcResult first = mvc.perform(authed(get("/api/today"), me))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.kind").value("STARTER"))
+					.andExpect(jsonPath("$.quote").doesNotExist())
+					.andExpect(jsonPath("$.starter.id").value(starter.getId()))
+					.andExpect(jsonPath("$.starter.author").value("데카르트"))
+					.andReturn();
+			String question = read(first).get("starter").get("question").asString();
+			assertThat(question).endsWith("?");
+			// 시작 묶음 질문은 정해진 풀에서 오고, 같은 날 다시 열어도 같다.
+			assertThat(question).isEqualTo(new FixedPoolPromptGenerator()
+					.generate(new com.fold8.reading.quote.PromptGenerator.PromptRequest(starter.getId(), starter.getText(),
+							starter.getWork(), starter.getAuthor(), 0, List.of()))
+					.orElseThrow()
+					.question());
+			assertThat(read(mvc.perform(authed(get("/api/today"), me)).andReturn()).get("starter").get("id").asLong())
+					.isEqualTo(starter.getId());
+		}
+		finally {
+			starterQuotes.deleteAll();
+			starterQuotes.saveAll(seeded.stream()
+					.map(s -> new StarterQuote(s.getText(), s.getAuthor(), s.getWork(), s.getSourceNote()))
+					.toList());
+		}
 	}
 
 	@Test

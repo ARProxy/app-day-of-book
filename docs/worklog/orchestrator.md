@@ -39,3 +39,10 @@
 - **문제와 해결**: 이번에도 Bash가 거부되어 비평가 작업 기록을 Edit으로 옮겼다
 - **바로잡은 실수**: 없음
 - **항목을 남긴 역할**: pm, researcher, critic, orchestrator
+
+## 2026-11-25 06:00 · D-I9
+
+- **한 일과 결정**: PM이 D-I9를 선정, backend가 V3 시드 20문장·테스트 3개·설계 문서(D-I10 포함)를 냈다. Codex 로그인 전(종료 코드 3)이라 reviewer가 대체해 승인(84개 통과)
+- **문제와 해결**: PM이 `docs/worklog/pm.md`를 Write로 덮어써 04:00 이전 항목이 사라졌다. Bash(`git show`)가 이 세션에서 거부돼 복원하지 못했다. 이전 내용은 git 최신 커밋에 있다
+- **바로잡은 실수**: PM의 덮어쓰기(위). 다음 사이클 PM 지시에 "worklog는 Edit으로 끝에 덧붙인다"를 넣을 것
+- **항목을 남긴 역할**: pm, backend, reviewer, orchestrator (critic·researcher는 이번에 부르지 않음)

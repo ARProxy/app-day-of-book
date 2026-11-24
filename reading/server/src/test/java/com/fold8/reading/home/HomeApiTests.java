@@ -32,6 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -175,43 +176,56 @@ class HomeApiTests {
 	@Test
 	void 시작_묶음_문장과_질문을_준다_같은_날은_같은_문장이고_오늘의_문장_STARTER와_같다() throws Exception {
 		Account me = signUp();
-		StarterQuote starter = starterQuotes.save(new StarterQuote("죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를", "윤동주", "서시", "저작권 만료"));
+		// 시험용 행. V3 시드와 같은 선정 기준(죽음·질병 묘사 없음)을 따르고, 끝나면 지워 StarterQuoteSeedTests에 남지 않게 한다.
+		StarterQuote starter = starterQuotes.save(new StarterQuote("별 하나에 추억과 별 하나에 사랑과", "윤동주", "별 헤는 밤", "테스트 행"));
+		try {
+			MvcResult first = mvc.perform(authed(get("/api/starter"), me))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.date").value("2026-11-24"))
+					.andExpect(jsonPath("$.starter.id").exists())
+					.andExpect(jsonPath("$.starter.text").exists())
+					.andExpect(jsonPath("$.starter.author").exists())
+					.andExpect(jsonPath("$.starter.question").value(org.hamcrest.Matchers.endsWith("?")))
+					.andReturn();
+			long id = read(first).get("starter").get("id").asLong();
+			assertThat(starterQuotes.findById(id)).isPresent();
 
-		MvcResult first = mvc.perform(authed(get("/api/starter"), me))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.date").value("2026-11-24"))
-				.andExpect(jsonPath("$.starter.id").exists())
-				.andExpect(jsonPath("$.starter.text").exists())
-				.andExpect(jsonPath("$.starter.author").exists())
-				.andExpect(jsonPath("$.starter.question").value(org.hamcrest.Matchers.endsWith("?")))
-				.andReturn();
-		long id = read(first).get("starter").get("id").asLong();
-		assertThat(starterQuotes.findById(id)).isPresent();
+			// 같은 날 다시 열어도 같은 문장, 오늘의 문장(STARTER)과도 같다.
+			assertThat(read(mvc.perform(authed(get("/api/starter"), me)).andReturn()).get("starter").get("id").asLong()).isEqualTo(id);
+			MvcResult today = mvc.perform(authed(get("/api/today"), me))
+					.andExpect(jsonPath("$.kind").value("STARTER"))
+					.andReturn();
+			assertThat(read(today).get("starter").get("id").asLong()).isEqualTo(id);
 
-		// 같은 날 다시 열어도 같은 문장, 오늘의 문장(STARTER)과도 같다.
-		assertThat(read(mvc.perform(authed(get("/api/starter"), me)).andReturn()).get("starter").get("id").asLong()).isEqualTo(id);
-		MvcResult today = mvc.perform(authed(get("/api/today"), me))
-				.andExpect(jsonPath("$.kind").value("STARTER"))
-				.andReturn();
-		assertThat(read(today).get("starter").get("id").asLong()).isEqualTo(id);
-
-		// 시작 문장을 내 문장으로 담으면(A3) STARTER 타입으로 저장된다.
-		mvc.perform(authed(post("/api/quotes"), me).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"text\":\"" + starter.getText() + "\",\"inputType\":\"STARTER\",\"book\":{\"title\":\"서시\",\"author\":\"윤동주\"}}"))
-				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.quote.inputType").value("STARTER"))
-				.andExpect(jsonPath("$.quote.book.title").value("서시"));
+			// 시작 문장을 내 문장으로 담으면(A3) STARTER 타입으로 저장된다.
+			mvc.perform(authed(post("/api/quotes"), me).contentType(MediaType.APPLICATION_JSON)
+					.content("{\"text\":\"" + starter.getText() + "\",\"inputType\":\"STARTER\",\"book\":{\"title\":\"별 헤는 밤\",\"author\":\"윤동주\"}}"))
+					.andExpect(status().isCreated())
+					.andExpect(jsonPath("$.quote.inputType").value("STARTER"))
+					.andExpect(jsonPath("$.quote.book.title").value("별 헤는 밤"));
+		}
+		finally {
+			starterQuotes.deleteById(starter.getId());
+		}
 	}
 
 	@Test
 	void 시작_묶음이_비어_있으면_starter는_null이다() throws Exception {
 		Account me = signUp();
+		// V3 시드를 비우고 검사한 뒤 내용 그대로 되돌린다(id는 새로 붙는다).
+		List<StarterQuote> seeded = starterQuotes.findAll();
 		starterQuotes.deleteAll();
-
-		mvc.perform(authed(get("/api/starter"), me))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.date").value("2026-11-24"))
-				.andExpect(jsonPath("$.starter").doesNotExist());
+		try {
+			mvc.perform(authed(get("/api/starter"), me))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.date").value("2026-11-24"))
+					.andExpect(jsonPath("$.starter").doesNotExist());
+		}
+		finally {
+			starterQuotes.saveAll(seeded.stream()
+					.map(s -> new StarterQuote(s.getText(), s.getAuthor(), s.getWork(), s.getSourceNote()))
+					.toList());
+		}
 	}
 
 	@Test
