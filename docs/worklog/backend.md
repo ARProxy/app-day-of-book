@@ -26,3 +26,12 @@
 - **바로잡은 실수**: 위 컴파일 오류 외 없음
 - **확인 못 한 것**: 공유 DB에 다른 테스트가 남긴 만료 세션이 있어 벌크 삭제 개수는 하한(`>= 2`)만 단언한다(정확한 개수 단언은 테스트 간 격리가 필요). 새 컨텍스트 1개로 테스트 시간이 수 초 늘었다(추정, 전체 BUILD 11초)
 - **인계**: 검증 `server-gradle.sh test` 통과, 테스트 80개(78 + 2: 벌크 삭제 1, cron 등록 1, 기존 1개는 "등록 안 됨"으로 교체). 리뷰 포인트는 `build.gradle.kts`의 `systemProperty`가 모든 Test 작업에 걸리는지, `@Modifying`의 `clearAutomatically`가 같은 트랜잭션 안의 다른 영속 객체에 미치는 영향(지금은 스케줄러 트랜잭션 안에서 단독 호출이라 문제 없음). D-I5 시작 전 `TERMS_DISAGREED_MEMBER` 문구는 디자이너와 정한다
+
+## 2026-11-25 02:00 · D-I4d
+
+- **목표**: `SessionCleanupSchedulerRegistrationTests`가 04:30 KST cron을 켠 컨텍스트를 JVM 종료까지 남기지 않게 고친다
+- **한 일과 결정**: 백로그 D-I4c·D-I4d 행, `backend-design.md` 3절(69행), 테스트 클래스와 `TestcontainersConfiguration`, `server-gradle.sh`를 먼저 읽었다. 백로그가 제시한 두 안을 **둘 다** 적용했다: `@DirtiesContext(classMode = AFTER_CLASS)`로 컨텍스트를 닫고, cron은 운영값 대신 테스트 전용 `0 0 0 29 2 *`(윤년 2/29 자정)로 바꿨다. 하나만 쓰면 각각 "살아 있는 몇 초의 겹침"과 "JVM 종료까지 남는 컨텍스트"가 남아서다. 다음 실행이 2/29 00:00 KST임을 `CronExpression.next`로 단언하는 테스트 1개를 추가했다. 2월 31일처럼 영원히 안 맞는 cron은 Spring의 `next()==null` 처리에 기대는 꼴이라 피했다. 새 의존성 없음, 운영 코드·설정 변경 없음
+- **문제와 해결**: 없음(컴파일·테스트 1회 통과)
+- **바로잡은 실수**: 처음엔 "다음 실행이 지금부터 1일 이상 뒤"를 단언했는데, 윤년 2/28 밤에 거짓 실패하는 단언이라 "다음 실행이 2/29 00:00"으로 바꿨다
+- **확인 못 한 것**: 윤년 2/29 00:00 KST에 정확히 테스트가 돌면 이론상 한 번 실행될 수 있다(4년에 1초, 삭제 대상은 만료 세션뿐이라 영향 없음으로 봄)
+- **인계**: 검증 `server-gradle.sh test` 통과(BUILD SUCCESSFUL 10초), 테스트 81개(80 + 1). 결과 XML에서 등록 테스트 컨텍스트(HikariPool-5)가 종료 훅이 아니라 테스트 스레드에서 닫힌 것을 확인했다. 리뷰 포인트는 `@SpringBootTest(properties = ...)`의 상수 결합이 컴파일 타임 상수인지(`static final String` 연결이라 가능), `backend-design.md` 69행 추가 문단

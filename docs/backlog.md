@@ -12,7 +12,7 @@
 > D-P2(타겟)·D-P3(차별점)는 대표와 대화로 정해 `reading/planning/concept.md` v0.2에 남겼다 (2026-11-23).
 > 2026-11-23 대표 결정: **개발 단계를 열었다.** 구현(I) 2 : 그 밖(R·E·P) 1. 빌드·테스트는 Mac에 설치하지 않고 **컨테이너로만** 돌린다: 서버 `harness/bin/server-gradle.sh test`, 미니앱 `harness/bin/web-npm.sh <명령>`.
 
-1. **D-I4d** 스케줄러 등록 테스트 컨텍스트 정리(04:30 간헐 실패 방지) (backend, S)
+1. **D-R4b** OCR·표시 감지 (researcher, 그 밖 차례 1순위. D-I4d 직후라 그 밖 차례)
 2. **D-I9** `starter_quotes` V2 적재, 죽음·질병 직접 묘사 문장 제외 (backend, S)
 3. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속)
 3. **D-E1b** 프론트 "확인 못함" 항목 표 정리 (frontend, 그 밖 차례 후보. D-I4 다음)
@@ -24,6 +24,10 @@
 13. **C-R1**, **C-R2**, **D-R5** (후순위 리서치)
 
 ## PM 메모
+
+- 2026-11-25 02:00 (D-I4d 완료, reviewer 대체 승인, 테스트 81개): 스케줄러 등록 테스트가 `@DirtiesContext`로 컨텍스트를 닫고 테스트 전용 cron을 쓴다. 후속 작업은 없다. 다음은 직전이 구현이라 그 밖 차례(D-R4b 1순위, 또는 D-E1b), 이어서 구현 D-I9 → D-I5. **Codex 로그인 안내는 inbox 열린 질문이 아직 3개(I-1, I-2, I-4)라 이번에도 올리지 못했다.** 대표가 하나라도 답해 자리가 나면 첫 번째로 올린다: `docker run -it --rm -v fold8-codex-home:/codex-home fold8-codex:0.166.0 codex login --device-auth` (로그인 전에는 매 구현 리뷰를 reviewer가 대체한다. 추천: 로그인한다. 이유: Codex 리뷰가 설계된 리뷰 경로이고 대체 리뷰어는 예외 경로다).
+
+- 2026-11-25 02:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(템플릿·`.gitkeep`뿐). 최근 흐름이 구현(D-I4b) → 그 밖(D-R4a) → 구현(D-I4c)이라 이번도 구현 차례. 선행이 끝난 D-I4d(backend, S)를 in_progress로 바꿨다. 이유: 테스트 간헐 실패 방지라 이후 구현(D-I9, D-I5)의 검증 신뢰도를 높이고 D-I9보다 범위가 작다. 다음은 그 밖 차례(D-R4b 또는 D-E1b), 이어서 D-I9 → D-I5.
 
 - 2026-11-25 00:00 (D-I4c 완료, reviewer 대체 승인, 테스트 80개): 후속 두 건을 새 S로 만들었다. D-I4d(스케줄러 등록 테스트가 04:30 cron 컨텍스트를 남겨 간헐 실패 가능), D-I9(`starter_quotes` V2 적재). Codex 로그인 필요 사실은 inbox 열린 질문이 이미 3개(I-1, I-2, I-4)라 올리지 못했다. 안내(`docker run -it --rm -v fold8-codex-home:/codex-home fold8-codex:0.166.0 codex login --device-auth`)는 대표가 답해 자리가 나면 올린다.
 
@@ -119,7 +123,7 @@
 | D-I4 | (쪼갬, 2026-11-24) D-I4a → D-I4b 두 조각으로 진행. 원래 범위는 아래 두 행 합집합 | backend | - | D-I3 | split |
 | D-I4a | 설정·탈퇴·세션 정리: `PUT /api/settings/notification`(동의 철회 시 `users.notify_revoked_at` V2 마이그레이션, D-I2 후속 a), `DELETE /api/me`(생각·글귀·알림 기록·세션까지 삭제), **만료 세션 정리 스케줄러**(D-I2 후속 b, `@Scheduled`, `Clock` 주입). 완료 조건: (1) 설정 API 테스트(켜기·끄기·철회 시각 기록) (2) 탈퇴 시 해당 사용자의 생각·글귀·알림 기록·세션이 모두 지워지고 다른 사용자 데이터는 남는 테스트 (3) 만료 세션만 지워지고 유효 세션은 남는 테스트(`Clock.fixed`) (4) 인증 없는 호출 401 테스트 (5) 새 의존성이 있으면 이유를 보고에 적고 `backend-design.md`에 반영 (6) `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` 통과 | backend | S | D-I3a | done (2026-11-24 14:00, 대체 리뷰어 reviewer 승인: Codex 로그인 전, 테스트 58개 통과). 후속: D-I4c, D-I5 메모 참고 |
 | D-I4c | D-I4a 후속 정리: (1) 테스트 프로필에서 만료 세션 정리 `cleanup-cron`을 꺼서 테스트 중 스케줄러가 끼어들지 않게 한다 (2) 세션이 많을 때를 대비해 만료 세션 삭제를 `@Modifying` 벌크 삭제 쿼리로 바꾼다. 완료 조건: 기존 58개 테스트 통과 + 벌크 삭제가 만료 세션만 지우는 테스트, `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` 통과 | backend | S | D-I4a | done (2026-11-25, Codex 로그인 전이라 reviewer가 대체 승인, 테스트 80개 통과. 후속: D-I4d, D-I9) |
-| D-I4d | D-I4c 리뷰 권고: `SessionCleanupSchedulerRegistrationTests`가 운영 cron(04:30 KST)을 켠 컨텍스트를 JVM 종료까지 살려 두어, 04:30에 걸린 테스트 실행에서 공유 DB의 만료 세션이 삭제돼 다른 테스트가 간헐 실패할 수 있다. `@DirtiesContext`로 컨텍스트를 닫거나 테스트용 미래 cron을 쓴다. 완료 조건: 스케줄러 등록 테스트가 컨텍스트를 남기지 않거나 cron이 실행 시각과 겹치지 않음을 코드로 확인, 기존 80개 테스트 통과, `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` 통과 | backend | S | D-I4c | todo |
+| D-I4d | D-I4c 리뷰 권고: `SessionCleanupSchedulerRegistrationTests`가 운영 cron(04:30 KST)을 켠 컨텍스트를 JVM 종료까지 살려 두어, 04:30에 걸린 테스트 실행에서 공유 DB의 만료 세션이 삭제돼 다른 테스트가 간헐 실패할 수 있다. `@DirtiesContext`로 컨텍스트를 닫거나 테스트용 미래 cron을 쓴다. 완료 조건: 스케줄러 등록 테스트가 컨텍스트를 남기지 않거나 cron이 실행 시각과 겹치지 않음을 코드로 확인, 기존 80개 테스트 통과, `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` 통과 | backend | S | D-I4c | done (2026-11-25, Codex 로그인 전이라 reviewer가 대체 승인, 테스트 81개 통과. `@DirtiesContext`로 컨텍스트를 닫고 테스트 전용 cron 사용. 후속 없음) |
 | D-I9 | `starter_quotes` V2 적재(D-R4a 후속): 시작 묶음 출처·저작권은 `reading/research/r4-quote-capture.md` 기준을 따르고, 선정 기준에 "죽음·질병을 직접 묘사한 문장 제외"(앱인토스 심사 민감 주제, 틴즈 노출 대비)를 넣는다. `V2__starter_quotes.sql`로 적재. 완료 조건: 마이그레이션 적용 후 `/api/starter`가 문장을 돌려주는 테스트, 제외 기준을 `backend-design.md`에 문서화, 검증 명령 통과(`/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test`) | backend | S | D-I4c, D-R4a | todo |
 | D-I4b | 글귀 저장·홈·책 API: `POST/PATCH/DELETE /api/quotes`, `GET /api/home`, `GET /api/books?query=`·`/api/books/recent`·`/api/books/mine`(`BookSearchClient` 인터페이스 + 가짜), `GET /api/starter`. 완료 조건: 화면별 API 테스트, 남의 글귀 접근 거부 테스트, 입력 검증 오류가 400인지 500인지 정하고 문서화, 검증 명령 통과(`/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test`) | backend | S | D-I4a | done (2026-11-24, 대체 리뷰어 reviewer 승인, 테스트 78개) |
 | D-I5 | 미니앱 뼈대와 핵심 화면 (`reading/web/`) (후속 메모: `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 designer와 정한다 — D-E1a 비평가 참고): `frontend-stack.md` 추천대로 Vite + React + TS + 앱인토스 WebView SDK 3.x + TDS Mobile. 시안(`reading/design/mockups/prototype.html`)의 홈(D1)·오늘의 문장(C1)·곱씹기(C2)·N주 전의 나(C3)·오늘 끝(C4)을 가짜 데이터 모듈로 구현. 완료 조건: `web-npm.sh run build` 통과, 화면 이동 컴포넌트 테스트 1개 이상(`web-npm.sh test`), 서버 API를 붙일 자리가 한 파일에 모여 있다 | frontend | M | - | todo |
