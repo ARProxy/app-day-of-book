@@ -41,6 +41,8 @@ FAILURE_HELP = {
     "auth_error": "인증 실패. 터미널에서 `claude setup-token`으로 토큰을 다시 발급해 "
                   "`~/.config/fold8/claude-oauth-token`에 저장한 뒤 `bash harness/run.sh --check-auth`로 확인한다.",
     "incomplete": "사이클이 보고서를 쓰지 않고 끝났다 (서브에이전트를 기다리지 않았을 가능성). 로그를 확인한다.",
+    "flagged": "모델의 안전 필터가 요청을 막았다. 로그의 Details 코드를 보고, 지시문(prompts/cycle.md, 에이전트 파일, 지시서)에서 "
+               "필터에 걸릴 만한 표현을 고친다. 2026-11-24에는 '사고 과정을 기록하라'는 표현이 reasoning_extraction으로 막혔다.",
     "timeout": "제한 시간 안에 끝나지 않았다. 로그를 확인한다.",
     "budget": "사이클 예산 상한에 걸렸다.",
     "rate_limited": "사용량 한도에 걸렸다. 오늘 남은 사이클은 건너뛰고, 내일부터 하루 사이클 수가 절반으로 줄어든다.",
@@ -229,6 +231,8 @@ def run_claude(t: datetime) -> dict:
     text = str(result.get("result", ""))
     if result.get("api_error_status") == 429 or (result.get("is_error") and RATE_LIMIT_PATTERN.search(text)):
         entry["status"] = "rate_limited"
+    elif result.get("is_error") and "safeguards flagged" in text:
+        entry["status"] = "flagged"
     elif result.get("is_error") and AUTH_PATTERN.search(text):
         entry["status"] = "auth_error"
     elif "budget" in subtype:
@@ -314,10 +318,10 @@ def main() -> None:
             subprocess.run([sys.executable, "-E", "-s", str(HARNESS / "analyze_usage.py")],
                            cwd=HARNESS, capture_output=True, check=False)
         entry = {"start": t.isoformat(timespec="seconds"), "forced": force, **run_claude(t)}
-        # 지시서(docs/guides/thinking-log.md)대로 이번 사이클에 사고 흐름 일지를 덧붙인 역할을 기록한다.
-        thinking = ROOT / "docs" / "thinking"
-        entry["thinking_log"] = sorted(p.stem for p in thinking.glob("*.md") if p.stat().st_mtime >= t.timestamp()) \
-            if thinking.exists() else []
+        # 지시서(docs/guides/worklog.md)대로 이번 사이클에 작업 기록을 덧붙인 역할을 기록한다.
+        worklog = ROOT / "docs" / "worklog"
+        entry["worklog"] = sorted(p.stem for p in worklog.glob("*.md") if p.stat().st_mtime >= t.timestamp()) \
+            if worklog.exists() else []
         append_ledger(entry)
         print(json.dumps(entry, ensure_ascii=False))
         if entry["status"] != "ok":

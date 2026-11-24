@@ -1,7 +1,7 @@
 """사이클 한 번의 에이전트 작업 기록을 사람이 읽는 일지로 바꾼다.
 
 Claude 세션 기록(메인 + subagents/)에서 에이전트별로 받은 지시, 작업하며 남긴 설명, 실행한 도구, 최종 보고를
-시간순으로 뽑아 `docs/traces/YYYY-MM-DD-HHMM.md`에 쓴다. 모델 내부 사고(thinking)는 기록에 내용이 저장되지 않아 싣지 않는다.
+시간순으로 뽑아 `docs/traces/YYYY-MM-DD-HHMM.md`에 쓴다.
 
 사용법:
   python3 -E -s trace_cycle.py                  ledger의 모든 사이클 중 일지가 없는 것을 만든다
@@ -130,7 +130,7 @@ def render(session_id: str, title: str) -> str:
     lines = [f"# 작업 일지 {title}", "",
              f"- 세션: `{session_id}`",
              "- 에이전트마다 받은 지시, 작업하며 남긴 설명(인용), 실행한 도구, 최종 보고를 시간순으로 적었다.",
-             "- 모델 내부 사고(thinking)는 기록에 내용이 저장되지 않아 싣지 않는다.", ""]
+             "- 에이전트가 직접 쓴 작업 기록은 `docs/worklog/<역할>.md`에 있다.", ""]
     for n, (role, a) in enumerate(orchestrator + subs, start=1):
         ts = a["first_ts"][11:16] if a["first_ts"] else ""
         name = ROLE_NAMES.get(role, role)
