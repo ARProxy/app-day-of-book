@@ -17,3 +17,12 @@
 - **바로잡은 실수**: 없음
 - **확인 못 한 것**: CLOVA General 글자 추출 호출당 단가(월 100건 무료·표 추출 +25원은 미러 검색 요약), Google Vision 리전 지정·국외 이전 여부, Textract 서울 리전 제공·데이터 정책, Apple Vision 한국어(포럼 요약만), 비용표의 환율 1,450원과 1인 월 10장은 추정, 한글 가로획이 밑줄 커널에 걸리는지(미검증 추정)
 - **인계**: 비평가는 Google 데이터 사용 문서·Textract 언어표·CLOVA FAQ URL을 우선 열람하면 좋다. 백엔드는 `backend-design.md` 6.3절 Textract 문구 정정과 전처리 장축을 CLOVA 권장 1,960px로 맞출지 검토. D-I7·D-I8 PoC는 대표의 `ocr-samples/` 이미지 10장과 API 키가 선행. D-E3는 6.3절 비용표를 합산에 쓴다
+
+## 2026-11-25 08:00 · D-R4c
+
+- **목표**: D-R4b 비평 권고 4건(타일 올림 가정, Textract 손글씨 출처, Gemini 3.5 Flash-Lite, 콘솔 확인 항목 정리)을 `reading/research/r4-quote-capture.md`에 반영
+- **한 일과 결정**: 백로그 D-R4b·D-R4c 행과 backend-design 6.3절(D-I10 정정 완료 확인)을 먼저 읽었다. (1) Gemini 이미지 토큰 공식 문서를 다시 열어 **올림·내림이 명시되지 않은 "rough formula"**임을 확인하고, 6.3절에 "1.5 → 올림 2 → 2×2=4타일(상한), 내림이면 2타일"을 명시했다. (2) Textract 지원 언어표에는 손글씨 항목이 없어 **AWS Textract FAQ 본문**("Handwriting … English only")을 출처로 붙였다. (3) Gemini 3.5 Flash-Lite는 **존재**(2026-07-21 GA, 입력 $0.30·출력 $2.50/1M, 공식 가격 페이지 본문 열람) — 장당 약 $0.00076, 10,000명 기준 +$76/월로 한 줄 추가. (4) 문서 말미에 "대표가 콘솔에서 확인할 항목" 표(Google Vision 단가, CLOVA 단가, Textract 서울 리전, 3.5 Flash-Lite 사고 토큰)를 신설하고 기존 inbox 후보에서 CLOVA 단가 항목을 옮겼다. 출처 등급: 가격·FAQ·이미지 토큰은 공식 본문 열람, 3.5 Flash-Lite GA 날짜·모델 페이지는 공식 검색 요약
+- **문제와 해결**: Edit 도구가 없어 240행 문서를 Write로 전부 다시 썼다(부분 수정 6곳). 그 과정에서 오타 1자가 들어가 다시 Write했다(아래). ai.google.dev 문서 URL이 aistudio.google.com으로 301 이동 → 이동 URL로 재요청
+- **바로잡은 실수**: 요약 4항의 "갖췄다"를 "갖췼다"로 잘못 타이핑한 것을 Grep으로 찾아 고쳤다
+- **확인 못 한 것**: Google Vision 단가(여전히 캐시 요약), CLOVA 글자 추출 단가(여전히 미확인), Textract 서울 리전, 3.5 Flash-Lite의 사고 토큰 실측량과 표시 감지 정확도(Google 자사 주장만). 환율 1,450원·1인 월 10장은 추정 유지
+- **인계**: 비평가는 Textract FAQ·Gemini 가격 페이지·image-understanding 페이지의 "rough formula" 문구를 확인하면 된다. D-E3(인프라 비용 합산)는 6.3절의 3.1/3.5 Flash-Lite 두 값 중 하나를 고르고, 대표는 말미 "콘솔에서 확인할 항목" 표를 채우면 6.3절 표를 갱신한다

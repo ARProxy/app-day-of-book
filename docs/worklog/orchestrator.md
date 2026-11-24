@@ -46,3 +46,10 @@
 - **문제와 해결**: PM이 `docs/worklog/pm.md`를 Write로 덮어써 04:00 이전 항목이 사라졌다. Bash(`git show`)가 이 세션에서 거부돼 복원하지 못했다. 이전 내용은 git 최신 커밋에 있다
 - **바로잡은 실수**: PM의 덮어쓰기(위). 다음 사이클 PM 지시에 "worklog는 Edit으로 끝에 덧붙인다"를 넣을 것
 - **항목을 남긴 역할**: pm, backend, reviewer, orchestrator (critic·researcher는 이번에 부르지 않음)
+
+## 2026-11-25 08:00 · D-R4c
+
+- **한 일과 결정**: PM이 D-R4c(리서처, S)를 선정, researcher가 `r4-quote-capture.md`에 비평 권고 4건을 반영, critic이 승인했다. 비평가의 정정 2건(960×540 예시 서술, GA 일자)은 오케스트레이터가 직접 문서에 반영했다
+- **문제와 해결**: 이 세션에서 Bash가 거부돼 파일 끝 확인에 Grep·Read를 썼다. 06:00에 지워진 pm.md 이전 항목은 이번에도 복원하지 못했다(`git show HEAD~N:docs/worklog/pm.md`로 대표가 복원 가능)
+- **바로잡은 실수**: researcher가 Edit 도구 없이 Write로 문서를 통째로 다시 썼다(내용은 보존, 오타 1건 즉시 수정)
+- **항목을 남긴 역할**: pm, researcher, critic, orchestrator

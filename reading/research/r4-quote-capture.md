@@ -1,6 +1,6 @@
 # R4. 글귀 수집의 법·데이터
 
-> 작업 D-R4a (1~3절, 2026-11-24), D-R4b (4~6절, 2026-11-25).
+> 작업 D-R4a (1~3절, 2026-11-24), D-R4b (4~6절, 2026-11-25), D-R4c (D-R4b 비평 권고 반영: 6.3절 타일 올림 가정, Textract 손글씨 출처, Gemini 3.5 Flash-Lite, 말미 "대표가 콘솔에서 확인할 항목", 2026-11-25).
 > 1~3절의 확인 날짜는 2026-11-24, 4~6절은 2026-11-25. 출처 종류: **공식**(정부·기관·제공사 문서) / **보도** / **사용자 목소리**(개발자 포럼 질의 등) / **2차 자료**(위키, 법률 해설, 미러 사이트, 개인 블로그·오픈소스 README). 법 조문 원문은 국가법령정보센터(law.go.kr) 페이지가 스크립트로만 렌더링돼 자동 열람에 실패했고, 위키문헌 사본(2020-08-05 시행본)으로 확인했다. 해당 조문은 2026-10-29 시행 현행법(법률 제21595호)에서도 조문 번호·취지가 유지됐는지 비평가·대표가 law.go.kr에서 한 번 더 확인하길 권한다.
 
 ## 요약
@@ -8,9 +8,9 @@
 1. **책 검색 API는 선택지가 급격히 줄었다.** 알라딘 Open API는 2026-10-30에 기존 이용자 서비스까지 종료됐고(공식), 네이버 책 검색은 신설 '네이버 API 허브' 제공 목록에 없다(공식 목록 확인, 종료 공지 원문은 못 찾음). 남는 현실적 후보는 **카카오(Daum) 책 검색 API**(일 30,000건, 표지 썸네일 제공)와 **국립중앙도서관 ISBN 서지정보 API**(표지 URL 필드 있음, 호출 한도·상업 이용 조건은 공식 문서에서 못 찾음)다.
 2. **글귀 저작권**: 개인 보관은 저작권법 제30조(사적 복제)로 가장 안전하다. 다른 사람에게 공유·이미지 카드 배포는 제28조(인용) 또는 제35조의5(공정이용)에 기대야 하는데, 글귀 **단독** 카드는 판례의 "주종관계" 기준(인용물이 보조여야 함)을 충족하기 어렵다(추정). 출처 명시(제37조)는 필요조건일 뿐 충분조건이 아니다.
 3. **시작 묶음**: 저작자 사후 70년(제39조)이 지난 한국 근대 문학(김소월·이상·윤동주 등)은 공유마당에 "자유이용 만료"로 올라 있어 합법적 출처가 있다. **외국 고전의 한국어 번역본은 번역자에게 별도 저작권(제5조 2차적저작물)이 있어 원작이 만료돼도 못 쓴다.** 시작 묶음은 한국어 원작 만료 작품으로 한정하는 것이 가장 안전하다.
-4. **(D-R4b) OCR은 서버에서 외부 API로 한다.** 앱인토스 WebView에는 네이티브 OCR(Apple Vision, ML Kit)을 부를 길이 없고, 브라우저 안 Tesseract.js는 한국어 정확도·속도 근거가 없다. 후보 중 **Google Cloud Vision**이 한국어 "우선 평가 언어", 단어 좌표, 공개 단가(월 1,000장 무료, 이후 1,000장당 $1.50), "저장 안 함·학습 안 함" 문서를 모두 갖췄다. **CLOVA OCR**은 한국어 특화와 "저장·학습 안 함" FAQ가 있지만 **글자 추출 호출당 단가를 공식 문서에서 찾지 못했다**(콘솔 요금 페이지가 스크립트 렌더링). **AWS Textract는 한국어를 지원한다**(공식 언어표 Category 3) — 서버 설계 6.3절의 "미지원으로 알려짐"은 정정 대상. Rekognition은 한국어 미지원.
+4. **(D-R4b) OCR은 서버에서 외부 API로 한다.** 앱인토스 WebView에는 네이티브 OCR(Apple Vision, ML Kit)을 부를 길이 없고, 브라우저 안 Tesseract.js는 한국어 정확도·속도 근거가 없다. 후보 중 **Google Cloud Vision**이 한국어 "우선 평가 언어", 단어 좌표, 공개 단가(월 1,000장 무료, 이후 1,000장당 $1.50), "저장 안 함·학습 안 함" 문서를 모두 갖췄다. **CLOVA OCR**은 한국어 특화와 "저장·학습 안 함" FAQ가 있지만 **글자 추출 호출당 단가를 공식 문서에서 찾지 못했다**(콘솔 요금 페이지가 스크립트 렌더링). **AWS Textract는 한국어를 지원한다**(공식 언어표 Category 3) — 서버 설계 6.3절의 "미지원으로 알려짐"은 정정 대상(D-I10으로 정정 완료). Rekognition은 한국어 미지원.
 5. **(D-R4b) 형광펜 감지는 공개 사례가 여럿 있고(HSV 색 마스크 + OCR 단어 상자 겹침), 밑줄 감지는 "하이라이트 추출" 용도로 공개된 사례를 찾지 못했다.** 비전 LLM은 표시 감지의 통제된 평가가 없고, 2024~2025 공개 사례에서 "출력이 들쭉날쭉(요약·누락·환각)"과 "취소선 같은 표시를 모델마다 다르게 인식"이 확인된다. 서버 설계의 "글자는 OCR, LLM은 줄 번호만" 2단계 대안은 이 한계를 비껴가는 구조라 유지할 만하다.
-6. **(D-R4b) 비용**: 사용자 1명이 한 달 10장이라는 가설(서버 설계 6.3절)에서 Google Vision은 100명 $0, 1,000명 약 $13.5, 10,000명 약 $148.5/월. 비전 LLM(Gemini 3.1 Flash-Lite)을 모든 장에 추가하면 10,000명 기준 약 +$60/월(추정). 규칙 기반이 먼저 통하면 OCR 단가가 사실상 전부다.
+6. **(D-R4b·D-R4c) 비용**: 사용자 1명이 한 달 10장이라는 가설(서버 설계 6.3절)에서 Google Vision은 100명 $0, 1,000명 약 $13.5, 10,000명 약 $148.5/월. 비전 LLM(Gemini 3.1 Flash-Lite)을 모든 장에 추가하면 10,000명 기준 약 +$60/월(추정. 이미지 타일을 **올림해 4타일**로 잡은 상한). 최신 **Gemini 3.5 Flash-Lite**(2026-07 GA 추정, 입력 $0.30·출력 $2.50/1M)로 바꾸면 장당 약 1.3배, 10,000명 기준 약 +$76/월(추정). 규칙 기반이 먼저 통하면 OCR 단가가 사실상 전부다.
 
 ---
 
@@ -149,14 +149,14 @@
 
 | 항목 | 네이버 CLOVA OCR (General) | Google Cloud Vision (`DOCUMENT_TEXT_DETECTION`) | AWS Textract (`DetectDocumentText`) | AWS Rekognition (`DetectText`) |
 | --- | --- | --- | --- | --- |
-| **한국어** | `lang` 값 `ko`(한국어)·`ja`·`zh-TW`(공식 API 문서). 한국어 중심 서비스 | 지원 언어표에서 한국어 `ko`/`Kore`는 **"prioritized and regularly evaluated"** 그룹, 손글씨도 `Kore` Supported. `DOCUMENT_TEXT_DETECTION`은 "auto-detects the full set of supported languages"(한국어 자동 감지 포함). `TEXT_DETECTION`은 일부만 자동 감지 — 한국어 포함 여부 명시 없음 → `languageHints: ["ko"]` 권장 | **지원**. 공식 언어표 Category 3(40여 개 언어, Korean 포함)이 `DetectDocumentText`·Layout·Tables에 적용. 손글씨는 영어만 | **미지원**. "designed to detect words in English, Arabic, Russian, German, French, Italian, Portuguese and Spanish". 이미지당 100단어 한도 → 책 페이지 용도 자체가 안 됨 |
+| **한국어** | `lang` 값 `ko`(한국어)·`ja`·`zh-TW`(공식 API 문서). 한국어 중심 서비스 | 지원 언어표에서 한국어 `ko`/`Kore`는 **"prioritized and regularly evaluated"** 그룹, 손글씨도 `Kore` Supported. `DOCUMENT_TEXT_DETECTION`은 "auto-detects the full set of supported languages"(한국어 자동 감지 포함). `TEXT_DETECTION`은 일부만 자동 감지 — 한국어 포함 여부 명시 없음 → `languageHints: ["ko"]` 권장 | **지원**. 공식 언어표 Category 3(40여 개 언어, Korean 포함)이 `DetectDocumentText`·Layout·Tables에 적용. **손글씨는 영어만** — 공식 FAQ: "It also recognizes English handwriting", "Handwriting, invoices and receipts, identity documents, and Queries: English only" (D-R4c에서 출처 보강, 2026-11-25. 지원 언어표 페이지 자체에는 손글씨 항목이 없음) | **미지원**. "designed to detect words in English, Arabic, Russian, German, French, Italian, Portuguese and Spanish". 이미지당 100단어 한도 → 책 페이지 용도 자체가 안 됨 |
 | **단어 좌표** | `boundingPoly.vertices[].x/y`(Float). **`version: "V2"`일 때만 제공**. V1은 `lineBreak`·`type`도 없음 → 반드시 V2로 호출 | 있음(`fullTextAnnotation` 블록→문단→단어→심볼 계층 + `boundingBox`, 일반 지식. 이번에 응답 스키마 문서는 따로 안 열었음) | 있음(`Geometry.BoundingBox`·`Polygon`, 일반 지식, 이번에 문서 미확인) | 있음 |
 | **단가 (2026)** | **글자 추출 호출당 단가를 공식 문서에서 찾지 못함.** 공식 가이드는 "포털 > 서비스 > AI Services > CLOVA OCR 요금 안내"로 보내는데 그 페이지가 스크립트 렌더링이라 본문 열람 실패(ncloud.com, v2, gov, fin 미러 모두). 확인된 것: General은 **글자 추출·표 추출 각각 월 100회 무료**, 표 추출은 글자 추출 비용 **+25원/건(VAT 별도)** — 금융 클라우드 미러 페이지의 **검색 요약만 봄**(날짜 없음). 공식 가이드: "일반 및 Free 플랜을 제외한 템플릿 Basic/Premium·특화모델 도메인은 이용량이 없더라도 매월 기본 이용요금 청구" → **General은 기본료 없음**. 콘솔에서 결과만 봐도 1회 과금 | **월 처음 1,000 unit 무료, 1,001~5,000,000 unit은 1,000당 $1.50, 그 이상 1,000당 $0.60**. 과금 단위는 "이미지 1장에 적용한 기능 1개 = 1 unit", 1,000 단위 블록으로 계산하고 마지막 블록은 비례 — 공식 가격 페이지가 스크립트 렌더링이라 **검색 결과의 공식 페이지 캐시 요약만 봄**(여러 언어판 동일 숫자, 날짜 표기 없음). 서버 설계 6.3절의 "$1.50/1,000장"과 일치 | **페이지당 $0.0015(월 100만 페이지까지), 이후 $0.0006**. 무료: 월 1,000페이지, **가입 후 3개월만**. 가격 표기는 **미국 서부(오리건) 리전 기준** — 서울 리전 제공 여부·단가는 **공식 문서에서 찾지 못함** | (후보 제외) |
 | **이미지 제한** | 50MB, `jpg/jpeg/png/pdf/tif/tiff`, 호출당 이미지 1개(API 문서). 권장: "A4 기준 150dpi 이상, 최소 10px~장축 1960px 이하". **2026-04-23부터 한국 리전 API: 장축 8,000px 미만** | 파일 20MB, JSON 요청 10MB, **OCR 픽셀 상한 75,000,000(가로×세로)**, 텍스트 감지 권장 해상도 1024×768. 포맷 JPEG/PNG/GIF/BMP/WEBP/RAW/ICO/PDF/TIFF | 동기 호출 10MB(JPEG/PNG/PDF/TIFF), 모든 변 10,000px 이하, 최소 글자 높이 15px, 면내 회전 전부 지원 | JPEG/PNG |
 | **데이터 보관·학습** | 공식 FAQ: **"사용자가 전송한 이미지나 문서는 클라우드 상에 저장되지 않으며, 엔진 성능 개선이나 데이터를 활용한 패턴 분석의 목적으로 활용하지 않습니다."** | 공식 데이터 사용 문서: 동기 호출은 "processed in memory and not persisted to disk", 비동기는 처리 직후 삭제·TTL 수 시간. **"Google does not use the content you send to train and improve our Cloud Vision features"**, 공개·제3자 공유 안 함, 소유권 주장 안 함, Cloud Data Processing Addendum 적용. 요청 메타데이터(시각·크기)는 일시 로그 | **공식 문서에서 찾지 못함**(이번에 데이터 정책 페이지 미열람) | — |
 | **우리 설계와의 맞물림** | 서버 전처리 장축 2,000px이 권장 1,960px를 살짝 넘음 → **1,960px로 맞추면 됨**. 한국 리전 기본 | 권장 1024×768이라 2,000px 축소본도 충분. 리전 지정 여부는 D-E3 확인 | 인프라가 AWS 서울이라 IAM만으로 붙일 수 있어 키 관리가 단순. 단 서울 리전 제공·데이터 정책 미확인 | — |
 
-출처(공식, 2026-11-25): CLOVA [General OCR 가이드](https://guide.ncloud-docs.com/docs/clovaocr-general), [OCR API 레퍼런스](https://api.ncloud-docs.com/docs/ai-application-service-ocr-ocr), [FAQ](https://guide.ncloud-docs.com/docs/clovaocr-faq), [요금 문제 해결](https://guide.ncloud-docs.com/docs/clovaocr-troubleshoot-pricing), 상품 페이지 https://www.ncloud.com/product/aiService/ocr (본문 열람 실패) / 2차(검색 요약): [금융 클라우드 미러](https://fin-ncloud.com/product/aiService/ocr) / Google [가격](https://cloud.google.com/vision/pricing) (본문 열람 실패, 검색 캐시 요약), [지원 파일](https://docs.cloud.google.com/vision/docs/supported-files), [언어](https://docs.cloud.google.com/vision/docs/languages), [데이터 사용](https://docs.cloud.google.com/vision/docs/data-usage) / AWS Textract [지원 언어](https://docs.aws.amazon.com/textract/latest/dg/supported-languages.html), [고정 쿼터](https://docs.aws.amazon.com/textract/latest/dg/limits-document.html), [가격](https://aws.amazon.com/textract/pricing/) / Rekognition [텍스트 감지](https://docs.aws.amazon.com/rekognition/latest/dg/text-detection.html).
+출처(공식, 2026-11-25): CLOVA [General OCR 가이드](https://guide.ncloud-docs.com/docs/clovaocr-general), [OCR API 레퍼런스](https://api.ncloud-docs.com/docs/ai-application-service-ocr-ocr), [FAQ](https://guide.ncloud-docs.com/docs/clovaocr-faq), [요금 문제 해결](https://guide.ncloud-docs.com/docs/clovaocr-troubleshoot-pricing), 상품 페이지 https://www.ncloud.com/product/aiService/ocr (본문 열람 실패) / 2차(검색 요약): [금융 클라우드 미러](https://fin-ncloud.com/product/aiService/ocr) / Google [가격](https://cloud.google.com/vision/pricing) (본문 열람 실패, 검색 캐시 요약), [지원 파일](https://docs.cloud.google.com/vision/docs/supported-files), [언어](https://docs.cloud.google.com/vision/docs/languages), [데이터 사용](https://docs.cloud.google.com/vision/docs/data-usage) / AWS Textract [지원 언어](https://docs.aws.amazon.com/textract/latest/dg/supported-languages.html), [FAQ](https://aws.amazon.com/textract/faqs/) (손글씨 영어만, D-R4c 2026-11-25 본문 열람), [고정 쿼터](https://docs.aws.amazon.com/textract/latest/dg/limits-document.html), [가격](https://aws.amazon.com/textract/pricing/) / Rekognition [텍스트 감지](https://docs.aws.amazon.com/rekognition/latest/dg/text-detection.html).
 
 ### 5.2 판단
 
@@ -207,15 +207,22 @@
 | 1,000 | 10,000 | (10,000−1,000)×$0.0015 = **$13.5** ≈ 19,600원 | $15 | 단가 미확인 | +$6 |
 | 10,000 | 100,000 | (100,000−1,000)×$0.0015 = **$148.5** ≈ 215,000원 | $150 | 단가 미확인 | +$60 |
 
-비전 LLM 장당 계산(2단계 대안을 **모든 장**에 적용할 때의 상한): 2,000×1,500px 이미지 → 크롭 단위 floor(1,500/1.5)=1,000 → 2×2=4타일 → 1,032토큰(공식 계산식). OCR 줄 목록 텍스트 약 1,000토큰(추정) + 지시문 100토큰 → 입력 약 2,100토큰, 출력(줄 번호) 50토큰. Gemini 3.1 Flash-Lite 입력 $0.25/1M·출력 $1.50/1M(공식 가격 페이지, r3-ai.md와 동일) → 2,100×0.25/1M + 50×1.5/1M = $0.000525 + $0.000075 = **약 $0.0006/장(≈0.9원)**. 2.5 Flash-Lite($0.10/$0.40)면 약 $0.00023/장. 규칙 기반이 실패한 장에만 보내면 이 값의 일부다.
+**비전 LLM 장당 계산**(2단계 대안을 **모든 장**에 적용할 때의 상한):
 
-읽는 법: **OCR 단가가 비용의 거의 전부**이고, 비전 LLM 보조는 OCR의 40% 이내(추정)라 "규칙 실패 시에만"으로 묶으면 부담이 작다. 10,000명 규모에서도 월 20만 원대라 광고 수익(C-R2 참고)과 견줄 만한지는 D-E3에서 합산한다. 1인당 장수가 10장을 크게 넘는 사용자(예: 하루 50장 상한을 매일 채움)는 비용 보호 규칙(서버 설계 6.4절)이 막는다.
+- **이미지 토큰(타일 올림 가정 명시, D-R4c)**: 서버 전처리 후 2,000×1,500px 이미지. Gemini 공식 문서의 계산법은 "크롭 단위 ≈ floor(min(가로, 세로) / 1.5) → 각 변을 크롭 단위로 나눠 곱한 것이 타일 수, 타일당 258토큰"이고, 문서 자체가 "rough formula"라 부르며 **나눗셈 결과가 정수가 아닐 때 올림·내림을 명시하지 않는다**. 크롭 단위 = floor(1,500/1.5) = 1,000 → 가로 2,000/1,000 = 2, 세로 1,500/1,000 = 1.5. 여기서 **1.5를 올림해 2로 잡아 2×2 = 4타일 = 1,032토큰**으로 계산했다(상한 가정). 내림이면 2×1 = 2타일 = 516토큰으로 이미지 토큰이 절반이 되지만, 비용 보수 추정을 위해 올림 값을 쓴다. 공식 문서 예시(960×540 → 크롭 단위 360 → 3×2 = 6타일)는 나눗셈이 정수로 떨어지지 않는 경우(960/360≈2.67→3, 540/360=1.5→2)라 올림과 일치한다(명시 규칙은 없다. 비평가 정정 2026-11-25). 출처: [image-understanding](https://aistudio.google.com/docs/image-understanding) (공식, 2026-11-25 본문 열람).
+- **텍스트 토큰**: OCR 줄 목록 약 1,000토큰(추정) + 지시문 100토큰 → 입력 합계 약 2,100토큰, 출력(줄 번호) 50토큰.
+- **Gemini 3.1 Flash-Lite**: 입력 $0.25/1M·출력 $1.50/1M(공식 가격 페이지, r3-ai.md와 동일) → 2,100×0.25/1M + 50×1.5/1M = $0.000525 + $0.000075 = **약 $0.0006/장(≈0.9원)**. 위 표의 "+$0.6 / +$6 / +$60"은 이 값 × 월 이미지 수.
+- **Gemini 2.5 Flash-Lite**(입력 $0.10·출력 $0.40/1M): 약 $0.00023/장.
+- **Gemini 3.5 Flash-Lite**(D-R4c 추가, 2026-11-25 확인): 존재한다. 2026-07-21 GA, 입력 1,048,576토큰·출력 65,536토큰, 이미지 입력 지원. 공식 가격은 **입력 $0.30/1M(텍스트·이미지), 출력 $2.50/1M(사고 토큰 포함)** → 2,100×0.30/1M + 50×2.5/1M = $0.00063 + $0.000125 = **약 $0.00076/장(≈1.1원)**, 10,000명(100,000장) 기준 약 **+$76/월**. 3.1 Flash-Lite보다 약 1.3배. 단 출력 단가가 "사고 토큰 포함"이고 공식 문서가 단순 분류·추출에는 최소 사고 수준을 권장하므로, 사고 토큰이 붙으면 출력 비용이 위 계산보다 커진다(추정, 실측 필요). 표시 감지 정확도가 3.1보다 나은지는 **평가 자료를 찾지 못했다**(Google은 "3.1 Flash-Lite를 크게 앞선다"고 주장하지만 자사 발표). 출처: [Gemini API 가격](https://aistudio.google.com/docs/pricing) (공식, 본문 열람), [Gemini 3.5 Flash-Lite 모델 페이지](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) (공식, 검색 요약), [Google Cloud 모델 문서](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-flash-lite) (공식, 검색 요약: GA 2026-07-21).
+- 규칙 기반이 실패한 장에만 보내면 위 값의 일부다.
+
+읽는 법: **OCR 단가가 비용의 거의 전부**이고, 비전 LLM 보조는 OCR의 40% 이내(3.1 기준. 3.5면 약 50%, 추정)라 "규칙 실패 시에만"으로 묶으면 부담이 작다. 10,000명 규모에서도 월 20만 원대라 광고 수익(C-R2 참고)과 견줄 만한지는 D-E3에서 합산한다. 1인당 장수가 10장을 크게 넘는 사용자(예: 하루 50장 상한을 매일 채움)는 비용 보호 규칙(서버 설계 6.4절)이 막는다.
 
 ### 6.4 결론 (4~6절)
 
-- **OCR은 서버에서 외부 API로, Google Vision과 CLOVA를 같은 이미지로 PoC**한다. Google은 근거가 다 갖춰졌고, CLOVA는 단가만 대표가 콘솔에서 확인하면 된다. Textract는 한국어 지원을 확인했으니 3순위로 두되 서버 설계 6.3절의 "미지원" 문구를 고친다.
+- **OCR은 서버에서 외부 API로, Google Vision과 CLOVA를 같은 이미지로 PoC**한다. Google은 근거가 다 갖춰졌고, CLOVA는 단가만 대표가 콘솔에서 확인하면 된다. Textract는 한국어 지원을 확인했으니 3순위로 두되 서버 설계 6.3절의 "미지원" 문구를 고친다(D-I10으로 정정 완료, 2026-11-25).
 - **표시 감지는 규칙 기반(현 설계)을 먼저 밀고, 형광펜은 채도 임계값, 밑줄은 단어 아래 띠 + 긴 가로 커널**로 간다. 공개 사례가 뒷받침하는 것은 형광펜까지이고 **종이책 펜 밑줄은 근거가 없다** — PoC의 핵심 측정 대상이다. 실패 시 Readwise처럼 "아무것도 선택 안 된 전체 글"로 떨어뜨리는 현 설계가 상용 제품의 선례와 같다.
-- **비전 LLM은 글자 추출에 쓰지 않고(불안정·환각 근거), 표시 감지 보조로만** 쓴다. 그마저도 얇은 선(밑줄) 인식은 모델별 편차가 커서 PoC에서 모델 2개 이상을 같은 이미지로 비교해야 한다.
+- **비전 LLM은 글자 추출에 쓰지 않고(불안정·환각 근거), 표시 감지 보조로만** 쓴다. 그마저도 얇은 선(밑줄) 인식은 모델별 편차가 커서 PoC에서 모델 2개 이상을 같은 이미지로 비교해야 한다. 비교 후보: Gemini 3.1 Flash-Lite(가장 저렴한 현행), 3.5 Flash-Lite(최신, 약 1.3배).
 
 **반대 근거**: (1) 밑줄 감지가 종이책에서 안 되면 "자동으로 글귀 후보를 뽑아 준다"는 입력 경험이 형광펜 사용자에게만 통한다 — 밑줄 치는 독자 비율은 조사된 바 없다(찾지 못함). (2) R1 결론대로 OCR 입력은 경쟁 앱(북모리·퀄렉트·고양이 책집사)이 이미 하는 것이라, 표시 감지가 잘 돼도 **차별점이 아니라 기본기**다. 여기에 PoC 시간을 많이 쓰면 "곱씹기" 검증이 밀린다. (3) 외부 OCR 비용은 사용자가 늘수록 선형으로 늘고 광고 수익은 보장이 없다.
 
@@ -226,7 +233,7 @@
 1. **책 검색은 카카오 책 검색 API로 시작하고, 국립중앙도서관 ISBN API를 대체 경로로 둔다.** 둘 다 키 발급(계정 생성)이 필요해 대표 작업이다. 발급 화면의 약관에서 (가) 광고형 무료 앱 허용, (나) 검색 결과(제목·저자·표지 URL) 서버 캐시 허용 여부를 확인한다. 알라딘·네이버는 끝났다.
 2. **MVP(개인 보관)는 저작권 위험이 낮다. 공유를 열 때는 "글귀 + 내 생각 + 출처" 묶음만 허용**하고 글귀 단독 카드를 막는다. 이 제약은 기획 "곱씹기"의 방향과 같다. 출시 전 한국저작권위원회 상담을 inbox 후보로 올린다.
 3. **시작 묶음은 한국어 원작 만료 작품(공유마당 "만료" 표기)으로만 채운다.** 번역본은 번역자 권리가 살아 있어 제외. 대표가 쓴 문장을 섞는 것이 타겟과의 어긋남을 줄이는 현실적 대안이다.
-4. **(D-R4b) OCR은 Google Vision 1순위·CLOVA 병행 PoC, 표시 감지는 규칙 기반 먼저, 비전 LLM은 보조.** 10,000명 규모 월 OCR 비용 약 $150(약 21만 원, 추정 환율). 서버 설계 6.3절의 Textract "한국어 미지원" 문구는 정정한다.
+4. **(D-R4b) OCR은 Google Vision 1순위·CLOVA 병행 PoC, 표시 감지는 규칙 기반 먼저, 비전 LLM은 보조.** 10,000명 규모 월 OCR 비용 약 $150(약 21만 원, 추정 환율). 서버 설계 6.3절의 Textract "한국어 미지원" 문구는 정정한다(D-I10 완료).
 
 **반대 근거**: 카카오 한 곳에 의존하면 알라딘·네이버처럼 1년 안에 정책이 바뀔 수 있고, 운영정책 원문(캐시·저장 조항)을 아직 못 봤다. 저작권 결론은 법률 자문 없는 조문·해설 기반 판단이라 "낮음"이 "없음"은 아니다. OCR·표시 감지는 입력 편의일 뿐 차별점이 아니며, 종이책 펜 밑줄 감지는 공개 근거가 전혀 없어 PoC에서 실패할 수 있다.
 
@@ -236,4 +243,17 @@
 - 글귀 길이 상한(저장·공유 각각)과 시 장르 공유 제한 여부
 - 시작 묶음에 대표가 쓴 문장을 섞을지
 - 공유 기능 출시 전 저작권 상담 여부
-- (D-R4b) OCR PoC용 이미지 10장을 `reading/evidence/ocr-samples/`에 넣기 (서버 설계 8절), Google Cloud·네이버 클라우드 계정과 API 키(과금 발생 가능, 무료 구간 안에서 PoC 가능), **CLOVA OCR General 글자 추출 단가를 콘솔 요금 페이지에서 확인**
+- (D-R4b) OCR PoC용 이미지 10장을 `reading/evidence/ocr-samples/`에 넣기 (서버 설계 8절), Google Cloud·네이버 클라우드 계정과 API 키(과금 발생 가능, 무료 구간 안에서 PoC 가능)
+
+## 대표가 콘솔에서 확인할 항목 (D-R4c, 2026-11-25 정리)
+
+에이전트는 로그인이 필요한 요금 페이지와 스크립트 렌더링 페이지를 열 수 없어, 아래 숫자는 **대표가 콘솔에서 직접 확인해야 비용 비교가 확정**된다. 확인한 값은 이 표에 날짜와 함께 덧붙여 주면 6.3절 표를 갱신한다.
+
+| 항목 | 현재 문서의 값과 근거 수준 | 확인할 곳 | 확인할 것 |
+| --- | --- | --- | --- |
+| **Google Cloud Vision 단가** | 월 1,000 unit 무료, 1,001~5,000,000 unit은 1,000당 $1.50 — 공식 가격 페이지의 **검색 캐시 요약**만 봄(본문 열람 실패, 날짜 표기 없음) | https://cloud.google.com/vision/pricing (로그인 불필요, 브라우저로 열면 보임) 또는 Google Cloud 콘솔 결제 > 가격표 | (가) `DOCUMENT_TEXT_DETECTION`의 1,000 unit당 단가와 무료 구간이 위와 같은지, (나) 가격 기준 날짜, (다) 리전(`asia-northeast3` 등) 지정 시 단가 차이가 있는지 |
+| **CLOVA OCR General 글자 추출 단가** | **공식 문서에서 찾지 못함.** 확인된 것은 월 100회 무료, 표 추출 +25원/건(VAT 별도, 금융 클라우드 미러 검색 요약), General 기본료 없음(공식 가이드) | 네이버 클라우드 플랫폼 포털 > 서비스 > AI Services > CLOVA OCR > 요금 안내 (https://www.ncloud.com/product/aiService/ocr, 스크립트 렌더링이라 브라우저로 열어야 함) | (가) General 글자 추출 **1건당 원 단가**(VAT 별도 여부), (나) 월 100건 무료가 General에 적용되는지, (다) 구간 할인(월 건수별)이 있는지. 이 값이 있어야 6.3절 표의 "단가 미확인" 열을 채우고 Google과 비교할 수 있다 |
+| **AWS Textract 서울 리전** | 오리건 기준 $0.0015/페이지. 서울(`ap-northeast-2`) 제공 여부·단가는 **공식 문서에서 찾지 못함** | https://aws.amazon.com/textract/pricing/ 에서 리전 선택 드롭다운 | 서울 리전이 목록에 있는지, 있으면 `DetectDocumentText` 단가 |
+| **Gemini 3.5 Flash-Lite 사고 토큰** | 출력 $2.50/1M은 "사고 토큰 포함". 우리 계산(출력 50토큰)은 사고 토큰을 0으로 가정 | Google AI Studio에서 샘플 이미지 1장으로 호출 후 usage 메타데이터 | 최소 사고 수준에서 출력 토큰 수가 실제로 얼마인지 (PoC 때 함께) |
+
+이 항목들은 모두 **무료 구간 안에서 확인 가능**하고(과금 없음), 계정 생성·로그인이 필요해 에이전트가 대신할 수 없다.
