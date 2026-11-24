@@ -13,6 +13,13 @@ TARGET="${2:-server}"
 [[ "$REQ" == "$ROOT/docs/reviews/"*-request.md && -f "$REQ" ]] || { echo "요청 파일은 $ROOT/docs/reviews/*-request.md 여야 한다"; exit 2; }
 [[ "$TARGET" =~ ^(server|web|both)$ ]] || { echo "대상은 server, web, both 중 하나"; exit 2; }
 
+# 로그인 전이면 검증 명령을 돌리기 전에 바로 끝낸다 (대체 리뷰어가 같은 검증을 다시 돌리므로 시간 낭비를 막는다).
+if ! docker run --rm -v fold8-codex-home:/codex-home "$IMAGE" codex login status 2>/dev/null | grep -q "Logged in"; then
+  echo "Codex 로그인 전이라 리뷰를 건너뛴다. 대표가 로그인하면 쓴다:"
+  echo "  docker run -it --rm -v fold8-codex-home:/codex-home $IMAGE codex login --device-auth"
+  exit 3
+fi
+
 BASE="${REQ%-request.md}"
 NAME="$(basename "$BASE")"
 LOG="$BASE-test.log"

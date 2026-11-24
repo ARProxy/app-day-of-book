@@ -1,13 +1,13 @@
 # 독서 앱 프론트엔드 설계 v0.1 — 앱인토스 개발 방식
 
-- 작업: D-E1 · 작성: 프론트엔드 · 상태: 초안 (하네스 비평 전)
+- 작업: D-E1 · 작성: 프론트엔드 · 상태: 비평가 승인(2026-11-23), 출처 정정 D-E1a 반영(2026-11-24)
 - 입력: [기획 v0.2](../planning/concept.md) 4절, [서버 설계 v0.1](backend-design.md) 6절, [재방문 조사 R6](../research/r6-return-loop.md), [모바일 시안 v0.1](../design/mockups/prototype.html), 루트 README 기술 스택
 - 표시: **(확인)** 공식 문서에서 직접 확인 · **(검색 요약만 확인)** 검색 결과 요약으로만 봄 · **(추정)** 문서에 없어 판단한 것 · **확인 못함** 공식 문서에서 찾지 못함
-- 모든 URL의 확인 날짜는 **2026-11-23**이다. 공식 개발자센터는 https://developers-apps-in-toss.toss.im , 공식 블로그는 https://toss.im/apps-in-toss/blog
+- 모든 URL의 확인 날짜는 **2026-11-23**이다 (D-E1a에서 다시 연 문서는 **2026-11-24**로 따로 표시). 공식 개발자센터는 https://developers-apps-in-toss.toss.im , 공식 블로그는 https://toss.im/apps-in-toss/blog
 
 ## 0. 한 줄 결론
 
-**WebView(Vite + React + TypeScript) + WebView SDK 3.x(`@apps-in-toss/web-framework`) + TDS Mobile 2.4.1**로 간다. React Native는 SDK 3.x를 지원하지 않아 2027-02-26까지 WebView로 전환해야 하는 쪽이므로(확인) 신규 앱이 고를 이유가 없다. 카메라·앨범·알림 동의·공유·배너 광고는 모두 WebView SDK에 함수가 있다(확인). 글자 추출(OCR)은 **서버에서** 한다 — 서버 설계 6절의 밑줄·형광펜 감지가 OpenCV를 쓰고, 프론트는 이미지를 `dataUri`로 받아 그대로 올리기만 한다.
+**WebView(Vite + React + TypeScript) + WebView SDK 3.x(`@apps-in-toss/web-framework`) + TDS Mobile 2.4.1**로 간다. React Native는 SDK 3.x를 지원하지 않아 2027-02-26까지 WebView로 전환해야 하는 쪽이므로(확인, 근거는 2026-11-18 공식 블로그 글 하나. 개발자센터 sdk-3.x 마이그레이션 문서에는 RN 언급이 없다 — 2026-11-24 재확인) 신규 앱이 고를 이유가 없다. 카메라·앨범·알림 동의·공유·배너 광고는 모두 WebView SDK에 함수가 있다(확인). 글자 추출(OCR)은 **서버에서** 한다 — 서버 설계 6절의 밑줄·형광펜 감지가 OpenCV를 쓰고, 프론트는 이미지를 `dataUri`로 받아 그대로 올리기만 한다.
 
 ## 1. WebView vs React Native
 
@@ -17,13 +17,13 @@
 | --- | --- | --- | --- |
 | 공식 추천 용도 | "기존 웹 서비스를 토스 앱에서 빠르게 실행할 수 있어요" (확인) | "네이티브 수준의 성능과 토스 앱 통합이 필요할 때 사용해요" (확인) | https://developers-apps-in-toss.toss.im/documentation/integration/getting-started |
 | 공통 기반 | 둘 다 Granite를 "공통 런타임 레이어"로 쓴다 (확인) | 같음 | 같은 문서 |
-| SDK 3.x | `@apps-in-toss/web-framework` 3.x (확인) | **"React Native는 SDK 3.x를 지원하지 않아요. SDK 3.x 기반 WebView 미니앱으로 전환해야 해요."** (확인) | https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x , https://toss.im/apps-in-toss/blog/update-26-11-18 |
+| SDK 3.x | `@apps-in-toss/web-framework` 3.x (확인, sdk-3.x 문서) | **"React Native는 SDK 3.x를 지원하지 않아요. SDK 3.x 기반 WebView 미니앱으로 전환해야 해요."** "React Native 미니앱은 SDK 버전 업데이트만으로는 전환할 수 없어요." (확인, 2026-11-18 블로그만. sdk-3.x 문서에는 RN 문장이 없다 — 2026-11-24 재확인) | WebView: https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x · RN: https://toss.im/apps-in-toss/blog/update-26-11-18 |
 | SDK 3.x 미만 신규 등록 | "2026년 10월 5일부터 SDK 3.x 미만 버전을 쓰는 미니앱은 콘솔에서 신규 등록이 제한돼요." 대상은 "WebView와 Unity 프로젝트를 운영하는 모든 파트너" (확인) | 위 문장의 대상에 React Native는 없다. 대신 11월 글이 RN 자체를 WebView로 전환 대상으로 적는다 (확인) | https://toss.im/apps-in-toss/blog/update-26-09-23 |
 | SDK 2.x 종료 일정 | 2026-11-04 신규 기능 중단 → 2027-02-26 번들 업로드·기술 지원 종료 → 2027-06-30 서비스 종료 (확인) | 같은 일정이 RN 미니앱에도 적용되고, RN은 "기존 화면과 기능을 웹 환경에 맞게 다시 구현"해야 한다 (확인) | https://toss.im/apps-in-toss/blog/update-26-11-18 |
 | 권한 선언 | `defineConfig({ permissions: [...] })`, `@apps-in-toss/web-framework/config` (확인) | `plugins: [appsInToss({ permissions })]`, `@apps-in-toss/framework/plugins` (확인) | https://developers-apps-in-toss.toss.im/documentation/common/permission.md |
 | 카메라·앨범 | `openCamera`, `fetchAlbumItems` 모두 web-framework에서 제공. 예제 코드가 JS/React로 있다 (확인) | 같은 함수가 `@apps-in-toss/framework`에 있다. 앨범 예제에 `getPermission()`·`openPermissionDialog()` 호출이 추가로 있다 (확인) | https://developers-apps-in-toss.toss.im/documentation/common/permission/camera , https://developers-apps-in-toss.toss.im/documentation/common/permission/album |
-| 네이티브 모듈 | 해당 없음. 일반 Web API는 권한 선언 없이 쓸 수 있다 (확인). `iframe`은 쓸 수 없다 (확인) | "네이티브 모듈이 필요한 라이브러리는 앱인토스가 지원하는 범위 안에서만" (검색 요약만 확인) | permission.md, getting-started, RN 튜토리얼 |
-| 로컬 테스트 | `npm run dev` + AIT Devtools로 브라우저에서 확인, 콘솔 QR로 토스 앱 테스트 (확인) | TDS는 로컬 브라우저에서 동작하지 않고 샌드박스 앱이 필요 (검색 요약만 확인) | https://developers-apps-in-toss.toss.im/ai-vibe-coding/tutorials/webview |
+| 네이티브 모듈 | 해당 없음. permission.md 원문은 "WebView 환경에서 일반적인 웹 API 사용은 제한하지 않아요" "대부분의 표준 Web API를 동일하게 사용할 수 있어요"까지다 (확인, 2026-11-24). 이를 "권한 선언 없이 쓸 수 있다"로 읽는 것은 **(추정)** — 문서에 그 표현은 없다. `iframe`은 쓸 수 없다. 단 "YouTube 영상 콘텐츠를 삽입하는 용도는 예외적으로 iframe 사용이 가능해요" (확인, 2026-11-24, getting-started) | "네이티브 모듈이 필요한 라이브러리는 앱인토스가 지원하는 범위 안에서만" (검색 요약만 확인) | permission.md, getting-started, RN 튜토리얼 |
+| 로컬 테스트 | `npm run dev` 뒤 "로컬 브라우저에서 미니앱을 확인", "오른쪽 아래 `AIT` 버튼으로 다양한 환경으로 미리 테스트" (확인, 2026-11-24. 튜토리얼에 "AIT Devtools"라는 이름은 없고 `AIT` 버튼으로만 적혀 있다). 콘솔 QR로 토스 앱 테스트 (확인) | TDS는 로컬 브라우저에서 동작하지 않고 샌드박스 앱이 필요 (검색 요약만 확인) | https://developers-apps-in-toss.toss.im/ai-vibe-coding/tutorials/webview |
 
 ### 1.2 1인 개발 관점 비교 (추정)
 
@@ -42,7 +42,7 @@
 
 - 홈 화면 위젯: 없다 (R6 4절).
 - 백그라운드 작업: WebView라 앱이 닫히면 끝난다. 알림은 서버 스케줄러가 보낸다 (서버 설계 7.2절).
-- `iframe` 사용 불가 (확인, getting-started). 외부 임베드(책 소개 등)는 `openURL` 같은 SDK 함수를 써야 한다 — 함수 세부는 **확인 못함** (문서 존재만 검색에서 봄: https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url ).
+- `iframe` 사용 불가. "iframe을 사용하면 앱인토스 기능이 정상 동작하지 않고, 내부 보안 심사에서도 반려돼요." 예외는 YouTube 영상 삽입 용도만 (확인, 2026-11-24, https://developers-apps-in-toss.toss.im/documentation/integration/getting-started ). 우리 앱에는 YouTube가 없으므로 해당 없음. 외부 임베드(책 소개 등)는 `openURL` 같은 SDK 함수를 써야 한다 — 함수 세부는 **확인 못함** (문서 존재만 검색에서 봄: https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url ).
 - 토스 앱 최소 버전은 함수마다 다르다. `fetchAlbumItems`는 5.261.0(확인), `TossAds` 5.241.0(확인), `openCamera`·`requestNotificationAgreement`·`appLogin`은 **확인 못함**. 모두 `isSupported()`로 먼저 확인하고 안 되면 대안을 보인다 (2절 표).
 
 ## 2. 핵심 흐름 화면별 SDK 기능·권한
@@ -58,10 +58,10 @@
 | B2 글자 추출 | SDK 없음. `POST /api/captures` (서버 설계 5절) | 없음 | — | 실패·시간 초과(10초) → B3m 직접 쓰기 (시안 메모와 같음) | — |
 | B3 문장 고르기 | SDK 없음. 터치 드래그 범위 선택은 자체 구현 (TDS에 없음) | 없음 | — | 드래그가 어려운 사용자용으로 문장 단위 탭 선택을 함께 둔다 (추정) | — |
 | B4 책 붙이기 | SDK 없음. `GET /api/books?query=` | 없음 | — | 검색 실패 → 책 없이 저장 (시안 메모) | — |
-| A4·A5 알림 동의 | `requestNotificationAgreement({ options: { templateCode }, onEvent, onError })` → cleanup 함수 반환, 결과 `newAgreement`/`alreadyAgreed`/`agreementRejected` (확인). `Notification.requestAgreement.isSupported()`로 먼저 확인 (확인). 템플릿 코드는 `{appName}-`로 시작 (확인) | 없음 (권한이 아니라 콘솔 템플릿·동의문) | A4에서 "받을게요"를 누른 직후. 그 전에 동의문 요지("정한 시각에 내 글귀 1개")를 우리 화면에 먼저 보인다 | `agreementRejected`·`TERMS_DISAGREED_MEMBER` → D1 홈의 찜하기 안내 (R6 7절). `UNSUPPORTED_APP_VERSION` → `error.message`를 그대로 보여 주고 알림 없이 진행. **템플릿 승인 전에는 테스트도 불가** (확인) → 개발 초기에 콘솔 신청 | https://developers-apps-in-toss.toss.im/documentation/common/growth/smart-message |
+| A4·A5 알림 동의 | `requestNotificationAgreement({ options: { templateCode }, onEvent, onError })` → cleanup 함수 반환, 결과 `newAgreement`/`alreadyAgreed`/`agreementRejected` (확인). `Notification.requestAgreement.isSupported()`로 먼저 확인 (확인). 템플릿 코드는 `{appName}-`로 시작 (확인) | 없음 (권한이 아니라 콘솔 템플릿·동의문) | A4에서 "받을게요"를 누른 직후. 그 전에 동의문 요지("정한 시각에 내 글귀 1개")를 우리 화면에 먼저 보인다 | `agreementRejected`·`TERMS_DISAGREED_MEMBER`("사용자가 동의를 거부한 경우") → D1 홈의 찜하기 안내 (R6 7절). `UNSUPPORTED_APP_VERSION`("실행 중인 토스앱 버전이 이 기능을 지원하지 않으면 호출 즉시 발생") → `error.message`를 그대로 보여 주고 알림 없이 진행. `NOTIFICATION_AGREEMENT_FAILED`("기능성 푸시 템플릿 코드가 잘못된 경우 발생", "템플릿 코드는 `{appName}-` 으로 시작해야 해요") → 개발 오류이므로 사용자에게는 "잠시 후 다시"만 보이고 로그로 남긴다 (에러 코드 3개 모두 확인, 2026-11-24). "문구 검수 승인을 받아야 해요. 승인 전에는 테스트 메시지도 발송할 수 없어요" (확인, 2026-11-24) → 개발 초기에 콘솔 신청 | https://developers-apps-in-toss.toss.im/documentation/common/growth/smart-message |
 | C1 오늘의 문장 (알림 딥링크) | 푸시 "이동할 화면 주소"에 커스텀 파라미터 (확인, 콘솔 가이드). 딥링크 스킴 `intoss://{appName}/경로?쿼리` (확인) | 없음 | — | 파라미터가 없거나 문장이 없으면 D1 홈 | https://developers-apps-in-toss.toss.im/guide/marketing/smart-message , https://developers-apps-in-toss.toss.im/documentation/common/growth/share/miniapp-share-link |
 | 공유 (MVP 밖, 나중) | `getTossShareLink(url, ogImageUrl?)` → `share({ message })` (확인, R6 4절) | 없음 | 사용자가 공유를 누를 때 | 토스 미설치 수신자는 스토어로 이동 (확인) | 위 공유 링크 문서 |
-| C4 오늘 끝 — 배너 광고 | `TossAds.initialize({ onInitialized, onInitializationFailed })` 1회 → `TossAds.attachBanner(adGroupId, target, { theme: 'auto', variant, callbacks })` → `banner.destroy()` (확인). 토스 5.241.0 이상 (확인). `TossAds.initialize.isSupported()` (확인) | 없음. 광고 그룹 ID는 콘솔에서 발급 (확인). 사업자 등록 없이 광고 ID 발급 가능, 누적 예상 수익 5천 원 도달 시 5영업일 안 등록 (확인, README) | — | `onNoFill`·`onAdFailedToRender` → 광고 영역을 접는다(빈 칸을 남기지 않음). 전면·보상형(`GoogleAdMob.loadAppsInTossAdMob`/`showAppsInTossAdMob`)은 **쓰지 않는다** (기획 7절) | https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/ads/tossads , https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/ads/googleadmob.loadappsintossadmob |
+| C4 오늘 끝 — 배너 광고 | `TossAds.initialize({ onInitialized, onInitializationFailed })` 1회 → `TossAds.attachBanner(adGroupId, target, { theme: 'auto', variant, callbacks })` → `banner.destroy()` (확인). 토스 5.241.0 이상 (확인). `TossAds.initialize.isSupported()` (확인) | 없음. 광고 그룹 ID는 콘솔에서 발급 (확인). 사업자 등록 없이 광고 ID 발급 가능, 누적 예상 수익 5천 원 도달 시 5영업일 안 등록 (확인, README) | — | `onNoFill`("표시할 광고가 없을 때")·`onAdFailedToRender`("광고 렌더링에 실패했을 때") → 광고 영역을 접는다(빈 칸을 남기지 않음) (확인, 2026-11-24). **전면 동영상 광고는 넣지 않는다** (사실: 기획 7절 "전면 동영상 광고는 넣지 않는다"). **보상형 광고도 넣지 않는다**는 기획에 없는 프론트의 **(추정)** 판단 — 곱씹기 흐름을 끊지 않으려는 이유이며 대표가 바꿀 수 있다. GoogleAdMob 문서에 있는 함수는 `GoogleAdMob.loadAppsInTossAdMob`와 그 `isSupported`뿐이고, `showAppsInTossAdMob`·전면·보상형이라는 말은 없다 → **확인 못함** (2026-11-24) | https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/ads/tossads , https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/ads/googleadmob.loadappsintossadmob |
 | 모든 화면 — 뒤로가기 | `graniteEvent.addEventListener('backEvent', { onEvent, onError })` → 구독 해제 함수 (확인). 등록하면 기본 뒤로가기가 막히므로 B3·C2처럼 입력 중인 화면에서만 켠다 | 없음 | — | 리스너 해제를 잊으면 뒤로가기가 먹통이 된다 → `useEffect` cleanup 필수 | https://developers-apps-in-toss.toss.im/documentation/common/screen/event |
 
 ### 2.1 권한 설정 파일 (설계)
@@ -118,7 +118,7 @@ export default defineConfig({
 | 없는 것 (직접 만든다) | **Chip**(시안 A4 시각 선택, B4 최근 책) — 목차에 없음 (확인). 글귀 카드(명조·종이색), B3 드래그 범위 선택, C3·D2 타임라인 | 같은 문서 |
 | 다크 모드 | 시안은 `prefers-color-scheme`로 다크를 지원한다. TDS의 다크 모드 지원 방식은 **확인 못함** | — |
 | 라이선스·사용 범위 | 앱인토스 밖에서 써도 되는지, 글꼴 포함 여부는 **확인 못함**. 우리는 앱인토스 안에서만 쓰므로 영향 없음 | — |
-| 로컬 브라우저 동작 | WebView용 TDS가 AIT Devtools 브라우저 환경에서 그대로 보이는지 **확인 못함** (RN용 TDS는 샌드박스 앱 필요라는 안내만 봄, 검색 요약만 확인) | — |
+| 로컬 브라우저 동작 | WebView용 TDS가 `AIT` 버튼이 있는 로컬 브라우저 환경에서 그대로 보이는지 **확인 못함** (RN용 TDS는 샌드박스 앱 필요라는 안내만 봄, 검색 요약만 확인) | — |
 
 **디자이너 시안과 어긋나는 곳**
 
@@ -144,20 +144,20 @@ reading-app/
 - **화면 이동**: WebView는 "프로젝트에 설정한 웹 라우터(예: React Router) 규칙을 그대로 따른다" (검색 요약만 확인; 원문 페이지 미열람). 따라서 **React Router**를 쓰되, 개발 시작 때 해당 문서를 열어 확정한다. 딥링크 `intoss://{appName}/today?quoteId=…`를 라우트 `/today`에 매핑한다. 뒤로가기는 `backEvent`(2절 표)로 입력 중 화면만 보호한다.
 - **서버 상태**: TanStack Query. `GET /api/home`, `/api/today`는 열 때마다 새로 받는다 (돌아온 문장은 하루 단위로 바뀜).
 - **환경 변수**: `VITE_API_BASE_URL`, `VITE_AD_GROUP_ID`, `VITE_NOTIFICATION_TEMPLATE_CODE`. 코드에 값을 넣지 않는다.
-- **빌드·배포**: `npx ait init` → `npm run dev`(AIT Devtools) → `npm run build`(`vite build && ait build`) → 콘솔 업로드 → 토스 앱 테스트 → 출시 신청 (확인, WebView 튜토리얼·sdk-3.x). 콘솔 조작은 대표가 한다.
+- **빌드·배포**: `npx ait init` → `npm run dev`(브라우저 오른쪽 아래 `AIT` 버튼으로 환경 테스트) → `npm run build`(`vite build && ait build`) → 콘솔 업로드 → 토스 앱 테스트 → 출시 신청 (확인, WebView 튜토리얼·sdk-3.x). 콘솔 조작은 대표가 한다.
 - **SDK 어댑터 원칙**: 모든 SDK 호출은 `src/sdk/`를 통해서만 한다. 각 함수는 (1) `isSupported()` 확인 (2) 호출 (3) 에러 코드를 사용자 문구와 대안 행동으로 바꾼다. 화면 코드는 SDK 패키지를 직접 import하지 않는다 → 앱인토스 밖(브라우저 테스트)에서는 가짜 구현으로 바꿔 끼운다.
 
 ## 6. 테스트
 
 - 단위: Vitest + React Testing Library. `src/sdk/`는 가짜 구현으로 바꿔 화면 로직을 검사한다.
-- 기기: 콘솔 QR → 토스 앱 (`intoss-private://{appName}`, 확인). 카메라·앨범·알림 동의·광고는 토스 앱 안에서만 동작하므로(광고는 "토스앱 웹뷰 환경이 아닌 곳에서 호출하면 에러", 확인) 기기 테스트 목록을 따로 둔다.
+- 기기: 콘솔 QR → 토스 앱 (`intoss-private://{appName}`, 확인). 카메라·앨범·알림 동의·광고는 토스 앱 안에서만 동작하므로 기기 테스트 목록을 따로 둔다. "토스앱 웹뷰 환경이 아닌 곳에서 호출하면 호출 시점에 에러가 발생해요"는 **GoogleAdMob 문서**(loadAppsInTossAdMob)의 문장이다 (확인, 2026-11-24). 우리가 쓰는 **TossAds 배너 문서에는 같은 문장이 없다** — TossAds는 `onInitializationFailed`·`onAdFailedToRender` 콜백으로 에러를 전달한다고만 적혀 있다 (확인, 2026-11-24). 브라우저에서 TossAds가 어떻게 실패하는지는 **확인 못함**, 개발 때 실측.
 - SDK 3.x는 2.x로 롤백 불가 (확인) — 신규 앱이라 해당 없음.
 
 ## 7. 나중 (MVP 밖)
 
 - 공유 카드: `getTossShareLink` + `share` (2절 표). 저작권 범위는 D-R4.
 - 토스 로그인: 사업자 등록 뒤. `appLogin` → 서버 `generate-token`. 기존 anonKey 사용자와 합치는 흐름은 서버 설계 3절.
-- 전면·보상형 광고: 넣지 않는다 (기획 7절).
+- 전면 동영상 광고: 넣지 않는다 (기획 7절). 보상형 광고: 프론트의 (추정) 판단으로 제외. 대표가 넣기로 하면 SDK 함수부터 다시 확인해야 한다 (`showAppsInTossAdMob`은 확인 못함, 2절 표).
 - 기기 안 OCR: 오프라인 요구가 생기면 재검토.
 
 ## 8. 확인 못한 것 · 대표가 정할 것
@@ -167,26 +167,30 @@ reading-app/
 | 확인 못함 | `openCamera`·`requestNotificationAgreement`·`appLogin`의 최소 토스 앱 버전 |
 | 확인 못함 | `maxWidth`가 가로 폭인지 장축인지, 브리지 base64 크기 상한 |
 | 확인 못함 | WebView 라우팅 안내 원문 (검색 요약만), `webView` 설정 속성 목록 (`integration/props`) |
-| 확인 못함 | TDS 다크 모드 지원, TDS가 AIT Devtools 브라우저에서 보이는지, React 19 호환 |
+| 확인 못함 | TDS 다크 모드 지원, TDS가 `AIT` 버튼 로컬 브라우저에서 보이는지, React 19 호환 |
+| 확인 못함 | `showAppsInTossAdMob` 함수 존재 여부, 전면·보상형 광고 SDK (GoogleAdMob 문서에는 `loadAppsInTossAdMob`만 있음, 2026-11-24) |
+| 확인 못함 | TossAds 배너를 토스 앱 밖 브라우저에서 호출했을 때의 동작 (GoogleAdMob 문서에만 "에러 발생" 문장이 있음) |
+| 추정 | "일반 Web API는 권한 선언 없이 쓸 수 있다" — permission.md는 "제한하지 않아요"까지만 말한다 |
+| 추정 | 보상형 광고 제외 — 기획 7절은 전면 동영상 광고만 제외한다. 대표 결정 후보 |
 | 확인 못함 | 3.x 설정 파일(`apps-in-toss.config.ts`)에서 `permissions` 키의 정확한 형식 (튜토리얼 예시로만 봄) |
 | 대표가 정할 것 | 칩(A4·B4)을 TDS 컴포넌트로 바꿀지 직접 만들지 — 디자이너와 함께 |
 | 대표가 정할 것 | 앱 이름(`appName`) — 콘솔 등록 이름과 딥링크 키가 된다. 바꾸기 어렵다 |
 | 대표가 정할 것 | 개발 단계를 열 때: Node·npm 설치 확인, 허용 목록에 `npm`, `npx ait` 추가 (inbox 제안 예정) |
 
-## 9. 출처 (모두 2026-11-23 확인)
+## 9. 출처 (2026-11-23 확인. ★ 표시는 D-E1a에서 2026-11-24에 다시 열어 원문 확인)
 
-- 개발자센터 getting-started https://developers-apps-in-toss.toss.im/documentation/integration/getting-started
-- SDK 3.x 마이그레이션 https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x
-- WebView 튜토리얼 https://developers-apps-in-toss.toss.im/ai-vibe-coding/tutorials/webview
-- 권한 https://developers-apps-in-toss.toss.im/documentation/common/permission.md
+- ★ 개발자센터 getting-started https://developers-apps-in-toss.toss.im/documentation/integration/getting-started (iframe 금지·YouTube 예외, WebView/RN 추천 용도)
+- ★ SDK 3.x 마이그레이션 https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x (TDS 2.4.1 고정, `apps-in-toss.config.ts`, `brand` 삭제. **RN 언급 없음**)
+- ★ WebView 튜토리얼 https://developers-apps-in-toss.toss.im/ai-vibe-coding/tutorials/webview (`AIT` 버튼, TDS 설치 명령, permissions 예시)
+- ★ 권한 https://developers-apps-in-toss.toss.im/documentation/common/permission.md ("일반적인 웹 API 사용은 제한하지 않아요")
 - 카메라 https://developers-apps-in-toss.toss.im/documentation/common/permission/camera
 - 앨범 https://developers-apps-in-toss.toss.im/documentation/common/permission/album
 - 화면 이벤트(backEvent) https://developers-apps-in-toss.toss.im/documentation/common/screen/event
-- 스마트 발송·알림 동의 https://developers-apps-in-toss.toss.im/documentation/common/growth/smart-message , 콘솔 가이드 https://developers-apps-in-toss.toss.im/guide/marketing/smart-message
+- ★ 스마트 발송·알림 동의 https://developers-apps-in-toss.toss.im/documentation/common/growth/smart-message (에러 코드 `UNSUPPORTED_APP_VERSION`·`NOTIFICATION_AGREEMENT_FAILED`·`TERMS_DISAGREED_MEMBER`, 승인 전 테스트 발송 불가) , 콘솔 가이드 https://developers-apps-in-toss.toss.im/guide/marketing/smart-message
 - 공유 링크 https://developers-apps-in-toss.toss.im/documentation/common/growth/share/miniapp-share-link (R6에서 확인)
-- 광고 TossAds https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/ads/tossads , GoogleAdMob https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/ads/googleadmob.loadappsintossadmob
+- ★ 광고 TossAds https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/ads/tossads (5.241.0, 콜백 에러 전달. "웹뷰 환경이 아닌 곳" 문장 없음) , ★ GoogleAdMob https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/ads/googleadmob.loadappsintossadmob (`loadAppsInTossAdMob`만. "토스앱 웹뷰 환경이 아닌 곳에서 호출하면 호출 시점에 에러" 문장은 여기)
 - 토스 로그인 https://developers-apps-in-toss.toss.im/documentation/common/authentication/toss-login
 - 사용자 식별 https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/user , https://developers-apps-in-toss.toss.im/api/en/user-key
 - TDS Mobile https://tossmini-docs.toss.im/tds-mobile/ , https://tossmini-docs.toss.im/tds-mobile/start/
-- 블로그: SDK 3.x 신규 등록 제한 https://toss.im/apps-in-toss/blog/update-26-09-23 , 기한 연장 https://toss.im/apps-in-toss/blog/update-26-09-10 , SDK 2.x 종료·RN 전환 https://toss.im/apps-in-toss/blog/update-26-11-18 , 사업자 등록 https://toss.im/apps-in-toss/blog/business-registration-deferral-guide
+- 블로그: SDK 3.x 신규 등록 제한 https://toss.im/apps-in-toss/blog/update-26-09-23 , 기한 연장 https://toss.im/apps-in-toss/blog/update-26-09-10 , ★ SDK 2.x 종료·RN 전환 https://toss.im/apps-in-toss/blog/update-26-11-18 (2026-11-18 게시. **RN이 SDK 3.x를 지원하지 않는다는 유일한 근거**) , 사업자 등록 https://toss.im/apps-in-toss/blog/business-registration-deferral-guide
 - 내부: [기획 v0.2](../planning/concept.md), [서버 설계 v0.1](backend-design.md), [R6](../research/r6-return-loop.md), [시안 v0.1](../design/mockups/prototype.html)
