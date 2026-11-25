@@ -58,3 +58,8 @@
 - **한 일과 결정**: PM이 D-I12(backend, S)를 선정, backend가 SchemaIntegrationTests의 삭제를 finally로 옮겼다. Codex는 로그인 전이라 exit 3, reviewer가 대체해 승인(84개 통과)
 - **문제와 해결**: reviewer 첫 test가 UP-TO-DATE라 `--rerun-tasks`로 재실행. 이 세션에서 Bash `tee`가 거부돼 Edit으로 작업 기록을 덧붙였다
 - **항목을 남긴 역할**: pm, backend, reviewer, orchestrator (critic 호출 없음)
+
+## 2026-11-25 12:00 · D-E1b
+- **한 일과 결정**: PM이 D-E1b(frontend, S)를 선정, frontend가 8절 확인 못함 표와 본문 4곳을 정리했다. critic 승인, PM이 S16(base64 접두사)과 D-I5 메모를 반영하고 done 처리
+- **문제와 해결**: Bash `tee`가 거부돼 critic 작업 기록을 Edit으로 옮겼다
+- **항목을 남긴 역할**: pm, frontend, critic, orchestrator

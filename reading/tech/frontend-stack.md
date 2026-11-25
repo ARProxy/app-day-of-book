@@ -1,9 +1,9 @@
 # 독서 앱 프론트엔드 설계 v0.1 — 앱인토스 개발 방식
 
-- 작업: D-E1 · 작성: 프론트엔드 · 상태: 비평가 승인(2026-11-23), 출처 정정 D-E1a 반영(2026-11-24)
+- 작업: D-E1 · 작성: 프론트엔드 · 상태: 비평가 승인(2026-11-23), 출처 정정 D-E1a 반영(2026-11-24), "확인 못함" 종합 표 D-E1b(2026-11-25, 8절)
 - 입력: [기획 v0.2](../planning/concept.md) 4절, [서버 설계 v0.1](backend-design.md) 6절, [재방문 조사 R6](../research/r6-return-loop.md), [모바일 시안 v0.1](../design/mockups/prototype.html), 루트 README 기술 스택
 - 표시: **(확인)** 공식 문서에서 직접 확인 · **(검색 요약만 확인)** 검색 결과 요약으로만 봄 · **(추정)** 문서에 없어 판단한 것 · **확인 못함** 공식 문서에서 찾지 못함
-- 모든 URL의 확인 날짜는 **2026-11-23**이다 (D-E1a에서 다시 연 문서는 **2026-11-24**로 따로 표시). 공식 개발자센터는 https://developers-apps-in-toss.toss.im , 공식 블로그는 https://toss.im/apps-in-toss/blog
+- 모든 URL의 확인 날짜는 **2026-11-23**이다 (D-E1a에서 다시 연 문서는 **2026-11-24**, D-E1b에서 다시 연 문서는 **2026-11-25**로 따로 표시). 공식 개발자센터는 https://developers-apps-in-toss.toss.im , 공식 블로그는 https://toss.im/apps-in-toss/blog
 
 ## 0. 한 줄 결론
 
@@ -42,8 +42,8 @@
 
 - 홈 화면 위젯: 없다 (R6 4절).
 - 백그라운드 작업: WebView라 앱이 닫히면 끝난다. 알림은 서버 스케줄러가 보낸다 (서버 설계 7.2절).
-- `iframe` 사용 불가. "iframe을 사용하면 앱인토스 기능이 정상 동작하지 않고, 내부 보안 심사에서도 반려돼요." 예외는 YouTube 영상 삽입 용도만 (확인, 2026-11-24, https://developers-apps-in-toss.toss.im/documentation/integration/getting-started ). 우리 앱에는 YouTube가 없으므로 해당 없음. 외부 임베드(책 소개 등)는 `openURL` 같은 SDK 함수를 써야 한다 — 함수 세부는 **확인 못함** (문서 존재만 검색에서 봄: https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url ).
-- 토스 앱 최소 버전은 함수마다 다르다. `fetchAlbumItems`는 5.261.0(확인), `TossAds` 5.241.0(확인), `openCamera`·`requestNotificationAgreement`·`appLogin`은 **확인 못함**. 모두 `isSupported()`로 먼저 확인하고 안 되면 대안을 보인다 (2절 표).
+- `iframe` 사용 불가. "iframe을 사용하면 앱인토스 기능이 정상 동작하지 않고, 내부 보안 심사에서도 반려돼요." 예외는 YouTube 영상 삽입 용도만 (확인, 2026-11-24, https://developers-apps-in-toss.toss.im/documentation/integration/getting-started ). 우리 앱에는 YouTube가 없으므로 해당 없음. 외부 임베드(책 소개 등)는 `openURL(url: string): Promise<any>`로 연다 — `url`은 "열고자 하는 외부 웹 주소 또는 딥링크 경로예요", import는 `@apps-in-toss/web-framework` (확인, 2026-11-25, https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url ). 최소 토스 앱 버전과 `isSupported`는 문서에 없다 → **확인 못함** (8절 S1).
+- 토스 앱 최소 버전은 함수마다 다르다. `fetchAlbumItems`는 5.261.0(확인), `TossAds` 5.241.0(확인), `openCamera`·`requestNotificationAgreement`·`appLogin`·`openURL`은 **확인 못함** (2026-11-25에 네 문서를 다시 열었으나 버전 문장이 없다, 8절 S1). 모두 `isSupported()`로 먼저 확인하고 안 되면 대안을 보인다 (2절 표).
 
 ## 2. 핵심 흐름 화면별 SDK 기능·권한
 
@@ -52,7 +52,7 @@
 | 화면 | SDK 기능 | 선언 권한 | 사용자에게 묻는 시점 | 안 될 때 대안 | 출처 (2026-11-23) |
 | --- | --- | --- | --- | --- | --- |
 | 진입(모든 화면) | `User.createAnonymousKeyAuthCode()` → 서버가 anonKey 교환 (서버 설계 3절) | 없음 | 묻지 않음. 로그인·동의 없이 발급 (확인) | 실패하면 "잠시 후 다시" 화면. 로컬 전용 모드는 만들지 않는다 (추정: 데이터가 서버에만 있음) | https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/user , https://developers-apps-in-toss.toss.im/api/en/user-key |
-| D4 설정 "토스 로그인(준비 중)" | `appLogin()` → `{ authorizationCode, referrer }` → 서버가 `generate-token`(mTLS). 인가 코드 10분·1회, 액세스 토큰 1시간 (확인) | 없음 | 사용자가 누를 때. 첫 로그인 때 콘솔에 등록한 약관 화면 (확인) | **MVP에서는 버튼을 숨긴다.** 사업자 등록이 먼저 필요 (확인, README 창업자 조건). WebView import 경로는 문서에 명시 없음 — 예제가 `@apps-in-toss/web-framework`를 쓰는 것으로 추정 | https://developers-apps-in-toss.toss.im/documentation/common/authentication/toss-login |
+| D4 설정 "토스 로그인(준비 중)" | `appLogin()` → `{ authorizationCode, referrer }` → 서버가 `generate-token`(mTLS). 인가 코드 10분·1회, 액세스 토큰 1시간 (확인) | 없음 | 사용자가 누를 때. 첫 로그인 때 콘솔에 등록한 약관 화면 (확인) | **MVP에서는 버튼을 숨긴다.** 사업자 등록이 먼저 필요 (확인, README 창업자 조건). WebView import는 React 예제 원문 `import { appLogin } from '@apps-in-toss/web-framework';` (확인, 2026-11-25) | https://developers-apps-in-toss.toss.im/documentation/common/authentication/toss-login |
 | B1 → 카메라 | `openCamera({ base64, maxWidth })` → `Promise<{ id, dataUri }>`. `maxWidth` 기본 1024 (확인). `openCamera.getPermission()` → `allowed`/`denied`/`notDetermined`, `openCamera.openPermissionDialog()` (확인). 거부 시 `OpenCameraPermissionError` (확인) | `{ name: 'camera', access: 'access' }` (확인) | B1에서 "사진" 선택 직후. 그 전에 우리 안내 문구 1줄 ("책 페이지를 찍어 글자를 읽어요. 사진은 저장하지 않아요") | `denied`면 "앨범에서 고르기"와 "직접 쓰기(B3m)"를 보인다. OS 설정 거부(`osPermissionDenied`)는 설정 안내 | https://developers-apps-in-toss.toss.im/documentation/common/permission/camera , https://developers-apps-in-toss.toss.im/documentation/common/permission.md |
 | B1 → 앨범(스크린샷) | `fetchAlbumItems({ types: ['PHOTO'], maxCount: 1, maxWidth, base64 })` → `AlbumItemResponse[]` (`id`, `dataUri`, `type`). 취소 시 `[]` (확인). 에러 `NOT_ALLOWED`, `INVALID_REQUEST`, `INVALID_DATA`, `UNSUPPORTED_APP_VERSION`(토스 5.261.0 미만) (확인) | `{ name: 'photos', access: 'read' }` (확인. 문서 표는 `fetchAlbumPhotos` 기준이며 `fetchAlbumItems`도 같은 권한을 쓴다고 추정) | B1에서 "스크린샷" 선택 직후 | `UNSUPPORTED_APP_VERSION`이면 구버전 함수 `fetchAlbumPhotos`로 재시도 (확인: 문서가 두 함수를 모두 제공). 그래도 안 되면 B3m | https://developers-apps-in-toss.toss.im/documentation/common/permission/album |
 | B2 글자 추출 | SDK 없음. `POST /api/captures` (서버 설계 5절) | 없음 | — | 실패·시간 초과(10초) → B3m 직접 쓰기 (시안 메모와 같음) | — |
@@ -76,7 +76,7 @@ export default defineConfig({
     { name: 'camera', access: 'access' },  // B1 사진
     { name: 'photos', access: 'read' },    // B1 스크린샷
   ],
-  webView: {},                             // iOS 스와이프 뒤로가기 등 (검색 요약만 확인: integration/props)
+  webView: {},                             // 속성 6개 (확인, 2026-11-25, integration/props → 8절 S6). iOS 스와이프 뒤로가기는 allowsBackForwardNavigationGestures(기본 true)
   webBundleDir: 'dist',
 });
 ```
@@ -141,7 +141,7 @@ reading-app/
     fonts/      명조 서브셋 woff2
 ```
 
-- **화면 이동**: WebView는 "프로젝트에 설정한 웹 라우터(예: React Router) 규칙을 그대로 따른다" (검색 요약만 확인; 원문 페이지 미열람). 따라서 **React Router**를 쓰되, 개발 시작 때 해당 문서를 열어 확정한다. 딥링크 `intoss://{appName}/today?quoteId=…`를 라우트 `/today`에 매핑한다. 뒤로가기는 `backEvent`(2절 표)로 입력 중 화면만 보호한다.
+- **화면 이동**: 공식 운영 가이드 원문은 "라우터 경로를 피처 주소와 매핑해요" · 예시 `<Route path="/search" element={<SearchPage />} />` · "피처 주소를 `intoss://{appName}/search`로 입력하면 해당 페이지로 이동할 수 있어요"까지다 (확인, 2026-11-25, https://developers-apps-in-toss.toss.im/guide/operation/function ). **React Router라는 이름은 문서에 없다** — 예시 문법이 React Router v6 형식이라는 판단으로 **React Router**를 쓴다 (추정, 8절 S5). D-I5에서 딥링크가 라우트로 들어오는지 토스 앱에서 확인한다. 딥링크 `intoss://{appName}/today?quoteId=…`를 라우트 `/today`에 매핑한다. 뒤로가기는 `backEvent`(2절 표)로 입력 중 화면만 보호한다.
 - **서버 상태**: TanStack Query. `GET /api/home`, `/api/today`는 열 때마다 새로 받는다 (돌아온 문장은 하루 단위로 바뀜).
 - **환경 변수**: `VITE_API_BASE_URL`, `VITE_AD_GROUP_ID`, `VITE_NOTIFICATION_TEMPLATE_CODE`. 코드에 값을 넣지 않는다.
 - **빌드·배포**: `npx ait init` → `npm run dev`(브라우저 오른쪽 아래 `AIT` 버튼으로 환경 테스트) → `npm run build`(`vite build && ait build`) → 콘솔 업로드 → 토스 앱 테스트 → 출시 신청 (확인, WebView 튜토리얼·sdk-3.x). 콘솔 조작은 대표가 한다.
@@ -160,24 +160,72 @@ reading-app/
 - 전면 동영상 광고: 넣지 않는다 (기획 7절). 보상형 광고: 프론트의 (추정) 판단으로 제외. 대표가 넣기로 하면 SDK 함수부터 다시 확인해야 한다 (`showAppsInTossAdMob`은 확인 못함, 2절 표).
 - 기기 안 OCR: 오프라인 요구가 생기면 재검토.
 
-## 8. 확인 못한 것 · 대표가 정할 것
+## 8. 확인 못함 · 추정 · 대표 결정 후보 (종합 표, D-E1b 2026-11-25)
 
-| 구분 | 내용 |
-| --- | --- |
-| 확인 못함 | `openCamera`·`requestNotificationAgreement`·`appLogin`의 최소 토스 앱 버전 |
-| 확인 못함 | `maxWidth`가 가로 폭인지 장축인지, 브리지 base64 크기 상한 |
-| 확인 못함 | WebView 라우팅 안내 원문 (검색 요약만), `webView` 설정 속성 목록 (`integration/props`) |
-| 확인 못함 | TDS 다크 모드 지원, TDS가 `AIT` 버튼 로컬 브라우저에서 보이는지, React 19 호환 |
-| 확인 못함 | `showAppsInTossAdMob` 함수 존재 여부, 전면·보상형 광고 SDK (GoogleAdMob 문서에는 `loadAppsInTossAdMob`만 있음, 2026-11-24) |
-| 확인 못함 | TossAds 배너를 토스 앱 밖 브라우저에서 호출했을 때의 동작 (GoogleAdMob 문서에만 "에러 발생" 문장이 있음) |
-| 추정 | "일반 Web API는 권한 선언 없이 쓸 수 있다" — permission.md는 "제한하지 않아요"까지만 말한다 |
-| 추정 | 보상형 광고 제외 — 기획 7절은 전면 동영상 광고만 제외한다. 대표 결정 후보 |
-| 확인 못함 | 3.x 설정 파일(`apps-in-toss.config.ts`)에서 `permissions` 키의 정확한 형식 (튜토리얼 예시로만 봄) |
-| 대표가 정할 것 | 칩(A4·B4)을 TDS 컴포넌트로 바꿀지 직접 만들지 — 디자이너와 함께 |
-| 대표가 정할 것 | 앱 이름(`appName`) — 콘솔 등록 이름과 딥링크 키가 된다. 바꾸기 어렵다 |
-| 대표가 정할 것 | 개발 단계를 열 때: Node·npm 설치 확인, 허용 목록에 `npm`, `npx ait` 추가 (inbox 제안 예정) |
+이 문서 본문의 **확인 못함**·**(추정)**·**(검색 요약만 확인)** 항목을 빠짐없이 모았다. "재확인" 열은 D-E1b(2026-11-25)에서 공식 문서를 다시 열어 본 결과다. 열지 않은 것은 "재확인 안 함"으로 적었다. **구현(D-I5)에서 실측할 것은 `src/sdk/` 어댑터의 가짜 구현을 바꿔 끼우는 자리에서 확인한다.**
 
-## 9. 출처 (2026-11-23 확인. ★ 표시는 D-E1a에서 2026-11-24에 다시 열어 원문 확인)
+상태 표기: **해소** 원문으로 확인해 본문을 고쳤다 · **유지** 여전히 확인 못함 또는 추정 · **대표 결정 후보** 대표가 정할 일이지만 inbox에는 올리지 않는다(구현 전까지 기본값으로 진행) · **해당 없음** 결정에 영향 없음
+
+### 8.1 앱인토스 SDK
+
+| # | 항목 | 본문 위치 | 재확인 결과 (2026-11-25) | 상태 | 확인 방법 |
+| --- | --- | --- | --- | --- | --- |
+| S1 | `openCamera`·`requestNotificationAgreement`·`appLogin`·`openURL`의 최소 토스 앱 버전 | 1.3, 2절 | 네 문서 모두 "5.xxx.0 이상" 문장이 없다. smart-message는 `UNSUPPORTED_APP_VERSION` 에러만 설명하고 `Notification.requestAgreement.isSupported()`를 권한다 ( https://developers-apps-in-toss.toss.im/documentation/common/permission/camera , https://developers-apps-in-toss.toss.im/documentation/common/growth/smart-message , https://developers-apps-in-toss.toss.im/documentation/common/authentication/toss-login , https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url ) | 유지 | 구현 때 `isSupported()`로 분기하고 토스 앱 구버전 기기에서 실측. 버전 수치가 필요하면 개발자센터 문의 |
+| S2 | `openURL` 함수 세부 | 1.3 | `function openURL(url: string): Promise<any>` · `url`은 "열고자 하는 외부 웹 주소 또는 딥링크 경로예요" · import `'@apps-in-toss/web-framework'` · 최소 버전·`isSupported` 언급 없음 ( https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url ) | 해소 (최소 버전은 S1) | — |
+| S3 | `maxWidth`가 가로 폭인지 장축인지 | 3절 제약 1 | camera: "이미지의 최대 너비를 나타내는 숫자 값이에요. 기본값은 `1024`예요" · album(`fetchAlbumItems`): "이미지의 최대 폭이에요. 단위는 픽셀이에요". 세로 사진에서 어느 축인지 언급 없음 ( 위 camera URL, https://developers-apps-in-toss.toss.im/documentation/common/permission/album ) | 유지 | 토스 앱에서 세로 사진으로 실측(결과 이미지 크기 로그). 장축이 아니면 세로 사진의 세로가 2,000px를 넘을 수 있어 서버 전처리(장축 2,000px)와 맞춰 `maxWidth`를 낮춘다 |
+| S4 | 브리지로 넘어오는 base64 문자열 크기 상한, 큰 이미지 메모리 부담 | 1.2, 3절 제약 3 | 재확인 안 함 (문서에 상한 수치가 없다는 것은 2026-11-23 확인) | 유지 | 토스 앱에서 `maxWidth` 2000·1600·1024로 실측. 실패하면 1600으로 재시도(3절 3) |
+| S5 | WebView 라우팅 안내 원문 (검색 요약만 봤던 것) | 5절 | 원문 열람: "라우터 경로를 피처 주소와 매핑해요" · 예시 `<Route path="/search" element={<SearchPage />} />` · "피처 주소를 `intoss://{appName}/search`로 입력하면 해당 페이지로 이동할 수 있어요". **React Router라는 이름은 없다**. "웹 라우터 규칙을 그대로 따른다"는 문장도 없다 ( https://developers-apps-in-toss.toss.im/guide/operation/function ) | 해소 (원문) · React Router 채택은 **(추정)** — 예시 문법이 React Router v6 형식이라는 판단 | D-I5 시작 때 React Router를 넣고 `intoss://{appName}/today?quoteId=`가 `/today` 라우트로 들어오는지 토스 앱 QR 테스트로 확인 |
+| S6 | `webView` 설정 속성 목록 (`integration/props`) | 2.1 | 원문 열람: 속성 6개 — `allowsInlineMediaPlayback`(iOS, 기본 false), `bounces`(iOS, 기본 true), `pullToRefreshEnabled`(iOS, 기본 false, SDK 3.0.4부터), `overScrollMode`(Android, 기본 'always'), `mediaPlaybackRequiresUserAction`(iOS·Android, 기본 true), `allowsBackForwardNavigationGestures`(iOS, 기본 true, "좌우 스와이프 제스처로 뒤로 가기 또는 앞으로 가기 탐색을 허용할지 설정해요"). 2.x `webViewProps` → 3.x `webView`로 이름만 바뀌고 하위 옵션은 같다. 확대·축소 금지는 viewport meta로 ( https://developers-apps-in-toss.toss.im/documentation/integration/props ) | 해소 | — . 입력 중 화면(B3·C2)에서 iOS 스와이프 뒤로가기를 막으려면 `allowsBackForwardNavigationGestures: false`가 후보. 전체 앱에 걸리는 설정이므로 D-I5에서 `backEvent`와 함께 정한다 |
+| S7 | 3.x 설정 파일(`apps-in-toss.config.ts`)의 `permissions` 형식 | 2.1 | sdk-3.x 예시는 `permissions: []`(빈 배열)만 보여 주고 설명이 없다. permission.md의 예시는 `{ name: 'clipboard', access: 'read' }` 객체 배열이지만 파일 이름이 `granite.config.ts`(2.x)로 적혀 있다. 두 문서를 합쳐 "3.x에서도 같은 객체 형식"이라고 보는 것은 **(추정)** ( https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x , https://developers-apps-in-toss.toss.im/documentation/common/permission.md ) | 유지 (추정) | D-I5에서 `web-npm.sh` 컨테이너로 `@apps-in-toss/web-framework/config`의 `defineConfig` 타입 정의(node_modules의 `.d.ts`)를 읽어 확정 |
+| S8 | `fetchAlbumItems`의 권한이 `photos`/`read`인지 | 2절 표 | album 문서: "`fetchAlbumItems`를 사용하기 전에 앨범 권한을 설정해야 해요" — 권한 이름은 적지 않음. permission.md 표는 `photos`·`read`를 `fetchAlbumPhotos` 기준으로 적는다. 같은 권한이라는 판단은 **(추정)** 유지 ( 위 album·permission.md URL ) | 유지 (추정) | 설정 파일에 `photos`/`read`만 선언하고 토스 앱에서 `fetchAlbumItems`가 `NOT_ALLOWED` 없이 동작하는지 실측 |
+| S9 | `appLogin`의 WebView import 경로 | 2절 표 | React 예제 원문: `import { appLogin } from '@apps-in-toss/web-framework';` ( https://developers-apps-in-toss.toss.im/documentation/common/authentication/toss-login ) | 해소 | — (MVP에서는 버튼을 숨기므로 구현 없음) |
+| S10 | `brand` 삭제 뒤 앱 이름·아이콘을 어디서 관리하나 | 2.1 | sdk-3.x 문서는 "`brand` 설정 블록을 삭제해 주세요"만 있고 관리 위치 문장은 없다 ( https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x ) | 유지 (추정: 콘솔) | 콘솔 미니앱 정보 화면에서 대표가 확인 |
+| S11 | `showAppsInTossAdMob` 존재 여부, 전면·보상형 광고 SDK | 2절 표, 7절 | 재확인 안 함 (2026-11-24에 GoogleAdMob 문서에 `loadAppsInTossAdMob`만 있음을 확인) | 유지 | 개발자센터 SDK 목차의 ads 하위 문서 전부 열람( https://developers-apps-in-toss.toss.im/documentation/sdk/domains-api/ads/tossads 형제 페이지), 설치 뒤 `@apps-in-toss/web-framework` 타입 정의에서 함수 이름 검색. 전면·보상형은 MVP 밖이므로 대표가 넣기로 할 때만 |
+| S12 | TossAds 배너를 토스 앱 밖 브라우저에서 호출했을 때의 동작 | 6절 | 재확인 안 함 (2026-11-24 확인: TossAds 문서에는 "웹뷰 환경이 아닌 곳" 문장이 없고 콜백으로만 에러 전달) | 유지 | `web-npm.sh run dev` 뒤 Mac 브라우저에서 `TossAds.initialize` 호출 결과 실측. `src/sdk/ads.ts`는 브라우저에서 가짜 구현으로 바꿔 끼우므로 결과와 무관하게 동작해야 한다 |
+| S13 | RN "네이티브 모듈은 지원 범위 안에서만", RN용 TDS는 샌드박스 앱 필요 (검색 요약만) | 1.1 표 | 재확인 안 함 | 해당 없음 (WebView로 결정, RN은 쓰지 않음) | 필요해지면 RN 튜토리얼 https://developers-apps-in-toss.toss.im/ai-vibe-coding/tutorials/react-native |
+| S14 | "RN은 SDK 3.x를 지원하지 않는다"의 근거가 블로그 글 1건 | 0절, 1.1 표 | 재확인 안 함 (2026-11-24 확인: sdk-3.x 문서에 RN 문장 없음) | 유지 (단일 출처) | 개발자센터 RN 문서·후속 블로그에 같은 문장이 실리는지 확인( https://toss.im/apps-in-toss/blog ). WebView 결정 자체는 이 근거 없이도 바뀌지 않는다 |
+| S15 | "일반 Web API는 권한 선언 없이 쓸 수 있다" | 1.1 표 | 원문 재확인: "WebView 환경에서 일반적인 웹 API 사용은 제한하지 않아요", "브라우저에서 사용할 수 있는 대부분의 표준 Web API를 동일하게 사용할 수 있어요". "권한 선언 없이"라는 표현은 없다 ( https://developers-apps-in-toss.toss.im/documentation/common/permission.md ) | 유지 (추정) | 우리가 쓰는 Web API는 `fetch`·`Blob`·`prefers-color-scheme`·터치 이벤트뿐. 토스 앱에서 B2 업로드가 되면 해소 |
+| S16 | `openCamera`의 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있다 (D-E1b 비평 인계) | 1.2, 3절 | 문서만으로 접두사 유무를 단정하지 못함 (추정: 순수 base64일 수 있음) | 유지 (추정) | `src/sdk/camera.ts` 어댑터에서 `data:` 접두사가 있으면 떼고 없으면 그대로 쓰도록 둘 다 처리하고 단위 테스트 2건(접두사 있음·없음)을 둔다. 토스 앱 실측으로 확정 |
+
+### 8.2 TDS Mobile
+
+| # | 항목 | 본문 위치 | 재확인 결과 (2026-11-25) | 상태 | 확인 방법 |
+| --- | --- | --- | --- | --- | --- |
+| T1 | **칩(Chip) 컴포넌트 제공 여부** — 시안 A4 시각 선택, B4 최근 책 | 4절 | 컴포넌트 목차에 **Chip·Tag 없음**. 대신 **Segmented Control**, **Badge**, **Button**, **Text Button**이 있다 ( https://tossmini-docs.toss.im/tds-mobile/ ) | **대표 결정 후보** | 선택지: (가) 칩을 직접 만든다(`components/Chip`, 코드 규칙 "TDS에 없는 것만 만든다"에 부합) (나) A4 시각 선택은 Segmented Control, B4 최근 책은 ListRow로 바꾼다. 프론트 추천은 (가) — 시안 v0.1을 그대로 살린다. 디자이너와 함께 정하고 D-I5 구현 전까지는 (가)로 진행. inbox에는 올리지 않는다 |
+| T2 | 다크 모드 지원 방식 | 4절 | 시작 페이지·컴포넌트 목차·Colors 페이지 모두 다크 모드·테마·`colorPreference` 문장이 없다. Colors에 `lightThemeGrey100` 같은 값 이름만 보인다 ( https://tossmini-docs.toss.im/tds-mobile/start/ , https://tossmini-docs.toss.im/tds-mobile/foundation/colors/ ) | 유지 | 설치 뒤 `TDSMobileAITProvider` props 타입 정의 확인, 토스 앱 다크 모드에서 실측. 시안의 `prefers-color-scheme` 다크는 글귀 카드(자체 컴포넌트)에만 우선 적용하고 TDS 영역은 TDS에 맡긴다 |
+| T3 | `AIT` 버튼 로컬 브라우저에서 TDS가 보이는지 | 4절 | 시작 페이지에 로컬 브라우저·샌드박스 문장 없음 ( https://tossmini-docs.toss.im/tds-mobile/start/ ) | 유지 | D-I5 첫 화면을 `web-npm.sh run dev`로 띄워 Mac 브라우저에서 실측 |
+| T4 | React 19 호환 | 4절 | 시작 페이지의 설치 명령이 `react@^18 react-dom@^18`만 지정. peerDependency 문장 없음 ( 같은 URL ) | 유지 → React 18로 간다 | `web-npm.sh view @toss/tds-mobile@2.4.1 peerDependencies` 로 확인 |
+| T5 | 라이선스·앱인토스 밖 사용 범위, 글꼴 포함 여부 | 4절 | 시작 페이지에 라이선스 문장 없음 ( 같은 URL ) | 해당 없음 (앱인토스 안에서만 쓴다) | `web-npm.sh view @toss/tds-mobile@2.4.1 license` 와 설치된 패키지의 LICENSE 파일 |
+
+### 8.3 프론트의 설계 판단 (추정)
+
+공식 문서로 확인할 성질이 아니라 구현·실측 또는 디자이너·대표와 정할 것이다.
+
+| # | 항목 | 본문 위치 | 상태 | 확인 방법 |
+| --- | --- | --- | --- | --- |
+| J1 | 보상형 광고 제외 — 기획 7절은 전면 동영상 광고만 제외한다 | 2절 표, 7절 | **대표 결정 후보** (기본값: 넣지 않음) | 대표가 넣기로 하면 S11부터 다시 확인 |
+| J2 | anonKey 발급 실패 시 로컬 전용 모드를 만들지 않는다 | 2절 표 | 유지 (데이터가 서버에만 있음) | 서버 설계 3절과 일치. 바꾸려면 서버 개발자와 함께 |
+| J3 | B3 드래그 범위 선택에 문장 단위 탭 선택을 함께 둔다 | 2절 표 | 유지 | 디자이너 시안 v0.2에 반영 여부 확인. D-I5에서 터치 실측 |
+| J4 | 기기 OCR(Tesseract.js 등) 한국어 품질 부족, OpenCV WASM 수 MB | 3절 표 | 해당 없음 (서버 OCR로 결정, 서버 설계 6절) | 오프라인 요구가 생길 때 재검토 |
+| J5 | base64→`Blob`은 `fetch(dataUri).then(r => r.blob())`, 2,000px JPEG는 1MB 안쪽 | 3절 제약 2 | 유지 | D-I5에서 토스 앱 실측(업로드 크기 로그). 서버 상한 10MB |
+| J6 | 1.2절 "1인 개발 관점 비교" 표 전체 | 1.2 | 유지 (판단) | 재확인 대상 아님. 대표 결정(WebView)과 같다 |
+
+### 8.4 대표 결정 후보 (inbox에 올리지 않음)
+
+| # | 항목 | 재확인 결과 (2026-11-25) | 기본값 (결정 전 진행) |
+| --- | --- | --- | --- |
+| D1 | **칩(A4·B4)을 직접 만들지, TDS Segmented Control·ListRow로 바꿀지** (= T1) | TDS 목차에 Chip 없음 | 직접 만든다 (`components/Chip`). 디자이너와 함께 |
+| D2 | **앱 이름 `appName`** — 콘솔 등록 이름이자 딥링크 `intoss://{appName}` 키, 알림 템플릿 코드 접두어 `{appName}-` | sdk-3.x 예시는 `appName: 'my-app'`일 뿐 이름 변경 가능 여부 설명이 없다 ( https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x ). 바꾸기 어렵다고 보는 것은 **(추정)** | 환경 변수가 아니라 설정 파일 값이므로 D-I5에서는 임시 이름을 쓰고, 콘솔 등록 때 대표가 정한 이름으로 바꾼다. 콘솔에서 변경 가능 여부는 대표가 콘솔에서 확인 |
+| D3 | 보상형 광고 (= J1) | — | 넣지 않는다 |
+| D4 | (해소) 개발 단계 Node·npm 설치, 허용 목록 | 2026-11-23 대표 결정: Mac에 설치하지 않고 컨테이너(`harness/bin/web-npm.sh`)로 돈다 | — |
+
+## 9. 출처 (2026-11-23 확인. ★ 표시는 D-E1a에서 2026-11-24에, ☆ 표시는 D-E1b에서 2026-11-25에 다시 열어 원문 확인)
+
+- ☆ 외부 URL 열기 https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url (`openURL(url: string): Promise<any>`, web-framework import. 최소 버전 없음)
+- ☆ WebView 속성 https://developers-apps-in-toss.toss.im/documentation/integration/props (`webView` 하위 속성 6개, 2.x `webViewProps`와 같음)
+- ☆ 운영 가이드 — 피처 주소 https://developers-apps-in-toss.toss.im/guide/operation/function ("라우터 경로를 피처 주소와 매핑해요", `<Route>` 예시. React Router 이름 없음)
+- ☆ TDS Colors https://tossmini-docs.toss.im/tds-mobile/foundation/colors/ (다크 모드 문장 없음)
+- ☆ 2026-11-25에 다시 연 기존 문서: camera(최소 버전·`maxWidth` 축 없음), album(`fetchAlbumItems` 권한 이름 없음, `maxWidth` "최대 폭"), smart-message(최소 버전 없음), toss-login(import 원문), permission.md(권한 표·Web API 문장), sdk-3.x(`permissions: []`, `brand` 삭제, 롤백 불가), TDS 시작·목차(Chip 없음, `react@^18`)
 
 - ★ 개발자센터 getting-started https://developers-apps-in-toss.toss.im/documentation/integration/getting-started (iframe 금지·YouTube 예외, WebView/RN 추천 용도)
 - ★ SDK 3.x 마이그레이션 https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x (TDS 2.4.1 고정, `apps-in-toss.config.ts`, `brand` 삭제. **RN 언급 없음**)
