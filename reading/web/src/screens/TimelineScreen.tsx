@@ -34,18 +34,21 @@ export function TimelineScreen() {
     if (!state) navigate(routes.home, { replace: true });
   }, [state, navigate]);
 
+  const nextReviewAt = state?.nextReviewAt ?? null;
   const goDone = () => {
-    if (!state) return;
-    const done: DoneState = { kind: 'quote', nextReviewAt: state.nextReviewAt };
+    if (nextReviewAt === null) return;
+    const done: DoneState = { kind: 'quote', nextReviewAt };
     navigate(routes.done, { state: done, replace: true });
   };
 
-  // 예전 생각이 하나도 없으면(첫 번째로 돌아온 문장) 비교할 것이 없어 C4 로
+  // 예전 생각이 하나도 없으면(첫 번째로 돌아온 문장) 비교할 것이 없어 C4 로.
+  // 의존성에 쓰는 값은 모두 원시값(number·string)이라 렌더마다 새로 만들어지는 함수 없이 한 번만 실행된다
   const pastCount = detail.data ? countPast(detail.data, state?.todayBody ?? null) : null;
   useEffect(() => {
-    if (pastCount === 0) goDone();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pastCount]);
+    if (pastCount !== 0 || nextReviewAt === null) return;
+    const done: DoneState = { kind: 'quote', nextReviewAt };
+    navigate(routes.done, { state: done, replace: true });
+  }, [pastCount, nextReviewAt, navigate]);
 
   if (!state) return null;
 

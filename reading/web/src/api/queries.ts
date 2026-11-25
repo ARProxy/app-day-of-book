@@ -1,13 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
-import type { QuoteCreateRequest, ReflectionRequest } from './types';
+import type {
+  NotificationSettingRequest,
+  QuoteCreateRequest,
+  QuoteUpdateRequest,
+  ReflectionRequest,
+} from './types';
 
 export const queryKeys = {
   home: ['home'] as const,
   today: ['today'] as const,
+  me: ['me'] as const,
   prompt: (quoteId: number) => ['quotes', quoteId, 'prompt'] as const,
   quote: (quoteId: number) => ['quotes', quoteId] as const,
   recentBooks: ['books', 'recent'] as const,
+  myBooks: ['books', 'mine'] as const,
+  bookQuotes: (bookId: number | null) => ['books', bookId ?? 'none', 'quotes'] as const,
   bookSearch: (query: string) => ['books', 'search', query] as const,
 };
 
@@ -93,6 +101,89 @@ export function useFirstReflectionMutation(quoteId: number) {
         queryClient.invalidateQueries({ queryKey: queryKeys.home }),
         queryClient.invalidateQueries({ queryKey: queryKeys.quote(quoteId) }),
       ]);
+    },
+  });
+}
+
+/** D3 내 책별 문장 수. 저장·삭제 뒤 바뀌므로 열 때마다 새로 받는다 */
+export function useMyBooksQuery() {
+  return useQuery({
+    queryKey: queryKeys.myBooks,
+    queryFn: () => api.getMyBooks(),
+    staleTime: 0,
+  });
+}
+
+/** D3 → 책 한 권의 글귀 목록 */
+export function useBookQuotesQuery(bookId: number | null) {
+  return useQuery({
+    queryKey: queryKeys.bookQuotes(bookId),
+    queryFn: () => api.getBookQuotes(bookId),
+    staleTime: 0,
+  });
+}
+
+/** D4 내 상태 (알림 시각·동의). 설정 화면을 열 때마다 새로 받는다 */
+export function useMeQuery() {
+  return useQuery({
+    queryKey: queryKeys.me,
+    queryFn: () => api.getMe(),
+    staleTime: 0,
+  });
+}
+
+/** D2 문장 고치기. 이 문장·홈·책 목록 캐시를 비운다 */
+export function useUpdateQuoteMutation(quoteId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: QuoteUpdateRequest) => api.updateQuote(quoteId, request),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.quote(quoteId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.home }),
+        queryClient.invalidateQueries({ queryKey: ['books'] }),
+      ]);
+    },
+  });
+}
+
+/** D2 삭제. 지운 문장의 캐시는 버리고(removeQueries) 홈·오늘·책 목록은 다시 받는다 */
+export function useDeleteQuoteMutation(quoteId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.deleteQuote(quoteId),
+    onSuccess: async () => {
+      queryClient.removeQueries({ queryKey: queryKeys.quote(quoteId) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.home }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.today }),
+        queryClient.invalidateQueries({ queryKey: ['books'] }),
+      ]);
+    },
+  });
+}
+
+/** A4·D4 알림 켜기·끄기·시각. 홈(찜하기 안내 조건)과 내 상태 캐시를 비운다 */
+export function useUpdateNotificationMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: NotificationSettingRequest) => api.updateNotification(request),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.me }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.home }),
+      ]);
+    },
+  });
+}
+
+/** D4 내 문장 모두 지우기(탈퇴). 끝나면 캐시를 전부 비운다 — 다음 요청부터 새 사용자다 */
+export function useDeleteMeMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.deleteMe(),
+    onSuccess: () => {
+      queryClient.clear();
     },
   });
 }

@@ -1,14 +1,14 @@
 // D1 홈 — 시안 prototype.html 의 D1 을 따른다.
 // 맨 위: 오늘 돌아온 문장(누르면 C1 곱씹기) / 알림 거절자에게만 찜하기 안내 / 최근 저장한 문장 / 설정 / 아래 고정 "+ 문장 저장"
 import { css } from '@emotion/react';
-import { Button, FixedBottomCTA, ListRow, Loader, Text, TextButton } from '@toss/tds-mobile';
+import { Button, FixedBottomCTA, Loader, Text, TextButton } from '@toss/tds-mobile';
 import { useNavigate } from 'react-router';
 import { useHomeQuery } from '../api/queries';
-import type { HomeResponse, RecentQuote, TodayResponse } from '../api/types';
+import type { HomeResponse, TodayResponse } from '../api/types';
 import { QuoteCard, formatSource } from '../components/QuoteCard';
-import { formatReturnDay, truncate } from '../lib/dates';
+import { QuoteRow, quoteList } from '../components/QuoteRow';
 import { hasAskedNotification } from '../lib/notificationAsk';
-import { routes } from '../app/routes';
+import { routes, type QuoteScreenState } from '../app/routes';
 
 const page = css`
   display: flex;
@@ -53,12 +53,6 @@ const centered = css`
   gap: 12px;
   padding: 48px 0;
   text-align: center;
-`;
-
-const list = css`
-  list-style: none;
-  margin: 0 -20px;
-  padding: 0;
 `;
 
 export function HomeScreen() {
@@ -133,9 +127,16 @@ function HomeBody({ data, onOpenToday }: { data: HomeResponse; onOpenToday: () =
             </Text>
           </div>
         ) : (
-          <ul css={list}>
+          <ul css={quoteList}>
             {data.recentQuotes.map((q) => (
-              <RecentQuoteRow key={q.id} quote={q} onPress={() => navigate(routes.quote(q.id))} />
+              <QuoteRow
+                key={q.id}
+                quote={q}
+                onPress={() => {
+                  const state: QuoteScreenState = { from: routes.home };
+                  navigate(routes.quote(q.id), { state });
+                }}
+              />
             ))}
           </ul>
         )}
@@ -188,23 +189,4 @@ function TodayCard({ today, onPress }: { today: TodayResponse | null; onPress: (
     );
   }
   return <QuoteCard label="오늘 돌아온 문장" text="오늘은 돌아온 문장이 없어요." />;
-}
-
-function RecentQuoteRow({ quote, onPress }: { quote: RecentQuote; onPress: () => void }) {
-  const parts = [
-    quote.book?.title,
-    `생각 ${quote.reflectionCount}개`,
-    formatReturnDay(quote.nextReviewAt),
-  ].filter((p): p is string => Boolean(p));
-  return (
-    <ListRow
-      as="li"
-      horizontalPadding="small"
-      onClick={onPress}
-      contents={
-        <ListRow.Texts type="2RowTypeA" top={`"${truncate(quote.text)}"`} bottom={parts.join(' · ')} />
-      }
-      withArrow
-    />
-  );
 }

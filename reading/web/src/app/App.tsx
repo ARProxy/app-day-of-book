@@ -1,4 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { BookQuotesScreen } from '../screens/BookQuotesScreen';
+import { BooksScreen } from '../screens/BooksScreen';
 import { CaptureBookScreen } from '../screens/CaptureBookScreen';
 import { CaptureDoneScreen } from '../screens/CaptureDoneScreen';
 import { CaptureMethodScreen } from '../screens/CaptureMethodScreen';
@@ -6,8 +8,10 @@ import { CapturePhotoScreen } from '../screens/CapturePhotoScreen';
 import { CaptureWriteScreen } from '../screens/CaptureWriteScreen';
 import { DoneScreen } from '../screens/DoneScreen';
 import { HomeScreen } from '../screens/HomeScreen';
-import { PlaceholderScreen } from '../screens/PlaceholderScreen';
+import { NotifyTimeScreen } from '../screens/NotifyTimeScreen';
+import { QuoteScreen } from '../screens/QuoteScreen';
 import { ReflectScreen } from '../screens/ReflectScreen';
+import { SettingsScreen } from '../screens/SettingsScreen';
 import { TimelineScreen } from '../screens/TimelineScreen';
 import { TodayScreen } from '../screens/TodayScreen';
 import { Providers } from './Providers';
@@ -27,10 +31,12 @@ export function AppRoutes() {
       <Route path={routes.captureWrite} element={<CaptureWriteScreen />} />
       <Route path={routes.captureBook} element={<CaptureBookScreen />} />
       <Route path={routes.captureDone} element={<CaptureDoneScreen />} />
-      {/* 아래는 D-I5d(D2~D4, A 화면)에서 채운다 */}
-      <Route path={routes.books} element={<PlaceholderScreen title="책별로 보기" code="D3" />} />
-      <Route path={routes.settings} element={<PlaceholderScreen title="설정" code="D4" />} />
-      <Route path="/quotes/:id" element={<PlaceholderScreen title="문장 일기" code="D2" />} />
+      <Route path={routes.books} element={<BooksScreen />} />
+      <Route path="/books/:bookId" element={<BookQuotesScreen />} />
+      <Route path={routes.settings} element={<SettingsScreen />} />
+      <Route path={routes.settingsTime} element={<NotifyTimeScreen />} />
+      <Route path="/quotes/:id" element={<QuoteScreen />} />
+      {/* A1~A5 첫 사용자 흐름은 D-I5d2 에서 */}
       <Route path="*" element={<Navigate to={routes.home} replace />} />
     </Routes>
   );

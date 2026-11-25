@@ -94,6 +94,18 @@ export function formatElapsedLabel(days: number): string {
   return `${days}일 뒤`;
 }
 
+/** 시안 D4 "매일 오전 7:30"의 시각 부분. 서버 LocalTime `HH:mm`(또는 `HH:mm:ss`) → "오전 7:30" / "오후 10:30". 모양이 아니면 그대로 */
+export function formatClock(time: string): string {
+  const m = /^(\d{2}):(\d{2})/.exec(time);
+  if (!m) return time;
+  const hour = Number(m[1]);
+  const minute = m[2];
+  if (hour < 0 || hour > 23) return time;
+  const period = hour < 12 ? '오전' : '오후';
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${period} ${h12}:${minute}`;
+}
+
 /** 글귀를 목록 한 줄에 맞게 줄인다 */
 export function truncate(text: string, max = 24): string {
   const t = text.trim();

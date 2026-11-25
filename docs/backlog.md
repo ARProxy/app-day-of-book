@@ -27,7 +27,7 @@
 2. (done) D-I12. D-I11은 대표·critic 확인 뒤
 3. (done) D-R4c
 4. (done) D-E1b
-5. (done) D-I5b, D-I5c. **다음: D-I5d1 → D-I5d2 → D-I14(backend) → D-I5e** (출시 우선, 위 대표 결정). D-E6(designer)은 그 밖 차례 후보
+5. (done) D-I5b, D-I5c, D-I5d1. **다음: D-I5d2 → D-I14(backend) → D-I5e** (출시 우선, 위 대표 결정). D-E6(designer)은 그 밖 차례 후보
 6. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend, 직전이 그 밖이라 구현 차례, 첫 조각 1순위). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속). **첫 조각: 뼈대 + 홈(D1) + 가짜 데이터 모듈 + API 한 파일.** 카메라 어댑터(`src/sdk/camera.ts`)는 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있으므로 접두사 유무를 둘 다 처리하고 테스트 2건을 둔다 (frontend-stack.md S16)
 9. **D-I6** 로컬 실행·컨테이너 이미지·CI 파일 (devops)
 10. **D-E3** 인프라 구성과 비용 (devops)
@@ -37,6 +37,9 @@
 
 ## PM 메모
 
+- 2026-11-26 02:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(`reading-log.md`·`friend-notes.md` 템플릿, 공통은 README뿐). 대표의 2026-11-25 "출시 우선, 구현만" 순서가 비율보다 먼저라 D-I5d1(frontend, S)을 in_progress로 바꿨다. 이유: 홈의 "책별로 보기"·"설정"에 "다음 조각에서 만들어요" 안내가 남아 있어 대표 피드백 전에 막다른 곳을 없애야 한다. 다음: D-I5d2 → D-I14 → D-I5e. 새 질문은 올리지 않았다.
+
+- 2026-11-26 02:00 (D-I5d1 완료, reviewer 대체 승인): 둘러보기·설정(D2~D4) 완료, 테스트 61개 통과. 후속 D-I15(backend, `GET /api/quotes?bookId=`), D-I16(frontend, 자체 ToggleSwitch를 TDS Switch로 교체 확인), D-E7(designer, D3 중간 화면·삭제 확인 상자). 다음 작업: D-I5d2 → D-I14 → D-I5e. 열린 질문이 3개라 새 질문은 올리지 않았다.
 - 2026-11-26 00:00 (D-I5c 완료, reviewer 대체 승인): 후속을 백로그에 반영했다. D-I14(backend, 저장 당일 첫 생각 허용, D-I5e 선행), D-I5d를 D1~D4 조각(D-I5d1)과 첫 사용 흐름(D-I5d2)으로 쪼개고 "다음 조각에서 만들어요" 문구 제거를 완료 조건에 넣음, D-E6(designer, B4 직접 적기 UI), D-I5f(실기기 확인 메모: B4 하단 고정 버튼·iOS 키보드 겹침, B1 ListRow 키보드 접근). 다음 작업: D-I5d1. inbox는 이번에 확인하지 않았고 새 질문은 올리지 않았다.
 
 - 2026-11-25 14:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(`reading-log.md`·`friend-notes.md`는 템플릿, 공통은 README뿐). 직전이 그 밖(D-E1b)이라 구현 차례. `reading/web/`이 아직 없고 D-I5는 M이라 D-I5a(뼈대+홈+가짜 데이터+API 한 파일+카메라 어댑터)와 D-I5b(나머지 화면)로 쪼개 D-I5a를 in_progress로 바꿨다. 다음은 그 밖 차례(D-R5, C-R1, C-R2 후순위 리서치 중 고름, P는 대표 자료 대기), 이어서 D-I5b. 갈림길(TDS Mobile 설치 방식, 칩 T1)이 생기면 inbox에 올린다.
@@ -169,13 +172,16 @@
 | D-I5b | D-I5 나머지: 오늘의 문장(C1)·곱씹기(C2)·N주 전의 나(C3)·오늘 끝(C4) 화면과 화면 이동 테스트, `TERMS_DISAGREED_MEMBER` 안내 문구(designer와), 알림 재켜기 시 동의 창 재노출 확인. 완료 조건: build·test 통과, 홈→C1→C2→C3→C4 이동 컴포넌트 테스트. **D-I5a 리뷰 권고 4건 포함**: (1) TodayCard의 DONE/STARTER/NONE 분기와 "최근 문장 없음" 분기 테스트 추가 (2) `src/test/setup.ts`에 `getSafeAreaInsets` 가짜를 넣어 홈 테스트의 TypeError stderr 제거 (3) `normalizeImageData`의 `DATA_URI_RE`가 `;base64` 없는 data URI를 순수 base64로 오인하는 문제 수정과 테스트 (4) `showBookmarkHint = !notifyAgreed`가 "아직 묻지 않은 사용자"에게도 보이는 것을 designer와 확인해 조건 정리 | frontend | S | D-I5a | done (2026-11-25 15:09, Codex 로그인 전이라 reviewer 대체 승인. 후속 메모는 D-I5c·D-I5d·D-I5e·D-I13에 반영) |
 | D-I5c | 글귀 저장 흐름 (시안 B 화면, 가짜 데이터): 입력 방법 고르기 → 직접 쓰기 → 책 붙이기(검색 결과는 가짜, 직접 입력 책 포함) → 저장 완료, 그리고 홈의 저장 버튼에서 이 흐름으로 들어가기. 사진·스크린샷 입력(글자 추출, 문장 고르기)은 화면만 두고 "준비 중" 안내 (OCR은 D-I7·D-I8). 완료 조건: build·test 통과, 홈→입력 방법→직접 쓰기→책 붙이기→저장 완료→홈 이동 컴포넌트 테스트, 저장한 글귀가 가짜 데이터의 홈·목록에 보인다 | frontend | S | D-I5b | done (2026-11-26, Codex 로그인 전이라 reviewer 대체 승인. 후속: D-I14, D-I5d 완료 조건 추가, D-E6, 아래 실기기 확인 메모). 세션(anonKey 교환)은 D-I5e에서 `src/api/`에 넣는다 |
 | D-I5d | (쪼갬, 2026-11-26) D-I5d1(D2~D4) → D-I5d2(A 첫 사용 흐름) 두 조각으로 진행. 원래 범위는 아래 행과 같고 완료 조건은 두 조각의 합집합이다 | frontend | - | D-I5c | split |
-| D-I5d1 | 둘러보기·설정 (시안 D2~D4, 가짜 데이터): 문장 타임라인(D2), 책별로 보기(D3), 설정(D4: 알림 시각·알림 켜기/끄기·탈퇴). 완료 조건: 출시 품질 기준 7개, build·test·lint 통과, 홈→D2→D3→D4 이동 테스트, **`PlaceholderScreen`과 화면의 "다음 조각에서 만들어요" 문구를 모두 제거**(코드에서 `PlaceholderScreen` 사용처가 0인지 확인), 타임라인 `TimelineScreen` exhaustive-deps 비활성 주석 정리 | frontend | S | D-I5c | todo (2026-11-26 선정 후보, 출시 우선) |
+| D-I5d1 | 둘러보기·설정 (시안 D2~D4, 가짜 데이터): 문장 타임라인(D2), 책별로 보기(D3), 설정(D4: 알림 시각·알림 켜기/끄기·탈퇴). 완료 조건: 출시 품질 기준 7개, build·test·lint 통과, 홈→D2→D3→D4 이동 테스트, **`PlaceholderScreen`과 화면의 "다음 조각에서 만들어요" 문구를 모두 제거**(코드에서 `PlaceholderScreen` 사용처가 0인지 확인), 타임라인 `TimelineScreen` exhaustive-deps 비활성 주석 정리 | frontend | S | D-I5c | done (2026-11-26, Codex 로그인 전이라 reviewer 대체 승인, 테스트 61개 통과. 후속: D-I15, D-I16, D-E7) |
 | D-I5d2 | 첫 사용자 흐름 (시안 A): 첫 화면 → 곱씹기 체험 → 첫 저장 권하기 → 돌아올 시각 → 알림 동의. 완료 조건: 출시 품질 기준 7개, build·test·lint 통과, 첫 사용자 흐름 이동 테스트 1개 이상, 시안의 모든 화면이 가짜 데이터로 열린다, "다음 조각에서 만들어요" 문구가 화면·코드에 없다 | frontend | S | D-I5d1 | todo |
 | D-I5d(원문) | 둘러보기·설정·첫 사용 (시안 D2~D4, A 화면, 가짜 데이터): 문장 타임라인(D2), 책별로 보기(D3), 설정(D4: 알림 시각·알림 켜기/끄기·탈퇴), 첫 사용자 흐름. **완료 조건 추가(2026-11-26): `PlaceholderScreen`의 "다음 조각에서 만들어요" 문구 제거.** 메모: 첫 사용 흐름 A4와 설정 D4의 알림 동의·설정 화면은 `markNotificationAsked()`를 불러야 한다(D-I5b에서 만든 `notificationAsk.ts`). 알림 재동의 창은 실기기에서 다시 뜨는지 확인 필요(대표 확인 사항으로 보고에 적는다). 타임라인 `TimelineScreen`의 exhaustive-deps 비활성 주석을 정리한다 |
 | D-I5e | 세션(anonKey 교환) 연결과 번들 점검 (`reading/web/`): `src/api/`에 anonKey 교환·세션 보관을 넣고(가짜/실제 전환점 유지), 번들 1.2MB 코드 분할(화면별 lazy import) 검토. 완료 조건: build·test 통과, 번들 크기 전후를 보고에 적는다 | frontend | S | D-I5d2, D-I14 | todo (D-I5b 후속) |
 | D-I5f | (후속 메모, 실기기 확인 전 작업 아님) D-I5c 리뷰 후속: (1) B4 하단 고정 버튼이 iOS 키보드에 가려지거나 겹치는지 실기기 확인 (2) B1 `ListRow`의 키보드(포커스) 접근 확인. 대표 실기기 확인 사항으로 보고에 적는다 | frontend | S | D-I5c | todo (대표 실기기 확인 후) |
 | D-I14 | 저장 당일 첫 생각 허용 (D-I5c 후속): 서버 `ReflectionService`가 저장 당일 생각을 `409 QUOTE_NOT_DUE`로 막는데, 저장 직후 "첫 생각 남기기"를 허용해야 화면 흐름과 맞다. D-I5e(세션·실제 API 연결) 전에 필요. 완료 조건: 저장 당일 첫 생각이 201로 저장되는 테스트, 이후 단계 간격은 그대로인 테스트, `backend-design.md` 5절 반영, `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` 통과 | backend | S | D-I5c | todo (D-I5e 선행) |
 | D-E6 | (디자이너 확인 후보) B4 "직접 적기" 화면 UI 점검: 시안과 구현이 같은지, 하단 고정 버튼·글자 수·붙여넣기 안내가 TDS 기준에 맞는지 정한다. 완료 조건: 확인 결과와 고칠 점을 `reading/design/`에 짧게 남긴다 | designer | S | D-I5c | todo (후순위) |
+| D-I15 | (후보) `GET /api/quotes?bookId=` 추가: 책별 문장 목록(D3)이 지금은 전체 목록을 받아 미니앱에서 거른다. 서버에서 거르도록 제안·구현. 완료 조건: API 테스트와 `server-gradle.sh test` 통과, `backend-design.md`에 반영 | backend | S | D-I5d1 | todo (D-I5d1 후속, 후순위) |
+| D-I16 | (확인) 자체 `ToggleSwitch`를 TDS Mobile `Switch`로 바꿀 수 있는지 확인하고, 되면 교체. 완료 조건: 확인 결과를 `frontend-stack.md`에 적고, 교체하면 build·test·lint 통과 | frontend | S | D-I5d1 | todo (D-I5d1 후속, 후순위) |
+| D-E7 | (디자이너 확인) D3 중간 화면(책별 문장 목록)과 삭제 확인 상자가 시안·TDS 기준에 맞는지 정한다. 시안에 없던 화면이라 확인이 필요하다. 완료 조건: 결과와 고칠 점을 `reading/design/`에 짧게 남긴다 (D-E6과 함께 진행 가능) | designer | S | D-I5d1 | todo (D-I5d1 후속, 후순위) |
 | D-I13 | (후보, 선행 없음) `GET /api/home`의 notification에 `notifyRevokedAt`과 "물어본 적 있음" 값을 넣을지 검토: 알림 배너·북마크 안내 조건을 서버 값으로 판단하기 위함. 완료 조건: 필드 추가 여부와 이유를 `backend-design.md`에 적고, 추가하면 API 테스트와 `server-gradle.sh test` 통과 | backend | S | D-I5d | todo (D-I5b 후속, 후순위) |
 | D-I6 | 로컬 실행·컨테이너 이미지·CI 파일: `reading/infra/docker-compose.yml`(MySQL 9.7 + 서버), `reading/server/Dockerfile`(빌드 단계와 실행 단계를 나눈 JDK 25 이미지), `.github/workflows/server-ci.yml`(서버 테스트, 푸시는 하지 않음), 실행 방법을 `reading/tech/infra.md`에. 완료 조건: 리뷰어가 파일을 읽어 확인, 서버 검증 명령이 여전히 통과 | devops | S | D-I1 | todo |
 | D-I7 | 밑줄·형광펜 감지 모듈 (`backend-design.md` 6.2절): OpenCV Java 바인딩(JavaCV 또는 OpenPNP 중 컨테이너 리눅스 ARM64에서 도는 것, 선택 이유를 보고에)으로 ① 채도 높은 색 영역 ② 글자 줄 아래 가로선을 찾고, 단어 상자 목록과 겹쳐 "표시된 단어"를 돌려주는 모듈. 완료 조건: **코드로 그린 합성 이미지**(글자 줄 + 형광 상자, 글자 줄 + 밑줄, 표시 없음) 테스트, 검증 명령 통과 | backend | M | D-I1 | todo |

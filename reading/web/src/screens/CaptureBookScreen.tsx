@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useBookSearchQuery, useCreateQuoteMutation, useRecentBooksQuery } from '../api/queries';
 import type { BookResponse, ManualBook, QuoteCreateRequest, RecentBook } from '../api/types';
+import { BookCover } from '../components/BookCover';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { TextInput } from '../components/TextInput';
 import { routes, type CaptureDoneState, type CaptureDraft, type CaptureWriteState } from '../app/routes';
@@ -26,16 +27,6 @@ const list = css`
   list-style: none;
   margin: 0 -16px;
   padding: 0;
-`;
-
-/** 시안 `.cover` — 표지가 없을 때 제목으로 색을 정한 40×56 상자 */
-const coverBox = css`
-  width: 40px;
-  height: 56px;
-  border-radius: 4px;
-  flex: 0 0 auto;
-  object-fit: cover;
-  display: block;
 `;
 
 const quiet = css`
@@ -62,19 +53,6 @@ const bottom = css`
     background: #101013;
   }
 `;
-
-const COVER_COLORS = ['#6d5a45', '#3e5c76', '#7a7f4e', '#8b5e83', '#4e7a6f', '#9a6b3c'];
-
-function coverColor(title: string): string {
-  let hash = 0;
-  for (const ch of title) hash = (hash * 31 + ch.codePointAt(0)!) >>> 0;
-  return COVER_COLORS[hash % COVER_COLORS.length]!;
-}
-
-function Cover({ title, coverUrl }: { title: string; coverUrl: string | null }) {
-  if (coverUrl) return <img css={coverBox} src={coverUrl} alt="" />;
-  return <span css={coverBox} style={{ background: coverColor(title) }} aria-hidden="true" />;
-}
 
 function readDraft(value: unknown): CaptureDraft | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -273,7 +251,7 @@ function BookRow({
       verticalPadding="medium"
       onClick={disabled ? undefined : onPick}
       disabled={disabled}
-      left={<Cover title={title} coverUrl={coverUrl} />}
+      left={<BookCover title={title} coverUrl={coverUrl} />}
       contents={<ListRow.Texts type="2RowTypeA" top={title} bottom={author ?? '지은이 없음'} />}
       withArrow
     />

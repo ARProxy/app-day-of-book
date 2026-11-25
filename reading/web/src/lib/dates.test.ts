@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatAgo,
   formatAgoRounded,
+  formatClock,
   formatElapsedLabel,
   formatOrdinal,
   formatReturnDay,
@@ -22,6 +23,19 @@ describe('formatReturnDay', () => {
   it('지난 날짜와 null은 각각 오늘·빈 문자열', () => {
     expect(formatReturnDay('2026-11-20', now)).toBe('오늘 돌아와요');
     expect(formatReturnDay(null, now)).toBe('');
+  });
+});
+
+describe('formatClock (시안 D4 "매일 오전 7:30")', () => {
+  it('서버 LocalTime 을 오전·오후 12시간제로 바꾼다', () => {
+    expect(formatClock('07:30')).toBe('오전 7:30');
+    expect(formatClock('12:30:00')).toBe('오후 12:30');
+    expect(formatClock('00:05')).toBe('오전 12:05');
+    expect(formatClock('22:30')).toBe('오후 10:30');
+  });
+
+  it('모양이 아니면 그대로 돌려준다', () => {
+    expect(formatClock('아침')).toBe('아침');
   });
 });
 

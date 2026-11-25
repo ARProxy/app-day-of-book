@@ -10,11 +10,18 @@ import { ApiError } from './errors';
 import type {
   ApiErrorBody,
   BookListResponse,
+  BookQuotesResponse,
   HomeResponse,
+  MeResponse,
+  MyBooksResponse,
+  NotificationSettingRequest,
+  NotificationSettingResponse,
   PromptResponse,
   QuoteCreateRequest,
   QuoteCreateResponse,
   QuoteDetailResponse,
+  QuoteSummary,
+  QuoteUpdateRequest,
   RecentBooksResponse,
   ReflectionRequest,
   ReflectionResponse,
@@ -46,6 +53,23 @@ export interface ReadingApi {
    * 허용하도록 바꿔야 한다 (현재 서버는 돌아온 날이 아니면 409 QUOTE_NOT_DUE). 실패해도 글귀는 이미 저장돼 있다.
    */
   addFirstReflection(quoteId: number, body: string): Promise<ReflectionResponse | null>;
+  /** D2 문장 고치기 (`PATCH /api/quotes/{id}`). 폼 전체를 보낸다. 간격 반복 상태·생각은 그대로 */
+  updateQuote(quoteId: number, request: QuoteUpdateRequest): Promise<QuoteSummary>;
+  /** D2 삭제 (`DELETE /api/quotes/{id}` → 204, soft delete). 없거나 남의 것·이미 지운 것은 404 QUOTE_NOT_FOUND */
+  deleteQuote(quoteId: number): Promise<void>;
+  /** D3 내 책별 문장 수 (`GET /api/books/mine`) */
+  getMyBooks(): Promise<MyBooksResponse>;
+  /**
+   * D3 에서 책을 눌렀을 때 그 책의 글귀 목록. `bookId` 가 null 이면 책 없는 글귀.
+   * **서버에 아직 없다** — `GET /api/quotes?bookId={id}` / `?bookId=none` 으로 제안 (backend 후보). 지금은 가짜 데이터만 응답한다.
+   */
+  getBookQuotes(bookId: number | null): Promise<BookQuotesResponse>;
+  /** D4 내 상태 (`GET /api/me`) */
+  getMe(): Promise<MeResponse>;
+  /** A4·D4 알림 켜기·끄기·시각 (`PUT /api/settings/notification`). 켜기는 동의 창(`sdk/notification.ts`) 결과가 agreed 일 때만 보낸다 */
+  updateNotification(request: NotificationSettingRequest): Promise<NotificationSettingResponse>;
+  /** D4 내 문장 모두 지우기 = 탈퇴 (`DELETE /api/me` → 204). 세션도 함께 지워져 다음 요청부터 401, 같은 anonKey 로 다시 들어오면 새 사용자 */
+  deleteMe(): Promise<void>;
 }
 
 export { ApiError, apiErrorCodes, isApiError } from './errors';
@@ -59,7 +83,7 @@ export function resolveApiMode(env: ImportMetaEnv = import.meta.env): ApiMode {
   return env.VITE_API_BASE_URL ? 'server' : 'fake';
 }
 
-// 세션 토큰(`POST /api/session`, anonKey 교환)은 다음 조각에서 src/sdk/session.ts 가 넣는다.
+// 세션 토큰(`POST /api/session`, anonKey 교환)은 D-I5e 에서 src/sdk/session.ts 가 넣는다.
 // 지금은 비어 있으면 Authorization 헤더를 보내지 않는다.
 let sessionToken: string | null = null;
 export function setSessionToken(token: string | null): void {
@@ -105,6 +129,19 @@ function createServerApi(baseUrl: string): ReadingApi {
       });
       return result.reflection;
     },
+    updateQuote: (quoteId, body) =>
+      request<QuoteSummary>(`/api/quotes/${quoteId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    deleteQuote: (quoteId) => request<void>(`/api/quotes/${quoteId}`, { method: 'DELETE' }),
+    getMyBooks: () => request<MyBooksResponse>('/api/books/mine'),
+    getBookQuotes: (bookId) =>
+      request<BookQuotesResponse>(`/api/quotes?bookId=${bookId === null ? 'none' : bookId}`),
+    getMe: () => request<MeResponse>('/api/me'),
+    updateNotification: (body) =>
+      request<NotificationSettingResponse>('/api/settings/notification', {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      }),
+    deleteMe: () => request<void>('/api/me', { method: 'DELETE' }),
   };
 }
 

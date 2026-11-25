@@ -291,6 +291,31 @@ reading-app/
 
 **이번 조각에서 확인 못한 것**: 토스 앱·Mac 브라우저에서 TDS `ListRow onClick`(B1 선택지, B4 책 줄)의 터치 반응과 TextInput/ThoughtInput 모양, 숫자 입력칸(`type="number"`)의 모바일 키패드, 아래 고정 버튼과 iOS 키보드의 겹침. **D2~D4 자리(`PlaceholderScreen`)에 "다음 조각에서 만들어요" 문구가 남아 있다** — 홈의 "책별로 보기"·"설정"·문장 줄을 누르면 보인다. D-I5d에서 채우기 전까지는 출시 품질 기준 3("준비 중"은 사진 입력에만)에 어긋난다.
 
+## 13. 네 번째 조각(D-I5d1, 2026-11-26 02:00) 둘러보기·설정 D2~D4에서 설계·시안과 달라진 점
+
+검증(11-26): `run build`(tsc + vite + ait build) 통과(번들 1.28MB, gzip 408KB — D-I5e 분할 과제 그대로), `test` 61개 통과(둘러보기·설정 11, 저장 흐름 8, 곱씹기 8, 홈 9, 카메라 9, 알림 6, 날짜 10), `run lint`·`format:check` 통과. 둘러보기 테스트(`src/app/BrowseFlow.test.tsx`)는 홈 → 문장 줄(D2) → 뒤로 → 책별로 보기(D3) → 책 → 문장(D2) → 뒤로 ×3 → 홈 → 설정(D4) → 뒤로 → 홈을 실제로 누른다. `PlaceholderScreen`과 "다음 조각에서 만들어요" 문구는 코드에서 지웠다(사용처 0, `client.ts` 주석의 "다음 조각"도 D-I5e로 바꿈). `TimelineScreen`의 `eslint-disable react-hooks/exhaustive-deps`는 의존성을 원시값(`pastCount`, `nextReviewAt`, `navigate`)으로 바꿔 없앴다.
+
+| 항목 | 시안·설계 | 구현 | 이유 |
+| --- | --- | --- | --- |
+| D2 뒤로 ‹ | 시안은 D1 | 들어온 곳(`location.state.from`: 홈 또는 책의 문장 목록)으로, 없으면 홈 | D2는 D3 경로로도 열리므로 왔던 곳으로 돌아간다 |
+| D2 타임라인 날짜 | "11월 2일" 날짜만 | 같음 (C3와 달리 "처음 저장한 날" 설명 없음) | 시안 그대로 |
+| D2 "다음에 돌아오는 날: 12월 14일 (21일 간격)" | 고정 문구 | `nextReviewAt`이 오늘이면 "오늘", 간격은 마지막으로 돌아온 날(없으면 저장한 날)부터 다음 날까지 일수. 0 이하면 간격을 생략 | 서버 응답에 간격 필드가 없어 계산한다 (추정) |
+| D2 "문장 고치기" | 링크만 있고 화면 없음 | 같은 화면에서 입력칸(`ThoughtInput`) + "취소"·"저장". `PATCH /api/quotes/{id}`에 폼 전체(`text`, 기존 `bookId`, `page`)를 보낸다. 책·쪽수 고치기는 없음 | 서버 PATCH가 폼 전체를 받는다(backend-design.md 5절). 책 고치기 화면은 시안에 없어 **문장만** 고친다 — 디자이너 확인 후보 |
+| D2 "삭제" | 링크만 | 한 번 더 묻는 상자("이 문장과 남긴 생각이 모두 지워져요." + 취소·지우기) → `DELETE /api/quotes/{id}` → 들어온 곳으로. TDS Dialog 대신 화면 안 상자 | TDS Dialog·Alert의 jsdom 동작을 확인하지 못해(TextField와 같은 위험) 상자로 두었다. 되돌릴 수 없는 동작이라 확인은 꼭 둔다 |
+| D3 책을 누르면 | 시안은 D2로 바로 | **책 한 권의 문장 목록**(`/books/:bookId`, 홈 목록과 같은 줄, 책 이름 생략) → D2. 책 없는 글귀는 "책 없는 문장" 줄(`/books/none`) | 한 책에 문장이 여럿이라 하나로 갈 수 없다. **서버 API가 없다** — `GET /api/quotes?bookId={id|none}` → `{book, quotes[]}`로 **제안**(backend 후보, backend-design.md 5.1절 "나중"이 D-I5에서 추가로 미뤄 둔 것). 가짜 데이터만 응답한다 |
+| D3 "예시 데이터예요" | 시안 아래 작은 글 | 넣지 않음 | 시안 설명용 문구 (D1에서도 같은 이유로 뺐다) |
+| D3 빈·오류 상태 | 없음 | "아직 저장한 문장이 없어요" + 홈으로 / 실패 + 다시 시도 + 홈으로 | 출시 품질 기준 4 |
+| D4 알림 켜기/끄기 | `.switch` 그림만 | `components/ToggleSwitch`(role="switch"). 켜기 → 동의 창(`lib/notificationFlow.ts` → `sdk/notification.ts`) → agreed면 `PUT /api/settings/notification {enabled:true, notifyTime: 기존 시각 ?? 07:30}`; rejected·termsRequired·unavailable·failed는 꺼진 채 문구만. 끄기 → `{enabled:false}` | 다시 켤 때도 동의 창을 띄운다(서버가 동의 시각을 새로 적음, 2절·notification.ts). **TDS Switch를 쓰지 않았다**: node_modules가 컨테이너에만 있어 TDS Switch의 존재·props를 확인하지 못했고 빌드 왕복 비용을 아끼기 위해 직접 만들었다 — 코드 규칙("TDS에 있는 것은 직접 만들지 않는다") 위반 가능. 확인되면 `ToggleSwitch.tsx` 한 파일만 바꾼다 |
+| D4 "돌아올 시각 바꾸기 ›" | A4로 | `/settings/time`(`NotifyTimeScreen`): A4의 제목·설명·칩(`components/TimeChips`: 출근길 7:30 / 점심 12:30 / 자기 전 22:30 / 직접 고르기 → `type="time"`)·동의문 요지만. 알림이 켜져 있으면 "저장", 꺼져 있으면 "저장하고 알림 받기"(동의 창 → 켜기) | A4 전체는 D-I5d2(첫 사용 흐름). 서버는 `enabled:false`로 받은 시각을 저장하지 않으므로(`UserSettingsService`) 꺼진 채 시각만 바꿀 수 없다. D-I5d2의 A4가 `TimeChips`를 재사용하면 된다 |
+| D4 "토스로 로그인해서 문장 지키기 · 준비 중이에요" | 흐린 줄 | **넣지 않음** | 2절 표 "MVP에서는 버튼을 숨긴다"(사업자 등록 뒤), 출시 품질 기준 3("준비 중"은 사진 입력에만). 시안과 다름 — 디자이너·대표 확인 후보 |
+| D4 "내 문장 모두 지우기" | 빨간 글 줄 | 누르면 상자("저장한 문장과 생각이 모두 지워져요. 되돌릴 수 없어요." + 취소·모두 지우기) → `DELETE /api/me` → 캐시 전부 비움 → 홈(빈 상태) | 탈퇴와 같다(backend-design.md 3절). 실제 서버에서는 토큰이 함께 지워져 다음 요청이 401 — **D-I5e 세션 조각에서 재발급 흐름을 붙여야 한다** (지금은 가짜만) |
+| D4 "처음 사용자 화면 보기 (시안용)" | 시안 전용 버튼 | 넣지 않음 | 시안 탐색용 |
+| D4 안내 "지금은 로그인 없이 이 기기에만 저장돼요…" | 있음 | 같음 | — |
+| 가짜 데이터 | 글귀 3개 | 『날개』 글귀 1개 추가(id 104, D3가 시안처럼 4권), 생각이 각각 1·2·1개. 고치기·삭제·알림·탈퇴 상태를 기억 | D3 시안의 4권 모양을 맞추고 D2를 글귀마다 열어 볼 수 있게 |
+| 테스트 | — | RTL DOM 덤프 상한을 1,500자로(`test/setup.ts`). TDS AIT Provider의 DevTools 패널이 수천 줄이라 기본값에서는 오류 문장이 잘렸다 | 디버깅 비용 |
+
+**이번 조각에서 확인 못한 것**: 토스 앱 안에서 `Notification.requestAgreement` 창이 D4 토글·시각 저장에서 실제로 뜨는지와 다시 켤 때 다시 뜨는지(가짜 모드는 바로 동의로 답한다), `type="time"` 입력칸이 토스 WebView에서 기기 시각 선택기를 띄우는지, `ListRow`의 `right` 슬롯에 둔 스위치의 터치 영역, D2 삭제·D4 모두 지우기 상자의 모양(TDS Dialog 미사용). 시안과 다르게 한 곳 4개(D3 중간 목록, D2 문장만 고치기, D4 로그인 줄 숨김, D4 시각 화면)는 디자이너·대표 확인 후보.
+
 ## 9. 출처 (2026-11-23 확인. ★ 표시는 D-E1a에서 2026-11-24에, ☆ 표시는 D-E1b에서 2026-11-25에 다시 열어 원문 확인)
 
 - ☆ 외부 URL 열기 https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url (`openURL(url: string): Promise<any>`, web-framework import. 최소 버전 없음)

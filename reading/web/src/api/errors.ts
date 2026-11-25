@@ -20,6 +20,7 @@ export const apiErrorCodes = {
   bookNotFound: 'BOOK_NOT_FOUND',
   bookConflict: 'BOOK_CONFLICT',
   badRequest: 'BAD_REQUEST',
+  notifyTimeRequired: 'NOTIFY_TIME_REQUIRED',
 } as const;
 
 export function isApiError(error: unknown, code?: string): error is ApiError {

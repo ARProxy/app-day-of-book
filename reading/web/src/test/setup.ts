@@ -2,6 +2,11 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
+// 실패할 때 RTL 이 찍는 DOM 덤프를 줄인다. TDS AIT Provider 의 DevTools 패널이 수천 줄이라 기본값(7000자)으로는 오류 문장이 묻힌다 (D-I5d1).
+// (tsconfig.app.json 에 node 타입이 없어 globalThis 로 읽는다)
+const nodeProcess = (globalThis as { process?: { env: Record<string, string | undefined> } }).process;
+if (nodeProcess) nodeProcess.env.DEBUG_PRINT_LIMIT ??= '1500';
+
 // vitest 는 globals 를 켜지 않아 RTL 의 자동 cleanup 이 걸리지 않는다. 테스트마다 DOM 을 비운다.
 afterEach(() => {
   cleanup();

@@ -12,10 +12,17 @@ export const routes = {
   captureWrite: '/capture/write', // B3m 직접 쓰기
   captureBook: '/capture/book', // B4 책 붙이기 (여기서 저장)
   captureDone: '/capture/done', // B5 저장 완료
-  books: '/books', // D3 책별로 보기 (D-I5d)
-  settings: '/settings', // D4 설정 (D-I5d)
-  quote: (id: number) => `/quotes/${id}`, // D2 문장 일기 (D-I5d)
+  books: '/books', // D3 책별로 보기
+  bookQuotes: (bookId: number | null) => `/books/${bookId ?? 'none'}`, // D3 → 책 한 권의 문장 목록 (시안에 없음, 12절·13절)
+  settings: '/settings', // D4 설정
+  settingsTime: '/settings/time', // D4 → 돌아올 시각 바꾸기 (시안 A4 의 시각 선택 부분)
+  quote: (id: number) => `/quotes/${id}`, // D2 문장 일기
 } as const;
+
+/** D2 로 들어올 때 뒤로 ‹ 가 돌아갈 곳. 없으면 홈 (시안 D2 의 뒤로는 D1) */
+export interface QuoteScreenState {
+  from: string;
+}
 
 /** C2 → C3 로 넘기는 결과 (react-router location.state). 새로 고침 등으로 비어 있으면 홈으로 보낸다 */
 export interface TimelineState {

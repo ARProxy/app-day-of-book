@@ -64,3 +64,9 @@
 - 문제: B5 첫 생각이 실제 서버에서는 저장 당일 409 QUOTE_NOT_DUE로 실패한다. 반려 사유는 아니고 backend 후속(D-I14)으로 등록.
 - 확인 못 한 것: 실기기·토스 앱 안 동작.
 - 인계: D-I5d 완료 조건에 PlaceholderScreen 문구 제거 포함.
+
+
+## 2026-11-26 02:00 · D-I5d1 (Claude 대체, Codex 로그인 전)
+- 판정 승인. build·test(61개)·lint 직접 실행 통과, 시안 D2~D4와 문구·순서·버튼 대조 일치, 개발 흔적·비밀값·새 의존성 0건.
+- 예산 때문에 D4·테스트·D2/D3 머리말과 grep 위주로 압축 검토. BookQuotesScreen·NotifyTimeScreen·TimeChips 본문, 실기기, TDS Switch 존재는 확인 못 함.
+- 인계: D3 중간 화면·자체 ToggleSwitch는 디자이너·프론트 확인(D-E7, D-I16). 탈퇴 후 세션 재발급은 D-I5e.

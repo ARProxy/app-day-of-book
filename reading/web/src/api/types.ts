@@ -158,6 +158,50 @@ export interface QuoteDetailResponse {
   reflections: ReflectionResponse[];
 }
 
+/** `PATCH /api/quotes/{id}` 요청 (D2 문장 고치기). 폼 전체를 보낸다 — null 은 "없음으로 바꿈" (서버 QuoteUpdateRequest) */
+export interface QuoteUpdateRequest {
+  text: string;
+  bookId: number | null;
+  book: ManualBook | null;
+  page: number | null;
+}
+
+/** `GET /api/books/mine` (D3). 글귀 많은 순, 지운 글귀 제외. `withoutBook`은 책 없는 글귀 수 (서버 BookService.MyBooksResponse) */
+export interface MyBooksResponse {
+  books: RecentBook[];
+  withoutBook: number;
+}
+
+/**
+ * D3 에서 책을 누르면 보이는 그 책의 글귀 목록. 서버에는 아직 없는 API 다 (backend-design.md 5.1절 "나중": D3 가 책을 누르면
+ * 어디로 가는지 정해지지 않아 만들지 않았다). 서버 경로는 `GET /api/quotes?bookId=` 로 **제안**하고 가짜 데이터로 먼저 만든다.
+ */
+export interface BookQuotesResponse {
+  book: BookSummary | null;
+  quotes: RecentQuote[];
+}
+
+/** `GET /api/me` (D4). anonKey 는 오지 않는다 (서버 MeController.MeResponse) */
+export interface MeResponse {
+  notifyTime: LocalTime | null;
+  notifyAgreed: boolean;
+  onboarded: boolean;
+  createdAt: IsoInstant;
+}
+
+/** `PUT /api/settings/notification` 요청. 켜기인데 시각이 없으면 400 NOTIFY_TIME_REQUIRED */
+export interface NotificationSettingRequest {
+  enabled: boolean;
+  notifyTime: LocalTime | null;
+}
+
+export interface NotificationSettingResponse {
+  notifyTime: LocalTime | null;
+  notifyAgreed: boolean;
+  notifyAgreedAt: IsoInstant | null;
+  notifyRevokedAt: IsoInstant | null;
+}
+
 /** 서버 오류 본문 `{code, message}` (서버 설계 5.1절 ApiExceptionHandler) */
 export interface ApiErrorBody {
   code: string;

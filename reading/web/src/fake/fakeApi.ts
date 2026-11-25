@@ -1,12 +1,17 @@
 // 서버가 없을 때 쓰는 가짜 데이터. 모양은 src/api/types.ts 를 그대로 따른다.
-// 서버의 FakeBookSearchClient(저작권 만료 한국 문학)와 같은 책을 쓴다 — 시안 D1·C1~C4의 예시와도 같다.
-// 상태를 가진다: 곱씹기를 남기면 오늘의 문장이 DONE 으로 바뀌고 타임라인 끝에 붙는다 (시안처럼 끝까지 눌러 보기 위해).
+// 서버의 FakeBookSearchClient(저작권 만료 한국 문학)와 같은 책을 쓴다 — 시안 D1·C1~C4·D2~D4의 예시와도 같다.
+// 상태를 가진다: 곱씹기를 남기면 오늘의 문장이 DONE 으로 바뀌고 타임라인 끝에 붙는다. 저장·고치기·삭제·알림 설정·탈퇴도
+// 이번 실행 동안 기억해서 시안처럼 끝까지 눌러 볼 수 있다 (새로 고침하면 처음으로 돌아간다).
 import type { ReadingApi } from '../api/client';
 import { ApiError } from '../api/errors';
 import type {
+  BookQuotesResponse,
   BookResponse,
   BookSummary,
   HomeResponse,
+  MeResponse,
+  MyBooksResponse,
+  NotificationSettingResponse,
   PromptResponse,
   QuoteCreateResponse,
   QuoteDetailResponse,
@@ -24,9 +29,10 @@ const books = {
   nim: { id: 1, title: '님의 침묵', author: '한용운' },
   sky: { id: 2, title: '하늘과 바람과 별과 시', author: '윤동주' },
   azalea: { id: 3, title: '진달래꽃', author: '김소월' },
+  wings: { id: 4, title: '날개', author: '이상' },
 } satisfies Record<string, BookSummary>;
 
-/** 서버 FakeBookSearchClient.POOL 과 같은 8권. 앞 3권은 위 `books` 와 같은 id 다 */
+/** 서버 FakeBookSearchClient.POOL 과 같은 8권. 앞 4권은 위 `books` 와 같은 id 다 */
 const bookPool: BookResponse[] = [
   { id: 1, title: '님의 침묵', author: '한용운', publisher: '회동서관', coverUrl: null, source: 'FAKE' },
   {
@@ -64,10 +70,17 @@ export interface FakeScenario {
   failAll: boolean;
 }
 
-/** B4→B5 에서 저장한 글귀 (새로운 것이 앞) */
+/** 글귀 1개와 그 생각들 (미리 들어 있는 것과 이번 실행에서 저장한 것 모두 이 모양) */
 interface SavedQuote {
   quote: QuoteSummary;
   reflections: ReflectionResponse[];
+}
+
+/** D2 문장 고치기로 바뀐 값 (미리 들어 있는 글귀는 다시 만들어지므로 따로 기억한다) */
+interface QuoteEdit {
+  text: string;
+  page: number | null;
+  book: BookSummary | null;
 }
 
 interface FakeStore {
@@ -80,6 +93,16 @@ interface FakeStore {
   savedQuotes: SavedQuote[];
   /** 직접 적어 만든 책 */
   manualBooks: BookSummary[];
+  /** D2 에서 지운 글귀 id (soft delete 처럼 어디서도 보이지 않는다) */
+  deletedQuoteIds: Set<number>;
+  /** D2 에서 고친 글귀 */
+  edits: Map<number, QuoteEdit>;
+  /** 알림 시각. null 이면 꺼짐 */
+  notifyTime: string | null;
+  /** 동의했고 철회하지 않음 */
+  notifyAgreed: boolean;
+  /** D4 "내 문장 모두 지우기" 뒤 — 새 사용자처럼 글귀가 없고 오늘의 문장도 없다 */
+  wiped: boolean;
   nextQuoteId: number;
   nextReflectionId: number;
   nextBookId: number;
@@ -95,28 +118,30 @@ const defaultScenario: FakeScenario = {
 const FIRST_SAVED_QUOTE_ID = 201;
 const FIRST_MANUAL_BOOK_ID = 101;
 
-const store: FakeStore = {
-  scenario: { ...defaultScenario },
-  reviewedToday: false,
-  todayReflection: null,
-  savedQuotes: [],
-  manualBooks: [],
-  nextQuoteId: FIRST_SAVED_QUOTE_ID,
-  nextReflectionId: 1001,
-  nextBookId: FIRST_MANUAL_BOOK_ID,
-};
+function freshStore(scenario: FakeScenario): FakeStore {
+  return {
+    scenario,
+    reviewedToday: false,
+    todayReflection: null,
+    savedQuotes: [],
+    manualBooks: [],
+    deletedQuoteIds: new Set(),
+    edits: new Map(),
+    notifyTime: scenario.notifyAgreed ? '21:00' : null,
+    notifyAgreed: scenario.notifyAgreed,
+    wiped: false,
+    nextQuoteId: FIRST_SAVED_QUOTE_ID,
+    nextReflectionId: 1001,
+    nextBookId: FIRST_MANUAL_BOOK_ID,
+  };
+}
+
+let store: FakeStore = freshStore({ ...defaultScenario });
 
 /** 테스트와 시연이 가짜 상태를 바꾸는 유일한 입구 */
 export const fakeState = {
   reset(overrides: Partial<FakeScenario> = {}): void {
-    store.scenario = { ...defaultScenario, ...overrides };
-    store.reviewedToday = false;
-    store.todayReflection = null;
-    store.savedQuotes = [];
-    store.manualBooks = [];
-    store.nextQuoteId = FIRST_SAVED_QUOTE_ID;
-    store.nextReflectionId = 1001;
-    store.nextBookId = FIRST_MANUAL_BOOK_ID;
+    store = freshStore({ ...defaultScenario, ...overrides });
   },
 };
 
@@ -126,7 +151,7 @@ const SAVED_DAYS_AGO = 21;
 
 function buildTodayQuote(now: Date): QuoteSummary {
   const done = store.reviewedToday;
-  return {
+  return applyEdit({
     id: TODAY_QUOTE_ID,
     text: '우리는 만날 때에 떠날 것을 염려하는 것과 같이 떠날 때에 다시 만날 것을 믿습니다.',
     page: 12,
@@ -137,7 +162,12 @@ function buildTodayQuote(now: Date): QuoteSummary {
     nextReviewAt: done ? toIsoDate(addDays(now, NEXT_INTERVAL_DAYS)) : toIsoDate(now),
     lastReviewedAt: done ? now.toISOString() : daysAgo(SAVED_DAYS_AGO - 7, now),
     createdAt: daysAgo(SAVED_DAYS_AGO, now),
-  };
+  });
+}
+
+function applyEdit(quote: QuoteSummary): QuoteSummary {
+  const edit = store.edits.get(quote.id);
+  return edit ? { ...quote, text: edit.text, page: edit.page, book: edit.book } : quote;
 }
 
 /** 시안 C3 타임라인: 처음 저장한 날 · 하루 뒤 · 사흘 뒤 (일주일 뒤는 건너뛴 것으로 둔다) */
@@ -164,10 +194,16 @@ function buildPastReflections(now: Date): ReflectionResponse[] {
   ];
 }
 
+function todayAvailable(): boolean {
+  return !store.wiped && !store.deletedQuoteIds.has(TODAY_QUOTE_ID);
+}
+
 export function buildFakeToday(now: Date = new Date()): TodayResponse {
   const date = toIsoDate(now);
   const kind = store.scenario.todayKind;
-  if (kind === 'NONE') return { date, kind: 'NONE', quote: null, starter: null };
+  if (kind === 'NONE' || (kind !== 'STARTER' && !todayAvailable())) {
+    return { date, kind: 'NONE', quote: null, starter: null };
+  }
   if (kind === 'STARTER') {
     return {
       date,
@@ -187,59 +223,94 @@ export function buildFakeToday(now: Date = new Date()): TodayResponse {
   return { date, kind: done ? 'DONE' : 'QUOTE', quote, starter: null };
 }
 
-/** 시안 D1 "최근 저장한 문장"에 미리 들어 있는 글귀 3개 (오늘의 문장 포함) */
-function buildSeedRecentQuotes(now: Date): RecentQuote[] {
-  const todayQuote = buildTodayQuote(now);
-  return [
-    {
-      id: TODAY_QUOTE_ID,
-      text: todayQuote.text,
-      book: books.nim,
-      reflectionCount: 3 + (store.todayReflection ? 1 : 0),
-      nextReviewAt: toIsoDate(addDays(now, 19)),
-      createdAt: todayQuote.createdAt,
-    },
-    {
-      id: 102,
-      text: '별 하나에 추억과 별 하나에 사랑과 별 하나에 쓸쓸함과',
-      book: books.sky,
-      reflectionCount: 1,
-      nextReviewAt: toIsoDate(addDays(now, 1)),
-      createdAt: daysAgo(2, now),
-    },
-    {
-      id: 103,
-      text: '나 보기가 역겨워 가실 때에는 말없이 고이 보내 드리우리다',
-      book: books.azalea,
-      reflectionCount: 2,
-      nextReviewAt: toIsoDate(addDays(now, 3)),
-      createdAt: daysAgo(4, now),
-    },
-  ];
+function seedQuote(
+  id: number,
+  text: string,
+  book: BookSummary,
+  savedDaysAgo: number,
+  nextInDays: number,
+  reflectionBodies: string[],
+  now: Date,
+): SavedQuote {
+  const reflections = reflectionBodies.map((body, i) => ({
+    id: id * 10 + i,
+    body,
+    reviewStageAtWrite: i,
+    createdAt: daysAgo(savedDaysAgo - i, now),
+  }));
+  return {
+    quote: applyEdit({
+      id,
+      text,
+      page: null,
+      book,
+      inputType: 'MANUAL',
+      reviewStage: reflections.length,
+      reviewCount: Math.max(0, reflections.length - 1),
+      nextReviewAt: toIsoDate(addDays(now, nextInDays)),
+      lastReviewedAt: reflections.length > 1 ? daysAgo(savedDaysAgo - reflections.length + 1, now) : null,
+      createdAt: daysAgo(savedDaysAgo, now),
+    }),
+    reflections,
+  };
 }
 
-/** 서버 `GET /api/home` 과 같이 최근 5개. 이번 실행에서 저장한 글귀가 맨 앞에 온다 */
-const HOME_RECENT_LIMIT = 5;
+/** 미리 들어 있는 글귀 (시안 D1 "최근 저장한 문장" 3개 + D3 의 네 번째 책 『날개』). 오늘의 문장이 첫 번째 */
+function buildSeedQuotes(now: Date): SavedQuote[] {
+  if (store.scenario.noRecentQuotes || store.wiped) return [];
+  const todayReflections = buildPastReflections(now);
+  if (store.todayReflection) todayReflections.push(store.todayReflection);
+  const today: SavedQuote = { quote: buildTodayQuote(now), reflections: todayReflections };
+  return [
+    today,
+    seedQuote(
+      102,
+      '별 하나에 추억과 별 하나에 사랑과 별 하나에 쓸쓸함과',
+      books.sky,
+      2,
+      1,
+      ['별마다 이름을 붙이던 밤이 나에게도 있었다.'],
+      now,
+    ),
+    seedQuote(
+      103,
+      '나 보기가 역겨워 가실 때에는 말없이 고이 보내 드리우리다',
+      books.azalea,
+      4,
+      3,
+      ['보내 주는 쪽이 더 어른이다.', '말없이, 가 제일 어렵다.'],
+      now,
+    ),
+    seedQuote(104, '한 번만 더 날아 보자꾸나.', books.wings, 9, 12, ['끝 문장인데 시작처럼 읽힌다.'], now),
+  ].filter((s) => !store.deletedQuoteIds.has(s.quote.id));
+}
 
-export function buildFakeHome(now: Date = new Date()): HomeResponse {
-  const saved: RecentQuote[] = store.savedQuotes.map(({ quote, reflections }) => ({
+/** 이번 실행에서 저장한 것(새것이 앞) + 미리 들어 있는 것. 지운 글귀는 빠진다 */
+function allQuotes(now: Date): SavedQuote[] {
+  const saved = store.savedQuotes.filter((s) => !store.deletedQuoteIds.has(s.quote.id));
+  return [...saved, ...buildSeedQuotes(now)];
+}
+
+function toRecent({ quote, reflections }: SavedQuote): RecentQuote {
+  return {
     id: quote.id,
     text: quote.text,
     book: quote.book,
     reflectionCount: reflections.length,
     nextReviewAt: quote.nextReviewAt,
     createdAt: quote.createdAt,
-  }));
-  const seed = store.scenario.noRecentQuotes ? [] : buildSeedRecentQuotes(now);
-  const recentQuotes = [...saved, ...seed].slice(0, HOME_RECENT_LIMIT);
+  };
+}
 
+/** 서버 `GET /api/home` 과 같이 최근 5개. 이번 실행에서 저장한 글귀가 맨 앞에 온다 */
+const HOME_RECENT_LIMIT = 5;
+
+export function buildFakeHome(now: Date = new Date()): HomeResponse {
   return {
     today: buildFakeToday(now),
-    recentQuotes,
+    recentQuotes: allQuotes(now).map(toRecent).slice(0, HOME_RECENT_LIMIT),
     // 기본은 알림을 거절한 사용자 → 홈에 찜하기 안내가 보인다 (시안 D1 메모)
-    notification: store.scenario.notifyAgreed
-      ? { notifyTime: '21:00', notifyAgreed: true }
-      : { notifyTime: null, notifyAgreed: false },
+    notification: { notifyTime: store.notifyTime, notifyAgreed: store.notifyAgreed },
   };
 }
 
@@ -257,6 +328,25 @@ async function simulate(): Promise<void> {
   }
 }
 
+function notFound(): ApiError {
+  return new ApiError(404, { code: 'QUOTE_NOT_FOUND', message: '글귀를 찾을 수 없습니다.' });
+}
+
+function findBook(bookId: number): BookSummary | null {
+  const pooled = bookPool.find((b) => b.id === bookId);
+  if (pooled) return { id: pooled.id, title: pooled.title, author: pooled.author };
+  return store.manualBooks.find((b) => b.id === bookId) ?? null;
+}
+
+function notificationResponse(): NotificationSettingResponse {
+  return {
+    notifyTime: store.notifyTime,
+    notifyAgreed: store.notifyAgreed,
+    notifyAgreedAt: store.notifyAgreed ? new Date().toISOString() : null,
+    notifyRevokedAt: null,
+  };
+}
+
 export const fakeApi: ReadingApi = {
   async getHome() {
     await simulate();
@@ -270,9 +360,7 @@ export const fakeApi: ReadingApi = {
 
   async getPrompt(quoteId): Promise<PromptResponse> {
     await simulate();
-    if (quoteId !== TODAY_QUOTE_ID) {
-      throw new ApiError(404, { code: 'QUOTE_NOT_FOUND', message: '글귀를 찾을 수 없습니다.' });
-    }
+    if (quoteId !== TODAY_QUOTE_ID || !todayAvailable()) throw notFound();
     return {
       quoteId,
       reviewStage: 3,
@@ -285,9 +373,7 @@ export const fakeApi: ReadingApi = {
   async postReflection(quoteId, request): Promise<ReflectionResult> {
     await simulate();
     const now = new Date();
-    if (quoteId !== TODAY_QUOTE_ID) {
-      throw new ApiError(404, { code: 'QUOTE_NOT_FOUND', message: '글귀를 찾을 수 없습니다.' });
-    }
+    if (quoteId !== TODAY_QUOTE_ID || !todayAvailable()) throw notFound();
     if (store.reviewedToday || store.scenario.todayKind === 'DONE') {
       const next = buildTodayQuote(now).nextReviewAt;
       throw new ApiError(409, {
@@ -312,15 +398,50 @@ export const fakeApi: ReadingApi = {
 
   async getQuote(quoteId): Promise<QuoteDetailResponse> {
     await simulate();
+    const found = allQuotes(new Date()).find((s) => s.quote.id === quoteId);
+    if (!found) throw notFound();
+    return { quote: found.quote, reflections: [...found.reflections] };
+  },
+
+  async updateQuote(quoteId, request): Promise<QuoteSummary> {
+    await simulate();
     const now = new Date();
-    const saved = store.savedQuotes.find((s) => s.quote.id === quoteId);
-    if (saved) return { quote: saved.quote, reflections: [...saved.reflections] };
-    if (quoteId !== TODAY_QUOTE_ID) {
-      throw new ApiError(404, { code: 'QUOTE_NOT_FOUND', message: '글귀를 찾을 수 없습니다.' });
+    const found = allQuotes(now).find((s) => s.quote.id === quoteId);
+    if (!found) throw notFound();
+    const text = request.text.trim();
+    if (text.length === 0 || text.length > 2000) {
+      throw new ApiError(400, { code: 'BAD_REQUEST', message: '문장을 입력해 주세요.' });
     }
-    const reflections = buildPastReflections(now);
-    if (store.todayReflection) reflections.push(store.todayReflection);
-    return { quote: buildTodayQuote(now), reflections };
+    if (request.bookId !== null && request.book !== null) {
+      throw new ApiError(400, { code: 'BOOK_CONFLICT', message: '책은 하나만 보낼 수 있습니다.' });
+    }
+    let book: BookSummary | null = null;
+    if (request.bookId !== null) {
+      book = findBook(request.bookId);
+      if (!book) throw new ApiError(400, { code: 'BOOK_NOT_FOUND', message: '책을 찾을 수 없습니다.' });
+    } else if (request.book !== null) {
+      book = {
+        id: store.nextBookId++,
+        title: request.book.title.trim(),
+        author: request.book.author?.trim() || null,
+      };
+      store.manualBooks.push(book);
+    }
+    const edit: QuoteEdit = { text, page: request.page, book };
+    const saved = store.savedQuotes.find((s) => s.quote.id === quoteId);
+    if (saved) {
+      saved.quote = { ...saved.quote, ...edit };
+      return saved.quote;
+    }
+    store.edits.set(quoteId, edit);
+    return { ...found.quote, ...edit };
+  },
+
+  async deleteQuote(quoteId) {
+    await simulate();
+    const found = allQuotes(new Date()).find((s) => s.quote.id === quoteId);
+    if (!found) throw notFound();
+    store.deletedQuoteIds.add(quoteId);
   },
 
   async searchBooks(query) {
@@ -337,33 +458,26 @@ export const fakeApi: ReadingApi = {
 
   async getRecentBooks() {
     await simulate();
-    const now = new Date();
-    // 내 글귀가 최근에 붙은 순. 이번 실행에서 저장한 글귀의 책 → 미리 들어 있는 글귀의 책
-    const seed = store.scenario.noRecentQuotes ? [] : buildSeedRecentQuotes(now);
-    const ordered = [
-      ...store.savedQuotes.map((s) => ({ book: s.quote.book, at: s.quote.createdAt })),
-      ...seed.map((q) => ({ book: q.book, at: q.createdAt })),
-    ];
-    const byId = new Map<number, RecentBook>();
-    for (const { book, at } of ordered) {
-      if (!book) continue;
-      const existing = byId.get(book.id);
-      if (existing) {
-        existing.quoteCount += 1;
-        continue;
-      }
-      const pooled = bookPool.find((b) => b.id === book.id);
-      byId.set(book.id, {
-        id: book.id,
-        title: book.title,
-        author: book.author,
-        publisher: pooled?.publisher ?? null,
-        coverUrl: pooled?.coverUrl ?? null,
-        quoteCount: 1,
-        lastQuoteAt: at,
-      });
+    // 내 글귀가 최근에 붙은 순 (allQuotes 가 이미 새것이 앞)
+    return { books: groupByBook(allQuotes(new Date())).slice(0, 5) };
+  },
+
+  async getMyBooks(): Promise<MyBooksResponse> {
+    await simulate();
+    const quotes = allQuotes(new Date());
+    // 서버 `GET /api/books/mine`: 글귀 많은 순
+    const books = groupByBook(quotes).sort((a, b) => b.quoteCount - a.quoteCount);
+    return { books, withoutBook: quotes.filter((q) => q.quote.book === null).length };
+  },
+
+  async getBookQuotes(bookId): Promise<BookQuotesResponse> {
+    await simulate();
+    const quotes = allQuotes(new Date()).filter((s) => (s.quote.book?.id ?? null) === bookId);
+    const book = bookId === null ? null : (quotes[0]?.quote.book ?? findBook(bookId));
+    if (bookId !== null && !book) {
+      throw new ApiError(404, { code: 'BOOK_NOT_FOUND', message: '책을 찾을 수 없습니다.' });
     }
-    return { books: [...byId.values()].slice(0, 5) };
+    return { book, quotes: quotes.map(toRecent) };
   },
 
   async createQuote(request): Promise<QuoteCreateResponse> {
@@ -378,13 +492,8 @@ export const fakeApi: ReadingApi = {
     }
     let book: BookSummary | null = null;
     if (request.bookId !== null) {
-      const found =
-        bookPool.find((b) => b.id === request.bookId) ??
-        store.manualBooks.find((b) => b.id === request.bookId);
-      if (!found) {
-        throw new ApiError(400, { code: 'BOOK_NOT_FOUND', message: '책을 찾을 수 없습니다.' });
-      }
-      book = { id: found.id, title: found.title, author: found.author };
+      book = findBook(request.bookId);
+      if (!book) throw new ApiError(400, { code: 'BOOK_NOT_FOUND', message: '책을 찾을 수 없습니다.' });
     } else if (request.book !== null) {
       const title = request.book.title.trim();
       if (title.length === 0) {
@@ -417,9 +526,7 @@ export const fakeApi: ReadingApi = {
   async addFirstReflection(quoteId, body) {
     await simulate();
     const saved = store.savedQuotes.find((s) => s.quote.id === quoteId);
-    if (!saved) {
-      throw new ApiError(404, { code: 'QUOTE_NOT_FOUND', message: '글귀를 찾을 수 없습니다.' });
-    }
+    if (!saved) throw notFound();
     const trimmed = body.trim();
     if (!trimmed) return null;
     const reflection: ReflectionResponse = {
@@ -431,4 +538,64 @@ export const fakeApi: ReadingApi = {
     saved.reflections.push(reflection);
     return reflection;
   },
+
+  async getMe(): Promise<MeResponse> {
+    await simulate();
+    return {
+      notifyTime: store.notifyTime,
+      notifyAgreed: store.notifyAgreed,
+      onboarded: allQuotes(new Date()).length > 0,
+      createdAt: daysAgo(SAVED_DAYS_AGO, new Date()),
+    };
+  },
+
+  async updateNotification(request): Promise<NotificationSettingResponse> {
+    await simulate();
+    if (request.enabled) {
+      if (!request.notifyTime) {
+        throw new ApiError(400, {
+          code: 'NOTIFY_TIME_REQUIRED',
+          message: '알림을 켜려면 알림 시각(HH:mm)이 필요합니다.',
+        });
+      }
+      store.notifyTime = request.notifyTime.slice(0, 5);
+      store.notifyAgreed = true;
+    } else {
+      store.notifyTime = null;
+      store.notifyAgreed = false;
+    }
+    return notificationResponse();
+  },
+
+  async deleteMe() {
+    await simulate();
+    // 서버는 users 행을 지우고 cascade 로 전부 지운다. 같은 anonKey 로 다시 들어오면 새 사용자
+    store = freshStore({ ...store.scenario, notifyAgreed: false });
+    store.wiped = true;
+  },
 };
+
+/** 글귀 목록을 책별로 묶는다 (처음 나온 순서 유지) */
+function groupByBook(quotes: SavedQuote[]): RecentBook[] {
+  const byId = new Map<number, RecentBook>();
+  for (const { quote } of quotes) {
+    const book = quote.book;
+    if (!book) continue;
+    const existing = byId.get(book.id);
+    if (existing) {
+      existing.quoteCount += 1;
+      continue;
+    }
+    const pooled = bookPool.find((b) => b.id === book.id);
+    byId.set(book.id, {
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      publisher: pooled?.publisher ?? null,
+      coverUrl: pooled?.coverUrl ?? null,
+      quoteCount: 1,
+      lastQuoteAt: quote.createdAt,
+    });
+  }
+  return [...byId.values()];
+}
