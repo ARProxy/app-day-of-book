@@ -2,11 +2,13 @@
 // 맨 위: 오늘 돌아온 문장(누르면 C1 곱씹기) / 알림 거절자에게만 찜하기 안내 / 최근 저장한 문장 / 설정 / 아래 고정 "+ 문장 저장"
 import { css } from '@emotion/react';
 import { Button, FixedBottomCTA, Loader, Text, TextButton } from '@toss/tds-mobile';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { useHomeQuery } from '../api/queries';
 import type { HomeResponse, TodayResponse } from '../api/types';
-import { QuoteCard, formatSource } from '../components/QuoteCard';
+import { QuoteCard, formatSource, formatWork } from '../components/QuoteCard';
 import { QuoteRow, quoteList } from '../components/QuoteRow';
+import { endIntroSave, hasFinishedIntro } from '../lib/intro';
 import { hasAskedNotification } from '../lib/notificationAsk';
 import { routes, type QuoteScreenState } from '../app/routes';
 
@@ -58,6 +60,15 @@ const centered = css`
 export function HomeScreen() {
   const navigate = useNavigate();
   const home = useHomeQuery();
+
+  // 처음 사용자(저장한 문장이 없고 첫 화면 A1~A4 를 끝내지 않음)는 A1 로 보낸다 (흐름도 "처음 → A1", lib/intro.ts).
+  // 홈에 들어왔으면 A3 에서 시작한 "첫 저장 중" 표시는 끝난 것이다.
+  const firstVisit = home.data !== undefined && home.data.recentQuotes.length === 0 && !hasFinishedIntro();
+  useEffect(() => {
+    if (firstVisit) navigate(routes.welcome, { replace: true });
+    else endIntroSave();
+  }, [firstVisit, navigate]);
+  if (firstVisit) return null;
 
   return (
     <main css={page}>
@@ -168,7 +179,7 @@ function TodayCard({ today, onPress }: { today: TodayResponse | null; onPress: (
       <QuoteCard
         label="오늘의 문장"
         text={s.text}
-        source={`${formatSource(s.author, s.work)} · 눌러서 곱씹기 ›`}
+        source={`${formatWork(s.author, s.work)} · 눌러서 곱씹기 ›`}
         onPress={onPress}
       />
     );

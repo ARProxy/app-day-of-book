@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Providers } from '../app/Providers';
 import { fakeLatencyMs, fakeState, type FakeScenario } from '../fake/fakeApi';
+import { clearIntro, markIntroFinished } from '../lib/intro';
 import { clearNotificationAsked, markNotificationAsked } from '../lib/notificationAsk';
 import { HomeScreen } from './HomeScreen';
 
@@ -25,6 +26,7 @@ describe('D1 홈', () => {
   beforeEach(() => {
     fakeLatencyMs.value = 0;
     clearNotificationAsked();
+    clearIntro();
   });
 
   it('오늘 돌아온 문장과 최근 문장, 저장 버튼을 보여 준다', async () => {
@@ -63,7 +65,8 @@ describe('D1 홈', () => {
     });
   });
 
-  it('최근 저장한 문장이 없으면 첫 저장을 권한다', async () => {
+  it('첫 화면을 끝낸 사용자에게 저장한 문장이 없으면 첫 저장을 권한다', async () => {
+    markIntroFinished();
     renderHome({ noRecentQuotes: true });
     expect(await screen.findByText(/아직 저장한 문장이 없어요/)).toBeInTheDocument();
     expect(screen.queryByText(/별 하나에 추억과/)).not.toBeInTheDocument();

@@ -70,3 +70,11 @@
 - 판정 승인. build·test(61개)·lint 직접 실행 통과, 시안 D2~D4와 문구·순서·버튼 대조 일치, 개발 흔적·비밀값·새 의존성 0건.
 - 예산 때문에 D4·테스트·D2/D3 머리말과 grep 위주로 압축 검토. BookQuotesScreen·NotifyTimeScreen·TimeChips 본문, 실기기, TDS Switch 존재는 확인 못 함.
 - 인계: D3 중간 화면·자체 ToggleSwitch는 디자이너·프론트 확인(D-E7, D-I16). 탈퇴 후 세션 재발급은 D-I5e.
+
+
+## 2026-11-26 04:00 · D-I5d2
+- 목표: 첫 사용자 흐름(A1~A4) 리뷰, 출시 품질 기준 7개 확인 (Codex 로그인 전이라 대체 리뷰).
+- 한 일: build·test(68개)·lint 통과 확인, 시안 A1~A5와 Welcome*.tsx 문구·버튼·순서 대조, HomeScreen 분기·intro.ts·B5→A4 확인.
+- 결정: 승인. 세 검증 통과, 시안 일치, 차이는 frontend-stack.md 14절에 기록됨.
+- 문제: fakeApi.ts 57행 주석 부정확(가짜 문장이 V3에 없음), 14절 표에 A2 남기기 비활성 누락. 후속으로 넘김.
+- 확인 못 한 것: 토스 실기기 동의 창, WebView 저장소 유지.

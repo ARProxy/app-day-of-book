@@ -53,3 +53,12 @@
 - **바로잡은 실수**: `TextButton`·`Text`에 `css` prop을 바로 넘겼던 것을 자식 span·`color` prop으로 바꿈(TDS가 className을 받는지 미확인). `DEFAULT_NOTIFY_TIME`을 두 곳에 정의했다가 `notificationFlow.ts` 하나로 모음
 - **확인 못 한 것**: TDS Mobile `Switch`의 존재·props(node_modules가 컨테이너에만 있어 못 봄) → 직접 만든 `ToggleSwitch`(코드 규칙 위반 가능, 확인되면 한 파일 교체). 토스 앱에서 동의 창이 D4 토글·시각 저장에서 뜨는지, `type="time"`이 기기 시각 선택기를 띄우는지. 실제 서버에서 `DELETE /api/me` 뒤 토큰 401 → 세션 재발급은 D-I5e 과제. 검증: build(ait 포함)·test 61개·lint·format:check 모두 통과(컨테이너)
 - **인계**: D-I5d2(A1~A5)는 `TimeChips`·`notificationFlow.askNotificationAgreement()`를 재사용하면 된다. backend에 `GET /api/quotes?bookId={id|none}` 추가 요청. 디자이너·대표 확인 후보 4개(D3 중간 목록, D2 문장만 고치기, D4 로그인 줄 숨김, D4 시각 화면)는 13절 표 끝
+
+## 2026-11-26 04:00 · D-I5d2
+
+- **목표**: 첫 사용자 흐름(시안 A1 첫 화면 → A2 곱씹기 체험 → A3 첫 저장 권하기 → A4 돌아올 시각 → A5 알림 동의)을 가짜 데이터로 끝까지 눌러 볼 수 있게 만들고 build·test·lint를 통과시킨다
+- **한 일과 결정**: 백로그 품질 기준 7개·시안 A1~A5·흐름도 A절·서버 `StarterController`·`V3__starter_quotes.sql`을 먼저 읽었다. API 1개(`getStarter`, `GET /api/starter`)를 `client.ts`·`queries.ts`·`fakeApi.ts`에 추가, 화면 4개(`WelcomeScreen`·`WelcomeReflectScreen`·`WelcomeSaveScreen`·`WelcomeTimeScreen`), 상태 모듈 `lib/intro.ts`(첫 화면 끝냄 = localStorage, A3에서 저장 시작 = sessionStorage), B1·A3 공용 `components/MethodOptions`. 진입은 홈이 "저장한 문장 없음 + 끝냄 표시 없음"일 때 A1로 보내는 방식(서버에 "첫 화면을 봤는가"가 없음). B5 완료는 A3에서 시작한 저장일 때만 A4로(흐름도 "처음이면 A4"). D4 모두 지우기(탈퇴) 뒤에는 표시를 지워 A1부터. A5는 토스 창이라 화면을 만들지 않고 가짜 모드는 바로 동의. 시안과 다른 곳: A1 예시 문장 「서시」→「별 헤는 밤」(서버 선정 기준이 「서시」를 제외), A2 안내 문구를 "저장되지 않아요"로(starter 생각 저장 API 없음), A4 괜찮아요에 "물어봤음" 표시(홈 찜하기 안내가 보이게). 모두 `frontend-stack.md` 14절
+- **문제와 해결**: 흐름 테스트 1개 실패 — A4에서 동의한 뒤 홈에 찜하기 안내가 보였다. 원인은 홈 쿼리가 A4 동안 비활성이라 `invalidateQueries`가 stale 표시만 남기고, 홈 첫 렌더에 옛 `notifyAgreed:false`가 잠깐 보인 것(실제 UX에서도 깜빡임). `useUpdateNotificationMutation`에 `refetchType: 'all'`을 넣어 비활성 캐시도 다시 받게 해서 해결. Prettier가 2개 파일을 고쳐 build·lint·format:check 다시 확인
+- **바로잡은 실수**: 주석 오타("오른쇽") 수정. 테스트에 장난스러운 `'괜찾아요'.replace(...)`를 썼다가 평문으로 고침. D-I5d1의 "모두 지우기 → 홈 빈 상태" 테스트와 홈 "최근 문장 없음" 테스트는 새 진입 규칙에 맞게 고쳤다(각각 A1로 감 / 끝냄 표시 뒤 빈 상태)
+- **확인 못 한 것**: 토스 앱에서 A4 "받을게요"가 실제 동의 창을 띄우는지, 토스가 미니앱을 열 때 피처 주소가 항상 `/`인지(홈에서 A1로 가르는 전제), localStorage·sessionStorage가 토스 WebView에서 유지되는지(안 되면 매번 A1). B2 "직접 쓸게요" 뒤 B1 뒤로는 `from`이 사라져 홈→A1로 돌아간다(막다른 곳은 아님). 검증: build(ait 포함, 번들 1.29MB)·test 68개·lint·format:check 통과(컨테이너)
+- **인계**: D-I14(backend)는 B5 첫 생각 409 건. A2 체험 생각을 저장하려면 서버에 starter 생각 저장 결정이 필요(대표·디자이너 후보). 가짜 데이터로 A1을 보려면 설정 → 내 문장 모두 지우기(README). 리뷰 포인트: `HomeScreen`의 `firstVisit` 분기와 `useEffect` 순서, `lib/intro.ts`의 두 저장소 구분, `CaptureDoneScreen.goHome`의 A4 분기

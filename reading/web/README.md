@@ -29,14 +29,22 @@ src/
               CaptureMethodScreen(B1), CapturePhotoScreen(B2 준비 중 안내), CaptureWriteScreen(B3m),
               CaptureBookScreen(B4, 여기서 POST /api/quotes), CaptureDoneScreen(B5),
               QuoteScreen(D2 문장 일기: 고치기·삭제), BooksScreen(D3), BookQuotesScreen(D3 → 책 한 권의 문장),
-              SettingsScreen(D4: 알림 켜기/끄기·시각·모두 지우기), NotifyTimeScreen(D4 → 돌아올 시각)
-              A1~A5 첫 사용자 흐름은 D-I5d2 에서
+              SettingsScreen(D4: 알림 켜기/끄기·시각·모두 지우기), NotifyTimeScreen(D4 → 돌아올 시각),
+              WelcomeScreen(A1 첫 화면), WelcomeReflectScreen(A2 곱씹기 체험), WelcomeSaveScreen(A3 첫 저장 권하기),
+              WelcomeTimeScreen(A4 돌아올 시각 · A5 동의 창은 토스가 띄움). 홈이 "저장한 문장 없음 + 첫 화면 안 끝냄"이면 A1 로 보낸다
   components/ QuoteCard(종이색·명조), QuoteRow, BookCover, ScreenHeader, Timeline, TimeChips, ToggleSwitch, StatusView,
-              ThoughtInput, TextInput — 모두 TDS 에 없거나 jsdom 에서 깨지거나(TextField) props 를 확인 못한 것(Switch)만
-  lib/        dates.ts, notificationAsk.ts(동의 창을 본 적이 있는지), notificationFlow.ts(동의 창 띄우기 공통 절차)
+              MethodOptions(B1·A3 의 선택 카드 줄), ThoughtInput, TextInput
+              — 모두 TDS 에 없거나 jsdom 에서 깨지거나(TextField) props 를 확인 못한 것(Switch)만
+  lib/        dates.ts, notificationAsk.ts(동의 창을 본 적이 있는지), notificationFlow.ts(동의 창 띄우기 공통 절차),
+              intro.ts(첫 화면을 끝냈는지 · A3 에서 저장을 시작했는지)
   test/       vitest setup (matchMedia 가짜, __appsInTossConstants 가짜, RTL cleanup)
 ```
 
 ## 환경 변수
 
 `.env.example` 참고. `VITE_API_BASE_URL` 이 비어 있으면 가짜 데이터로 돈다.
+
+## 가짜 데이터로 첫 사용자 흐름(A1~A4) 보기
+
+가짜 데이터의 기본 사용자는 문장 4개를 가진 기존 사용자라 홈이 바로 열린다. 첫 화면을 보려면 **설정(D4) → 내 문장 모두 지우기**를 누르면
+새 사용자가 되어 A1 부터 시작한다. 주소 `/welcome` 으로 바로 열어도 된다. 가짜 모드에서 A4 "받을게요"는 토스 동의 창 없이 바로 동의한 것으로 처리된다.

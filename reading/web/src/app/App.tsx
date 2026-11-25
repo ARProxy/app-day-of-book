@@ -14,6 +14,10 @@ import { ReflectScreen } from '../screens/ReflectScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { TimelineScreen } from '../screens/TimelineScreen';
 import { TodayScreen } from '../screens/TodayScreen';
+import { WelcomeReflectScreen } from '../screens/WelcomeReflectScreen';
+import { WelcomeSaveScreen } from '../screens/WelcomeSaveScreen';
+import { WelcomeScreen } from '../screens/WelcomeScreen';
+import { WelcomeTimeScreen } from '../screens/WelcomeTimeScreen';
 import { Providers } from './Providers';
 import { routes } from './routes';
 
@@ -36,7 +40,11 @@ export function AppRoutes() {
       <Route path={routes.settings} element={<SettingsScreen />} />
       <Route path={routes.settingsTime} element={<NotifyTimeScreen />} />
       <Route path="/quotes/:id" element={<QuoteScreen />} />
-      {/* A1~A5 첫 사용자 흐름은 D-I5d2 에서 */}
+      <Route path={routes.welcome} element={<WelcomeScreen />} />
+      <Route path={routes.welcomeReflect} element={<WelcomeReflectScreen />} />
+      <Route path={routes.welcomeSave} element={<WelcomeSaveScreen />} />
+      <Route path={routes.welcomeTime} element={<WelcomeTimeScreen />} />
+      {/* A5 알림 동의 창은 토스 앱이 띄운다 (WelcomeTimeScreen → sdk/notification.ts) */}
       <Route path="*" element={<Navigate to={routes.home} replace />} />
     </Routes>
   );

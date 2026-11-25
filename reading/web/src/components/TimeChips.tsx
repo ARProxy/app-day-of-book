@@ -1,5 +1,5 @@
 // 돌아올 시각 고르기 (시안 A4 `.chips`): 출근길 · 7:30 / 점심 · 12:30 / 자기 전 · 22:30 / 직접 고르기.
-// TDS Mobile 에 Chip 이 없어(frontend-stack.md 4절) 시안의 칩을 라디오 그룹으로 직접 만든다. A4(D-I5d2)와 D4 시각 바꾸기가 함께 쓴다.
+// TDS Mobile 에 Chip 이 없어(frontend-stack.md 4절) 시안의 칩을 라디오 그룹으로 직접 만든다. A4(`WelcomeTimeScreen`)와 D4 시각 바꾸기(`NotifyTimeScreen`)가 함께 쓴다.
 import { css } from '@emotion/react';
 import { useId, useState } from 'react';
 import { TextInput } from './TextInput';

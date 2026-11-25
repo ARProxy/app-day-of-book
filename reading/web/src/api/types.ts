@@ -92,6 +92,12 @@ export interface StarterQuote {
   question: string;
 }
 
+/** `GET /api/starter` (A1·A2). `/api/today`의 STARTER 와 같은 문장(같은 사용자·같은 날). 시작 묶음이 비어 있으면 `starter`는 null (서버 StarterController.StarterResponse) */
+export interface StarterResponse {
+  date: IsoDate;
+  starter: StarterQuote | null;
+}
+
 /** `GET /api/today` (C1). `quote.reviewCount + 1`이 "N번째로 돌아온 문장" */
 export interface TodayResponse {
   date: IsoDate;

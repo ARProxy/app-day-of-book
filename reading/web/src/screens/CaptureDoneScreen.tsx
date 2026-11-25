@@ -1,6 +1,7 @@
 // B5 저장 완료 — 시안 prototype.html 의 B5 를 따른다.
 // 뒤로 없음 · "문장 저장" / ✓ / "저장했어요 / 내일 다시 돌아와요" / 작은 글귀 카드(출처) / 입력칸 "지금 드는 생각이 있다면 한 줄 남겨도 돼요 (선택)" / CTA "완료"(홈)
 // 글귀는 B4 에서 이미 저장됐다. 첫 생각은 "완료"를 누를 때 보내고, 실패해도 홈으로 갈 수 있다 (글귀는 남아 있다).
+// 첫 사용 흐름의 A3 에서 저장을 시작했으면 "완료"는 홈 대신 A4(돌아올 시각)로 간다 (흐름도 "B5 → 처음이면 A4", lib/intro.ts).
 import { css } from '@emotion/react';
 import { FixedBottomCTA } from '@toss/tds-mobile';
 import { useEffect, useState } from 'react';
@@ -11,6 +12,7 @@ import { QuoteCard, formatSource } from '../components/QuoteCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { ThoughtInput } from '../components/ThoughtInput';
 import { formatMonthDay, formatUntil, parseIsoDate } from '../lib/dates';
+import { isIntroSaveInProgress } from '../lib/intro';
 import { routes, type CaptureDoneState } from '../app/routes';
 import { bigOk, center, heading, page, small } from './screenStyles';
 
@@ -55,7 +57,8 @@ function Done({ quote }: { quote: QuoteSummary }) {
   const reflect = useFirstReflectionMutation(quote.id);
   const [body, setBody] = useState('');
   const trimmed = body.trim();
-  const goHome = () => navigate(routes.home, { replace: true });
+  const goHome = () =>
+    navigate(isIntroSaveInProgress() ? routes.welcomeTime : routes.home, { replace: true });
 
   const finish = () => {
     if (reflect.isPending) return;

@@ -17,7 +17,16 @@ export const routes = {
   settings: '/settings', // D4 설정
   settingsTime: '/settings/time', // D4 → 돌아올 시각 바꾸기 (시안 A4 의 시각 선택 부분)
   quote: (id: number) => `/quotes/${id}`, // D2 문장 일기
+  welcome: '/welcome', // A1 첫 화면 (저장한 문장이 없는 첫 사용자를 홈이 여기로 보낸다)
+  welcomeReflect: '/welcome/reflect', // A2 곱씹기 체험
+  welcomeSave: '/welcome/save', // A3 내 문장 첫 저장 권하기
+  welcomeTime: '/welcome/time', // A4 돌아올 시각 정하기 (A5 동의 창은 토스가 띄운다)
 } as const;
+
+/** B1 로 들어올 때 뒤로 ‹ 가 돌아갈 곳. 없으면 홈 (시안 B1 의 뒤로는 D1, A3 에서 왔으면 A3) */
+export interface CaptureMethodState {
+  from: string;
+}
 
 /** D2 로 들어올 때 뒤로 ‹ 가 돌아갈 곳. 없으면 홈 (시안 D2 의 뒤로는 D1) */
 export interface QuoteScreenState {

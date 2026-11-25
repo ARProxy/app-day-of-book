@@ -1,59 +1,28 @@
 // B1 입력 방법 고르기 — 시안 prototype.html 의 B1 을 따른다.
-// 뒤로 ‹(홈) · "문장 저장" / "어떻게 넣을까요?" / 사진으로 찍기 · 앨범에서 고르기 · 직접 쓰기 / "카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요."
+// 뒤로 ‹(홈. A3 에서 왔으면 A3) · "문장 저장" / "어떻게 넣을까요?" / 사진으로 찍기 · 앨범에서 고르기 · 직접 쓰기 / "카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요."
 // 사진·앨범은 글자 추출(OCR, D-I7·D-I8)이 아직 없어 B2 에서 "준비 중"을 안내한다. 직접 쓰기만 끝까지 저장된다.
-import { css } from '@emotion/react';
-import { ListRow } from '@toss/tds-mobile';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import { MethodOptions, type MethodOption } from '../components/MethodOptions';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { routes, type CapturePhotoState } from '../app/routes';
+import { routes, type CaptureMethodState, type CapturePhotoState } from '../app/routes';
 import { heading, page, small } from './screenStyles';
 
-const options = css`
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-`;
-
-/** 시안 `.opt` — 회색 둥근 카드 한 줄. 아이콘 상자는 `.opt .ic` */
-const option = css`
-  background: #f2f4f6;
-  border-radius: 16px;
-  overflow: hidden;
-  @media (prefers-color-scheme: dark) {
-    background: #202027;
-  }
-`;
-
-const icon = css`
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: #ffffff;
-  display: grid;
-  place-items: center;
-  font-size: 20px;
-  @media (prefers-color-scheme: dark) {
-    background: #17171c;
-  }
-`;
-
-interface Method {
-  icon: string;
-  title: string;
-  description: string;
-  go: () => void;
+function readFrom(value: unknown): string {
+  if (typeof value !== 'object' || value === null) return routes.home;
+  const from = (value as Partial<CaptureMethodState>).from;
+  return typeof from === 'string' && from.startsWith('/') ? from : routes.home;
 }
 
 export function CaptureMethodScreen() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = readFrom(location.state);
   const goPhoto = (source: CapturePhotoState['source']) => {
     const state: CapturePhotoState = { source };
     navigate(routes.capturePhoto, { state });
   };
 
-  const methods: Method[] = [
+  const methods: MethodOption[] = [
     { icon: '📷', title: '사진으로 찍기', description: '종이책 페이지', go: () => goPhoto('camera') },
     {
       icon: '🖼',
@@ -71,28 +40,9 @@ export function CaptureMethodScreen() {
 
   return (
     <main css={page}>
-      <ScreenHeader title="문장 저장" onBack={() => navigate(routes.home)} />
+      <ScreenHeader title="문장 저장" onBack={() => navigate(from)} />
       <h2 css={heading}>어떻게 넣을까요?</h2>
-      <ul css={options}>
-        {methods.map((m) => (
-          <li key={m.title} css={option}>
-            <ListRow
-              as="div"
-              horizontalPadding="small"
-              verticalPadding="large"
-              border="none"
-              onClick={m.go}
-              left={
-                <span css={icon} aria-hidden="true">
-                  {m.icon}
-                </span>
-              }
-              contents={<ListRow.Texts type="2RowTypeA" top={m.title} bottom={m.description} />}
-              withArrow
-            />
-          </li>
-        ))}
-      </ul>
+      <MethodOptions options={methods} />
       <p css={small}>카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요.</p>
     </main>
   );

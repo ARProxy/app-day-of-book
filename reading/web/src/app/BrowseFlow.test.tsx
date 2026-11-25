@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeLatencyMs, fakeState, type FakeScenario } from '../fake/fakeApi';
 import { fakeAgreement } from '../fake/fakeNotification';
+import { clearIntro, hasFinishedIntro, markIntroFinished } from '../lib/intro';
 import { clearNotificationAsked, hasAskedNotification } from '../lib/notificationAsk';
 import { AppRoutes } from './App';
 import { Providers } from './Providers';
@@ -27,6 +28,7 @@ describe('둘러보기·설정 D1 → D2 → D3 → D4 (시안 prototype.html)',
     fakeAgreement.result = 'newAgreement';
     fakeAgreement.errorCode = null;
     clearNotificationAsked();
+    clearIntro();
   });
 
   it('홈 → 문장 줄(D2) → 뒤로 → 책별로 보기(D3) → 책 → 문장(D2) → 뒤로 → 뒤로 → 홈 → 설정(D4) → 뒤로 → 홈', async () => {
@@ -210,8 +212,9 @@ describe('둘러보기·설정 D1 → D2 → D3 → D4 (시안 prototype.html)',
     expect(await screen.findByText('매일 오후 12:30')).toBeInTheDocument();
   });
 
-  it('D4 내 문장 모두 지우기는 한 번 더 묻고, 지우면 홈이 빈 상태가 된다', async () => {
+  it('D4 내 문장 모두 지우기는 한 번 더 묻고, 지우면 새 사용자처럼 첫 화면(A1)으로 간다', async () => {
     const user = userEvent.setup();
+    markIntroFinished();
     renderApp('/settings');
 
     await user.click(await screen.findByText('내 문장 모두 지우기'));
@@ -221,8 +224,9 @@ describe('둘러보기·설정 D1 → D2 → D3 → D4 (시안 prototype.html)',
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: '모두 지우기' }));
 
-    expect(await screen.findByText(/아직 저장한 문장이 없어요/)).toBeInTheDocument();
-    expect(screen.getByText('오늘은 돌아온 문장이 없어요.')).toBeInTheDocument();
+    // 홈이 "저장한 문장 없음 + 첫 화면 안 봄"을 보고 A1 로 보낸다
+    expect(await screen.findByRole('heading', { name: /읽은 문장이\s*다시 돌아와요/ })).toBeInTheDocument();
+    expect(hasFinishedIntro()).toBe(false);
   });
 
   it('D4 불러오기에 실패하면 다시 시도와 홈 버튼을 보여 준다', async () => {

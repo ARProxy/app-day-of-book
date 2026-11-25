@@ -1,4 +1,4 @@
-// D4 → 돌아올 시각 바꾸기. 시안 D4 의 "돌아올 시각 바꾸기 ›"는 A4 로 가는데, A4 는 첫 사용 흐름(D-I5d2) 화면이라
+// D4 → 돌아올 시각 바꾸기. 시안 D4 의 "돌아올 시각 바꾸기 ›"는 A4 로 가는데, A4(`WelcomeTimeScreen`)는 첫 사용 흐름 화면이라
 // 여기서는 A4 의 시각 선택 부분(제목 · 설명 · 칩 · 안내)만 쓴다. 뒤로 ‹ 는 D4.
 // 알림이 꺼져 있으면 저장할 때 동의 창을 먼저 띄운다 (서버는 enabled=false 로 받은 시각을 저장하지 않는다, UserSettingsService).
 import { FixedBottomCTA } from '@toss/tds-mobile';

@@ -20,6 +20,8 @@ import type {
   RecentQuote,
   ReflectionResponse,
   ReflectionResult,
+  StarterQuote,
+  StarterResponse,
   TodayKind,
   TodayResponse,
 } from '../api/types';
@@ -50,6 +52,18 @@ const bookPool: BookResponse[] = [
   { id: 7, title: '메밀꽃 필 무렵', author: '이효석', publisher: '조광', coverUrl: null, source: 'FAKE' },
   { id: 8, title: '사랑하는 까닭', author: '한용운', publisher: null, coverUrl: null, source: 'FAKE' },
 ];
+
+/**
+ * 시작 묶음 문장 (A1·A2 첫 체험, C1 STARTER). 서버 `V3__starter_quotes.sql`에 있는 문장을 쓴다.
+ * 시안 A1 의 「서시」("죽는 날까지…")는 서버 선정 기준 2(죽음 묘사 제외, backend-design.md 9.1절)로 묶음에서 빠져 있어 쓰지 않는다.
+ */
+const starterQuote: StarterQuote = {
+  id: 1,
+  text: '별 하나에 추억과 별 하나에 사랑과 별 하나에 쓸쓸함과 별 하나에 동경과',
+  author: '윤동주',
+  work: '별 헤는 밤',
+  question: '요즘 별 하나에 붙이고 싶은 이름이 있나요?',
+};
 
 /** 서버 설계 7.1절의 간격 중 오늘(세 번째 돌아옴) 뒤 다음 간격 = 21일 → 시안 C4 "3주 뒤" */
 const NEXT_INTERVAL_DAYS = 21;
@@ -205,18 +219,7 @@ export function buildFakeToday(now: Date = new Date()): TodayResponse {
     return { date, kind: 'NONE', quote: null, starter: null };
   }
   if (kind === 'STARTER') {
-    return {
-      date,
-      kind: 'STARTER',
-      quote: null,
-      starter: {
-        id: 1,
-        text: '별 하나에 추억과 별 하나에 사랑과 별 하나에 쓸쓸함과 별 하나에 동경과',
-        author: '윤동주',
-        work: '별 헤는 밤',
-        question: '요즘 별 하나에 붙이고 싶은 이름이 있나요?',
-      },
-    };
+    return { date, kind: 'STARTER', quote: null, starter: { ...starterQuote } };
   }
   const quote = buildTodayQuote(now);
   const done = kind === 'DONE' || store.reviewedToday;
@@ -351,6 +354,11 @@ export const fakeApi: ReadingApi = {
   async getHome() {
     await simulate();
     return buildFakeHome();
+  },
+
+  async getStarter(): Promise<StarterResponse> {
+    await simulate();
+    return { date: toIsoDate(new Date()), starter: { ...starterQuote } };
   },
 
   async getToday() {

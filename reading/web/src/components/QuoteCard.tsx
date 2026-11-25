@@ -93,6 +93,11 @@ export function formatSource(author: string | null | undefined, title: string | 
   return '';
 }
 
+/** 시작 묶음 문장의 출처. 시(詩)라서 시안 A1 처럼 「 」 로 적는다. 예: "윤동주, 「별 헤는 밤」" */
+export function formatWork(author: string, work: string): string {
+  return `${author}, 「${work}」`;
+}
+
 export function QuoteCard({
   label: labelNode,
   text,

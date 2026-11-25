@@ -5,7 +5,7 @@ import { Badge, FixedBottomCTA } from '@toss/tds-mobile';
 import { useNavigate } from 'react-router';
 import { useTodayQuery } from '../api/queries';
 import type { TodayResponse } from '../api/types';
-import { QuoteCard, formatSource } from '../components/QuoteCard';
+import { QuoteCard, formatSource, formatWork } from '../components/QuoteCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { LoadingView, MessageView } from '../components/StatusView';
 import { formatAgo, formatOrdinal, parseIsoDate } from '../lib/dates';
@@ -53,7 +53,7 @@ function TodayBody({
         <Badge size="small" variant="weak" color="blue">
           처음 만나는 문장
         </Badge>
-        <QuoteCard text={s.text} source={formatSource(s.author, s.work)} size="large" />
+        <QuoteCard text={s.text} source={formatWork(s.author, s.work)} size="large" />
         <p css={small}>천천히 한 번 더 읽어 보세요.</p>
         <FixedBottomCTA onClick={onReflect}>곱씹기</FixedBottomCTA>
       </>

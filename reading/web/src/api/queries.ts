@@ -9,6 +9,7 @@ import type {
 
 export const queryKeys = {
   home: ['home'] as const,
+  starter: ['starter'] as const,
   today: ['today'] as const,
   me: ['me'] as const,
   prompt: (quoteId: number) => ['quotes', quoteId, 'prompt'] as const,
@@ -25,6 +26,15 @@ export function useHomeQuery() {
     queryKey: queryKeys.home,
     queryFn: () => api.getHome(),
     staleTime: 0,
+  });
+}
+
+/** A1·A2 첫 체험 문장. 서버가 같은 날 같은 문장을 주므로 A1 → A2 사이에 다시 받지 않는다 */
+export function useStarterQuery() {
+  return useQuery({
+    queryKey: queryKeys.starter,
+    queryFn: () => api.getStarter(),
+    staleTime: 60 * 60 * 1000,
   });
 }
 
@@ -163,15 +173,19 @@ export function useDeleteQuoteMutation(quoteId: number) {
   });
 }
 
-/** A4·D4 알림 켜기·끄기·시각. 홈(찜하기 안내 조건)과 내 상태 캐시를 비운다 */
+/**
+ * A4·D4 알림 켜기·끄기·시각. 홈(찜하기 안내 조건)과 내 상태 캐시를 다시 받는다.
+ * A4 에서는 홈이 화면에 없어(비활성) 기본값이면 stale 표시만 남고 홈에 들어간 첫 렌더에 옛 값(찜하기 안내)이 잠깐 보인다 →
+ * 비활성 캐시도 함께 다시 받아(`refetchType: 'all'`) 홈으로 넘어갈 때 이미 새 값이 있게 한다.
+ */
 export function useUpdateNotificationMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: NotificationSettingRequest) => api.updateNotification(request),
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.me }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.home }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.me, refetchType: 'all' }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.home, refetchType: 'all' }),
       ]);
     },
   });

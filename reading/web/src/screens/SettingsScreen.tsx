@@ -13,6 +13,8 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { LoadingView, MessageView } from '../components/StatusView';
 import { ToggleSwitch } from '../components/ToggleSwitch';
 import { formatClock } from '../lib/dates';
+import { clearIntro } from '../lib/intro';
+import { clearNotificationAsked } from '../lib/notificationAsk';
 import { askNotificationAgreement, DEFAULT_NOTIFY_TIME } from '../lib/notificationFlow';
 import { routes } from '../app/routes';
 import { page, small } from './screenStyles';
@@ -110,7 +112,14 @@ function SettingsBody({ me, onWiped }: { me: MeResponse; onWiped: () => void }) 
 
   const wipe = () => {
     if (busy) return;
-    deleteMe.mutate(undefined, { onSuccess: onWiped });
+    deleteMe.mutate(undefined, {
+      onSuccess: () => {
+        // 탈퇴 = 새 사용자. 기기에 남긴 첫 화면·알림 질문 표시도 지워 홈이 A1 부터 다시 보여 준다
+        clearIntro();
+        clearNotificationAsked();
+        onWiped();
+      },
+    });
   };
 
   return (

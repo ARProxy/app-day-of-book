@@ -26,6 +26,7 @@ import type {
   ReflectionRequest,
   ReflectionResponse,
   ReflectionResult,
+  StarterResponse,
   TodayResponse,
 } from './types';
 
@@ -33,6 +34,8 @@ import type {
 export interface ReadingApi {
   /** D1 홈: 오늘의 문장, 최근 문장 5개, 알림 상태 (`GET /api/home`) */
   getHome(): Promise<HomeResponse>;
+  /** A1·A2 첫 체험용 고전 문장 1개와 질문 (`GET /api/starter`). 생각은 저장할 수 없다 (시작 묶음은 내 글귀가 아님) */
+  getStarter(): Promise<StarterResponse>;
   /** C1 오늘 돌아온 문장 (`GET /api/today`) */
   getToday(): Promise<TodayResponse>;
   /** C2 곱씹기 질문 (`GET /api/quotes/{id}/prompt`) */
@@ -110,6 +113,7 @@ function createServerApi(baseUrl: string): ReadingApi {
 
   return {
     getHome: () => request<HomeResponse>('/api/home'),
+    getStarter: () => request<StarterResponse>('/api/starter'),
     getToday: () => request<TodayResponse>('/api/today'),
     getPrompt: (quoteId) => request<PromptResponse>(`/api/quotes/${quoteId}/prompt`),
     postReflection: (quoteId, body) =>
