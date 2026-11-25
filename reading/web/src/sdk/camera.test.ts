@@ -35,6 +35,21 @@ describe('카메라 base64 접두사 (frontend-stack.md S16)', () => {
     expect(result.image.dataUri).toBe(`data:image/jpeg;base64,${RAW_BASE64}`);
   });
 
+  it(';base64 가 없는 data URI 는 퍼센트 인코딩을 풀어 base64 로 바꾼다 (순수 base64 로 오인하지 않음)', () => {
+    // 'AB' = 0x41 0x42 → base64 'QUI='
+    const result = normalizeImageData('data:image/png,%41%42');
+    expect(result.mimeType).toBe('image/png');
+    expect(result.base64).toBe('QUI=');
+    expect(result.dataUri).toBe('data:image/png;base64,QUI=');
+    expect(result.base64).not.toContain('data:');
+  });
+
+  it('MIME 뒤에 다른 파라미터가 있어도 ;base64 를 찾는다', () => {
+    const result = normalizeImageData(`data:image/jpeg;charset=binary;base64,${RAW_BASE64}`);
+    expect(result.mimeType).toBe('image/jpeg');
+    expect(result.base64).toBe(RAW_BASE64);
+  });
+
   it('두 형태가 같은 Blob 을 만든다', () => {
     const withPrefix = imageToBlob(normalizeImageData(`data:image/jpeg;base64,${RAW_BASE64}`));
     const without = imageToBlob(normalizeImageData(RAW_BASE64));

@@ -1,6 +1,10 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { DoneScreen } from '../screens/DoneScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { PlaceholderScreen } from '../screens/PlaceholderScreen';
+import { ReflectScreen } from '../screens/ReflectScreen';
+import { TimelineScreen } from '../screens/TimelineScreen';
+import { TodayScreen } from '../screens/TodayScreen';
 import { Providers } from './Providers';
 import { routes } from './routes';
 
@@ -9,7 +13,11 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path={routes.home} element={<HomeScreen />} />
-      <Route path={routes.today} element={<PlaceholderScreen title="오늘의 문장" code="C1" />} />
+      <Route path={routes.today} element={<TodayScreen />} />
+      <Route path={routes.reflect} element={<ReflectScreen />} />
+      <Route path={routes.timeline} element={<TimelineScreen />} />
+      <Route path={routes.done} element={<DoneScreen />} />
+      {/* 아래는 D-I5c(B 화면)·D-I5d(D2~D4, A 화면)에서 채운다 */}
       <Route path={routes.capture} element={<PlaceholderScreen title="문장 저장" code="B1" />} />
       <Route path={routes.books} element={<PlaceholderScreen title="책별로 보기" code="D3" />} />
       <Route path={routes.settings} element={<PlaceholderScreen title="설정" code="D4" />} />

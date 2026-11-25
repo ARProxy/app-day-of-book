@@ -58,4 +58,4 @@ model: fable
 
 ## 작업 기록 (대표 지시, 2026-11-24)
 
-일을 마치기 직전에 **내 기록 파일 `docs/worklog/backend.md`** 끝에 `## YYYY-MM-DD HH:MM · <작업 ID>` 항목을 `docs/guides/worklog.md` 형식으로 덧붙인다 (10줄 안팎): 목표, 한 일과 결정, 문제와 해결, 바로잡은 실수, 확인 못 한 것, 인계. 실패와 실수를 숨기지 않는다.
+일을 마치기 직전에 **내 기록 파일 `docs/worklog/backend.md`** 끝에 `## YYYY-MM-DD HH:MM · <작업 ID>` 항목을 `docs/guides/worklog.md` 형식으로 덧붙인다 (10줄 안팎): 목표, 한 일과 결정, 문제와 해결, 바로잡은 실수, 확인 못 한 것, 인계. 실패와 실수를 숨기지 않는다. 덧붙이기는 `/Users/dong/fold8-worker/appintoss/harness/bin/append.sh docs/worklog/backend.md <<'EOF' … EOF`로만 하고, 이 파일을 Write로 다시 쓰지 않는다 (2026-11-25, PM 기록이 두 번 지워진 뒤 정함).

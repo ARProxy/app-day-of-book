@@ -68,3 +68,9 @@
 - **한 일과 결정**: PM이 D-I5를 D-I5a/D-I5b로 쪼개 D-I5a(frontend, S)를 선정, frontend가 뼈대·홈·카메라 어댑터를 구현했다. Codex는 로그인 전이라 종료 코드 3, reviewer가 대체해 승인(build, test 13개 통과). 권고 4건은 D-I5b에 넣었다
 - **문제와 해결**: inbox 열린 질문이 이미 3개(I-1, I-2, I-4)라 Codex 로그인 안내(`docker run -it --rm -v fold8-codex-home:/codex-home fold8-codex:0.166.0 codex login --device-auth`)는 inbox에 올리지 않고 보고서에만 적었다
 - **항목을 남긴 역할**: pm, frontend, reviewer, orchestrator (critic·researcher는 이번에 호출 안 함)
+
+
+## 2026-11-25 15:09 · D-I5b 사이클 요약
+- PM이 D-I5b 선정 → frontend 구현(build·test 40개·lint 통과) → Codex 로그인 전이라 종료 코드 3, reviewer 에이전트로 대체해 승인 → PM이 백로그 갱신(D-I5e, D-I13 추가).
+- 작업 기록을 남긴 역할: pm, frontend, reviewer, orchestrator. critic은 구현 작업이라 부르지 않음.
+- 사용량이 예산($10)에 가까워 보고 단계를 최소로 했다.

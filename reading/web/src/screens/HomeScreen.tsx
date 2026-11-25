@@ -7,6 +7,7 @@ import { useHomeQuery } from '../api/queries';
 import type { HomeResponse, RecentQuote, TodayResponse } from '../api/types';
 import { QuoteCard, formatSource } from '../components/QuoteCard';
 import { formatReturnDay, truncate } from '../lib/dates';
+import { hasAskedNotification } from '../lib/notificationAsk';
 import { routes } from '../app/routes';
 
 const page = css`
@@ -99,7 +100,9 @@ export function HomeScreen() {
 
 function HomeBody({ data, onOpenToday }: { data: HomeResponse; onOpenToday: () => void }) {
   const navigate = useNavigate();
-  const showBookmarkHint = !data.notification.notifyAgreed;
+  // 시안 D1 메모 "알림을 거절한 사람에게만 보여요": 동의하지 않았고 + 동의 창을 본 적이 있는 사용자.
+  // 아직 묻지 않은 사용자(첫 사용 흐름 전)에게는 보이지 않는다 (D-I5a 리뷰 권고 d, lib/notificationAsk.ts)
+  const showBookmarkHint = !data.notification.notifyAgreed && hasAskedNotification();
 
   return (
     <>

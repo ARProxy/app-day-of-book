@@ -6,24 +6,32 @@
 // └──────────────────────────────────────────────────────────────────────────────┘
 
 import { fakeApi } from '../fake/fakeApi';
-import type { ApiErrorBody, HomeResponse } from './types';
+import { ApiError } from './errors';
+import type {
+  ApiErrorBody,
+  HomeResponse,
+  PromptResponse,
+  QuoteDetailResponse,
+  ReflectionRequest,
+  ReflectionResult,
+  TodayResponse,
+} from './types';
 
+/** 서버 설계 5절의 경로와 1:1. 주석의 화면 코드는 시안 prototype.html */
 export interface ReadingApi {
   /** D1 홈: 오늘의 문장, 최근 문장 5개, 알림 상태 (`GET /api/home`) */
   getHome(): Promise<HomeResponse>;
+  /** C1 오늘 돌아온 문장 (`GET /api/today`) */
+  getToday(): Promise<TodayResponse>;
+  /** C2 곱씹기 질문 (`GET /api/quotes/{id}/prompt`) */
+  getPrompt(quoteId: number): Promise<PromptResponse>;
+  /** C2·C3 생각 남기기 또는 건너뛰기 (`POST /api/quotes/{id}/reflections`). 돌아올 날이 아니면 409 QUOTE_NOT_DUE */
+  postReflection(quoteId: number, request: ReflectionRequest): Promise<ReflectionResult>;
+  /** C3·D2 문장 + 생각 타임라인 (`GET /api/quotes/{id}`) */
+  getQuote(quoteId: number): Promise<QuoteDetailResponse>;
 }
 
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code: string;
-
-  constructor(status: number, body: ApiErrorBody | null) {
-    super(body?.message ?? `서버 응답 ${status}`);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = body?.code ?? 'UNKNOWN';
-  }
-}
+export { ApiError, apiErrorCodes, isApiError } from './errors';
 
 export type ApiMode = 'fake' | 'server';
 
@@ -34,7 +42,7 @@ export function resolveApiMode(env: ImportMetaEnv = import.meta.env): ApiMode {
   return env.VITE_API_BASE_URL ? 'server' : 'fake';
 }
 
-// 세션 토큰(`POST /api/session`, anonKey 교환)은 다음 조각(D-I5b)에서 src/sdk/session.ts 가 넣는다.
+// 세션 토큰(`POST /api/session`, anonKey 교환)은 다음 조각에서 src/sdk/session.ts 가 넣는다.
 // 지금은 비어 있으면 Authorization 헤더를 보내지 않는다.
 let sessionToken: string | null = null;
 export function setSessionToken(token: string | null): void {
@@ -47,6 +55,7 @@ function createServerApi(baseUrl: string): ReadingApi {
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const headers = new Headers(init?.headers);
     headers.set('Accept', 'application/json');
+    if (init?.body) headers.set('Content-Type', 'application/json');
     if (sessionToken) headers.set('Authorization', `Bearer ${sessionToken}`);
 
     const res = await fetch(`${base}${path}`, { ...init, headers });
@@ -60,6 +69,14 @@ function createServerApi(baseUrl: string): ReadingApi {
 
   return {
     getHome: () => request<HomeResponse>('/api/home'),
+    getToday: () => request<TodayResponse>('/api/today'),
+    getPrompt: (quoteId) => request<PromptResponse>(`/api/quotes/${quoteId}/prompt`),
+    postReflection: (quoteId, body) =>
+      request<ReflectionResult>(`/api/quotes/${quoteId}/reflections`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    getQuote: (quoteId) => request<QuoteDetailResponse>(`/api/quotes/${quoteId}`),
   };
 }
 

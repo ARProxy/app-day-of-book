@@ -197,6 +197,7 @@ reading-app/
 | T3 | `AIT` 버튼 로컬 브라우저에서 TDS가 보이는지 | 4절 | 시작 페이지에 로컬 브라우저·샌드박스 문장 없음 ( https://tossmini-docs.toss.im/tds-mobile/start/ ). **D-I5a**: jsdom(Vitest)에서는 `TDSMobileAITProvider`가 렌더된다. 단 `window.matchMedia`가 없으면 마운트 중 TDS가 예외를 내므로 `src/test/setup.ts`에 가짜를 넣었고, SDK의 `getSafeAreaInsets`가 토스 앱 밖이라 "SafeAreaInsets를 가져오는 중 에러" 로그를 남기지만 화면은 그려진다 | 일부 해소 (jsdom) · 브라우저는 유지 | `web-npm.sh run dev`는 컨테이너 포트를 Mac에 열어야 해서 하네스에서 못 했다. 대표가 로컬에서 확인 |
 | T4 | React 19 호환 | 4절 | **해소 (D-I5a)**: `@toss/tds-mobile@2.4.1`·`@toss/tds-mobile-ait@2.4.1` peerDependencies는 `react: ^16.8.3 \|\| ^17 \|\| ^18`, `@emotion/react: ^11`. **React 19는 범위 밖** → React 18.3으로 고정. 이 때문에 React Router도 v8(React ≥19.2.7 요구)이 아니라 **v7**(`react >=18`)을 쓴다 | 해소 → React 18 | — |
 | T5 | 라이선스·앱인토스 밖 사용 범위, 글꼴 포함 여부 | 4절 | 시작 페이지에 라이선스 문장 없음 ( 같은 URL ) | 해당 없음 (앱인토스 안에서만 쓴다) | `web-npm.sh view @toss/tds-mobile@2.4.1 license` 와 설치된 패키지의 LICENSE 파일 |
+| T6 | **TDS `TextArea`·`TextField`가 jsdom(Vitest)에서 렌더되지 않음** (D-I5b 2026-11-25 발견) | 4절, 11절 | `<TextArea />`·`<TextField />`를 Providers 안에 단독 렌더해도 "Element type is invalid … got: undefined"가 TDS 번들 안(`EmotionCssPropInternal`)에서 난다. Button·ListRow·Badge·FixedBottomCTA·TextButton·Loader·Text는 정상 | 유지 (TDS 내부 문제로 추정) | C2 입력칸은 시안 textarea 모양의 `components/ThoughtInput`으로 대체. Mac 브라우저(`run dev`)·토스 앱에서 TDS TextArea가 그려지는지 실측 후, 되면 ThoughtInput을 TDS로 되돌리고 테스트만 가짜로 바꾼다 |
 
 ### 8.3 프론트의 설계 판단 (추정)
 
@@ -241,6 +242,30 @@ reading-app/
 | 새 의존성 | — | `@apps-in-toss/devtools`(sdk-3.x 문서의 로컬 `AIT` 버튼 플러그인, dev), `@testing-library/jest-dom`(DOM 단언), `globals`·`@eslint/js`·`eslint-config-prettier`·`eslint-plugin-react-hooks`·`typescript-eslint`(ESLint flat config 구성), `jsdom`(Vitest DOM 환경) | 모두 npm 공식 레지스트리. 설계의 "ESLint + Prettier, Vitest + RTL"을 실제로 돌리기 위한 것 |
 
 **이번 조각에서 확인 못한 것**: `web-npm.sh run dev`를 Mac 브라우저에서 열어 TDS가 보이는지(T3, 컨테이너 포트를 열어야 함), 토스 앱에서 `Device.openCamera` 결과의 접두사(S16)·`maxWidth` 축(S3)·딥링크→라우트(S5)·다크 모드(T2). `appName`은 임시로 `sentence-diary` (8.4 D2).
+
+## 11. 두 번째 조각(D-I5b, 2026-11-25) C1~C4에서 설계·시안과 달라진 점
+
+검증: `run build` 통과, `test` 40개 통과(홈 10, 흐름 8, 카메라 9, 알림 6, 날짜 7), `run lint` 통과. 흐름 테스트(`src/app/App.test.tsx`)는 홈→C1→C2(입력)→C3→C4→홈을 실제로 누른다.
+
+| 항목 | 시안·설계 | 구현 | 이유 |
+| --- | --- | --- | --- |
+| C4 배너 광고 자리 | 시안에 "배너 광고 자리 (전면 광고 없음)" 점선 상자 | **그리지 않음** | 광고 그룹 ID(콘솔 발급, `VITE_AD_GROUP_ID`)와 TossAds 어댑터가 아직 없다. 설계(2절 C4 행)대로 광고가 없으면 영역을 접어 빈 칸·개발 문구를 남기지 않는다. 광고 어댑터는 뒤 조각 |
+| C2 입력칸 | TDS `TextArea`(4절) | `components/ThoughtInput`(시안 textarea 모양) | TDS TextArea·TextField가 jsdom에서 렌더 실패 (8.2 T6). 토스 앱에서 되는지 미확인 |
+| C3 뒤로 ‹ | 시안은 C2로 | **C1로** (C1은 "오늘의 곱씹기를 마친 문장" 상태) | 생각은 C2에서 이미 저장됐으므로 C2로 돌아가면 두 번 저장(409 QUOTE_NOT_DUE)이 된다. C2→C3 이동은 `replace`라 기기 뒤로가기도 C1로 간다 |
+| C3 "N주 전의 나는" | 시안 "3주 전" | 저장일로부터 7일 미만은 "N일 전", 그 밖은 주 단위 내림 | 시안은 3주 예시만 있어 일반화 |
+| C3 첫 번째로 돌아온 문장 | 시안 메모 "두 번째로 돌아온 문장부터 보인다" | 예전 생각이 0개면 C3를 건너뛰고 C4로 | 비교할 생각이 없는 화면을 보이지 않는다 |
+| C1 시안에 없는 상태 | 시안은 QUOTE만 | DONE("오늘의 곱씹기를 마친 문장" + 홈으로), STARTER("처음 만나는 문장" + 곱씹기), NONE(빈 상태 + 홈으로), 오류(다시 시도 + 홈으로) | 알림 딥링크가 C1로 바로 들어오므로 어떤 상태든 막다른 곳이 없어야 한다 |
+| C2 시작 문장(STARTER) | 시안 없음 | 질문·입력칸은 같고 "이 문장은 예시라 생각이 저장되지 않아요" 안내, 남기기·건너뛰기 모두 C4("내 문장을 저장하면 내일부터 그 문장이 돌아와요") | 시작 묶음은 내 글귀가 아니라 서버에 저장 API가 없다 (서버 설계 5절). 첫 사용 흐름(A2 체험)은 D-I5d |
+| C2 남기기 | 시안은 항상 활성 | 입력이 비어 있으면 비활성, 건너뛰기만 활성 | 빈 "남기기"는 서버에서 건너뛰기와 같아 버튼 둘의 뜻이 겹친다 |
+| C2 질문 불러오기 실패 | 시안 없음 | 기본 질문 "이 문장을 다시 읽으니 어떤 생각이 드나요?" + "질문 다시 불러오기" | 질문이 없어도 생각은 남길 수 있게 |
+| 홈 찜하기 안내 조건 | `!notifyAgreed` | `!notifyAgreed && 동의 창을 본 적 있음`(`lib/notificationAsk.ts`, 기기 localStorage) | 서버 `GET /api/home`의 notification은 "묻지 않음"과 "거절"을 가르지 못한다(D-I5a 리뷰 권고 d). 거절은 동의 창을 띄운 미니앱이 아는 사실. A4·D4(D-I5d)가 결과를 받은 직후 `markNotificationAsked()`를 부른다. 서버에 `notifyRevokedAt`을 홈 응답에 넣는 안은 backend 판단 후보 |
+| 알림 동의 어댑터 | 2절 A4·A5 행 | `src/sdk/notification.ts`: `Notification.requestAgreement`(최상위 함수는 3.11.0에서 @deprecated), 결과를 `agreed(reagreed)`/`rejected`/`termsRequired`/`unavailable`/`failed`로 | **TERMS_DISAGREED_MEMBER 문구**는 공식 문서 문장 그대로: "설정 > 약관 및 개인정보 처리 동의 > 사용자 최적화 제품 동의". 알림 끄고 켜기 경로 "토스 앱 → 전체 탭 → 설정 → 알림 → 서비스별 알림"도 문서 문장. 디자이너와는 정하지 못했다(같은 사이클에 없음) |
+| 알림 재켜기 때 동의 창 | 서버 설계 3.1절 "다시 켤 때 동의 창을 다시 띄운다" | 어댑터는 켤 때마다 **항상** `requestAgreement`를 부른다. 토스가 `alreadyAgreed`("추가 동의 없이 결과가 반환")를 주면 창이 뜨지 않은 것이고 `reagreed: false`로 돌려준다 | 실제로 창이 다시 뜨는지는 **토스 앱 실측으로만** 확인 가능 (확인 못함). 뜨지 않아도 서버 `PUT /api/settings/notification enabled=true`는 `notify_agreed_at`을 새로 적으므로 발송은 된다 |
+| 카메라 `normalizeImageData` | S16 | `;base64`가 없는 `data:image/png,%89PNG` 형식은 퍼센트 인코딩을 풀어 base64로 바꾼다 (전에는 접두사째 순수 base64로 오인) | D-I5a 리뷰 권고 c |
+| 테스트 환경 | setup에 matchMedia 가짜 | + `window.__appsInTossConstants.safeAreaInsets`(SDK `getConstant`가 읽는 전역) 가짜, RTL `cleanup` afterEach | `vi.mock`은 node_modules 안의 tds-mobile-ait→web-framework 참조에 안 걸려 전역을 직접 넣었다. 홈 테스트 "SafeAreaInsets 에러" stderr 사라짐 (권고 b). cleanup이 없어 테스트가 늘자 DOM이 겹쳐 실패했던 것을 고침 |
+| 새 의존성 | — | `@testing-library/user-event@14.6.13`(dev) | 흐름 테스트에서 버튼을 실제로 누르고 글을 입력하기 위해. npm 공식 레지스트리 |
+| 서버 호출 위치 | `client.ts` 한 파일 | 같음. `getToday`·`getPrompt`·`postReflection`·`getQuote` 추가. `ApiError`는 `api/errors.ts`로 분리 | fakeApi가 ApiError를 값으로 import하자 client↔fake 순환 import로 `api`가 TDZ에 걸려 모든 화면이 비었다 → 분리 |
+| 세션(anonKey) | D-I5a에서 "D-I5b에서" | **아직 미구현** | 화면 네 개와 리뷰 권고 4건이 우선이었다. D-I5c 또는 별도 S 조각으로 |
 
 ## 9. 출처 (2026-11-23 확인. ★ 표시는 D-E1a에서 2026-11-24에, ☆ 표시는 D-E1b에서 2026-11-25에 다시 열어 원문 확인)
 

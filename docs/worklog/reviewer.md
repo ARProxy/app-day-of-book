@@ -47,3 +47,11 @@
 - **문제와 해결**: `find`가 거부돼 Glob으로 파일 목록을 대체했다
 - **확인 못 한 것**: 실기기 S16(카메라 반환값), 딥링크, 다크모드, 시안과의 픽셀 대조
 - **인계(권고 4건, D-I5b에 반영)**: (1) TodayCard 분기 테스트 없음 (2) 홈 테스트 `getSafeAreaInsets` TypeError stderr, setup.ts에 가짜 필요 (3) `DATA_URI_RE`가 `;base64` 없는 data URI를 순수 base64로 오인 (4) `showBookmarkHint=!notifyAgreed`가 아직 묻지 않은 사용자에게도 보임, 디자이너와 확인
+
+
+## 2026-11-25 15:09 · D-I5b
+- 목표: D-I5b(C1~C4 곱씹기 흐름) 대체 리뷰 (Codex 로그인 전이라 Claude reviewer가 대신함).
+- 한 일: 컨테이너에서 build/test(40개)/lint 직접 실행, 모두 통과. prototype.html 225~278행과 C1~C4 문구·버튼·뒤로 동작 대조. 흐름 테스트가 실제 클릭으로 이동하는지 확인.
+- 결정: 승인. 시안 일치, 차이 5건 모두 이유 보고, 막다른 곳 없음, fetch는 client.ts에만, 새 devDependency는 npm 공식.
+- 확인 못 한 것: 실기기의 알림 동의 창 재노출, TDS FixedBottomCTA 실제 렌더. QuoteCard·Timeline은 grep 수준으로만 봄.
+- 인계: TimelineScreen exhaustive-deps 비활성 주석 정리, 번들 1.2MB 코드 분할.

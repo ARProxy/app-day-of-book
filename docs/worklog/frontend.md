@@ -26,3 +26,12 @@
 - **바로잡은 실수**: vite.config 주석 오타("오른쫙") 수정. Prettier가 5개 파일을 고쳐 다시 build·test 돌려 확인
 - **확인 못 한 것**: Mac 브라우저에서 `run dev`로 TDS가 보이는지(컨테이너 포트 개방 필요), 토스 앱에서 base64 접두사·maxWidth 축·딥링크→라우트·다크 모드. 세션(anonKey) 교환은 미구현(`setSessionToken` 자리만). `appName`은 임시 `sentence-diary`. 번들 1.2MB(gzip 391KB)는 TDS 전체 포함 — 코드 분할은 뒤로. 설계와 달라진 점은 `frontend-stack.md` 10절, S7·T4 해소, S17 추가
 - **인계**: D-I5b는 `src/app/App.tsx`의 Placeholder 라우트(C1·B1·D2·D3·D4)를 채우고 `src/sdk/session.ts`로 `POST /api/session`을 붙인다. 리뷰 포인트: `client.ts`의 `resolveApi()`, `camera.ts`의 `normalizeImageData` 정규식, `HomeScreen.tsx`의 `TodayResponse.kind` 분기(QUOTE/DONE/STARTER/NONE)
+
+## 2026-11-25 15:09 · D-I5b
+
+- **목표**: 오늘의 문장(C1)·곱씹기(C2)·N주 전의 나(C3)·오늘 끝(C4)을 시안대로 가짜 데이터로 끝까지 눌러 볼 수 있게 만들고, D-I5a 리뷰 권고 4건을 반영한다
+- **한 일과 결정**: 시안 C1~C4 원문·서버 record(PromptResponse, ReflectionResult, QuoteDetailResponse)·TDS 타입 정의를 먼저 읽었다. 서버 호출은 `src/api/client.ts`에 4개 추가(getToday·getPrompt·postReflection·getQuote), 가짜(`fakeApi.ts`)는 상태를 가져 남기기 뒤 홈이 "오늘 곱씹은 문장"으로 바뀐다. C2→C3는 `replace` 이동이라 뒤로가기가 C2(두 번 저장→409)가 아닌 C1로 간다. C4 광고 자리는 어댑터·광고 ID가 없어 접었다(설계 2절 "빈 칸 남기지 않음"). TERMS_DISAGREED_MEMBER 문구는 디자이너와 못 정해 공식 문서 문장("설정 > 약관 및 개인정보 처리 동의 > 사용자 최적화 제품 동의", "전체 탭 → 설정 → 알림 → 서비스별 알림")을 그대로 `src/sdk/notification.ts`에 넣었다. 결과: build·lint 통과, 테스트 40개 통과(흐름 테스트가 홈→C1→C2 입력→C3→C4→홈을 실제로 누름)
+- **문제와 해결**: (1) TDS `TextArea`·`TextField`가 jsdom에서 "Element type is invalid"로 렌더 실패(단독 렌더로 확인, TDS 번들 안) → 시안 textarea 모양의 `components/ThoughtInput`으로 대체, T6으로 기록. (2) `fakeApi`가 `ApiError`를 값으로 import하자 client↔fake 순환으로 `api`가 TDZ에 걸려 모든 화면이 비었다 → `api/errors.ts` 분리. (3) RTL 자동 cleanup이 없어 테스트가 늘자 DOM이 겹쳐 14개 실패 → setup에 afterEach(cleanup). (4) `vi.mock`은 node_modules 안 tds-mobile-ait→web-framework 참조에 안 걸려 SDK가 읽는 `window.__appsInTossConstants`를 직접 넣어 SafeArea stderr 제거. (5) `tsc -b`가 `noUncheckedIndexedAccess`로 2곳 실패 → 고침
+- **바로잡은 실수**: TDS Button에 없는 `variant="primary"`를 써서 "backgroundColor undefined" 크래시 → `fill`. 주석 깨진 글자("오른�데") 수정. 처음 테스트 실행 때 build를 돌리기 전에 test만 봐서 타입 오류를 늦게 발견
+- **확인 못 한 것**: 알림 재켜기 때 토스가 동의 창을 다시 띄우는지(어댑터는 항상 요청하고 `alreadyAgreed`면 `reagreed:false`), TDS TextArea가 토스 앱·브라우저에서는 되는지, 딥링크→`/today`, 다크 모드. 세션(anonKey)은 이번에도 미구현. 찜하기 안내는 기기 localStorage 플래그(`lib/notificationAsk.ts`)로 "묻지 않음/거절"을 가르는데 서버 홈 응답에 넣는 안은 backend 판단 후보
+- **인계**: D-I5c는 `routes.capture`의 Placeholder를 채우고, D-I5d의 A4·D4는 `requestNotificationAgreement()` 뒤 `markNotificationAsked()`를 꼭 부른다. 리뷰 포인트: `ReflectScreen` 409 분기, `TimelineScreen.countPast`(오늘 생각 중복 제거), `camera.ts` 새 정규식. 설계 차이는 `frontend-stack.md` 11절

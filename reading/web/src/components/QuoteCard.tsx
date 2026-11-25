@@ -45,6 +45,29 @@ const serif = css`
   word-break: keep-all;
 `;
 
+/** 시안 C1 `.quote` — 큰 카드 (20px, 넉넉한 안쪽 여백) */
+const large = css`
+  padding: 26px 22px 20px;
+  & > p {
+    font-size: 20px;
+    line-height: 1.9;
+    margin: 0;
+  }
+  & > p + div {
+    margin-top: 16px;
+    font-size: 13px;
+  }
+`;
+
+/** 시안 C2 `.quote.sm` — 글귀만 작게 */
+const compact = css`
+  & > p {
+    font-size: 17px;
+    line-height: 1.8;
+    margin: 0;
+  }
+`;
+
 const source = css`
   font-size: 12.5px;
   color: var(--paper-sub);
@@ -58,6 +81,8 @@ export interface QuoteCardProps {
   source?: ReactNode;
   /** 누르면 하는 일. 있으면 button 으로 그린다 */
   onPress?: () => void;
+  /** 시안: 홈 D1 은 기본, C1 은 large, C2 는 글귀만 있는 compact(기본에서 label·source 가 없으면 자동) */
+  size?: 'default' | 'large';
   'aria-label'?: string;
 }
 
@@ -68,7 +93,14 @@ export function formatSource(author: string | null | undefined, title: string | 
   return '';
 }
 
-export function QuoteCard({ label: labelNode, text, source: sourceNode, onPress, ...rest }: QuoteCardProps) {
+export function QuoteCard({
+  label: labelNode,
+  text,
+  source: sourceNode,
+  onPress,
+  size = 'default',
+  ...rest
+}: QuoteCardProps) {
   const body = (
     <>
       {labelNode ? <div css={label}>{labelNode}</div> : null}
@@ -76,12 +108,21 @@ export function QuoteCard({ label: labelNode, text, source: sourceNode, onPress,
       {sourceNode ? <div css={source}>{sourceNode}</div> : null}
     </>
   );
+  const styles = [
+    paper,
+    size === 'large' ? large : null,
+    !labelNode && !sourceNode && size !== 'large' ? compact : null,
+  ];
   if (onPress) {
     return (
-      <button type="button" css={paper} onClick={onPress} aria-label={rest['aria-label']}>
+      <button type="button" css={styles} onClick={onPress} aria-label={rest['aria-label']}>
         {body}
       </button>
     );
   }
-  return <article css={paper}>{body}</article>;
+  return (
+    <article css={styles} style={{ cursor: 'default' }}>
+      {body}
+    </article>
+  );
 }

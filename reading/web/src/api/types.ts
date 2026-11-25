@@ -1,4 +1,4 @@
-// 서버 설계 5절(reading/tech/backend-design.md)과 서버 record 들(reading/server/.../home, review, quote, book)에 1:1로 맞춘 응답 모양.
+// 서버 설계 5절(reading/tech/backend-design.md)과 서버 record 들(reading/server/.../home, review, quote, reflection, user)에 1:1로 맞춘 응답 모양.
 // 서버가 바뀌면 이 파일과 src/fake/ 의 가짜 데이터를 함께 고친다.
 
 /** ISO 날짜 `YYYY-MM-DD` (서버 LocalDate) */
@@ -40,6 +40,7 @@ export interface StarterQuote {
   question: string;
 }
 
+/** `GET /api/today` (C1). `quote.reviewCount + 1`이 "N번째로 돌아온 문장" */
 export interface TodayResponse {
   date: IsoDate;
   kind: TodayKind;
@@ -66,6 +67,43 @@ export interface HomeResponse {
   today: TodayResponse | null;
   recentQuotes: RecentQuote[];
   notification: NotificationStatus;
+}
+
+/** `GET /api/quotes/{id}/prompt` (C2). `model`은 어느 생성기가 만든 질문인지 */
+export interface PromptResponse {
+  quoteId: number;
+  reviewStage: number;
+  question: string;
+  model: string;
+  createdAt: IsoInstant;
+}
+
+/** 타임라인의 생각 1개 (C3·D2). `reviewStageAtWrite` 0은 저장할 때 남긴 첫 생각 */
+export interface ReflectionResponse {
+  id: number;
+  body: string;
+  reviewStageAtWrite: number;
+  createdAt: IsoInstant;
+}
+
+/** `POST /api/quotes/{id}/reflections` 요청. `body`가 null·공백이면 건너뛰기 */
+export interface ReflectionRequest {
+  body: string | null;
+}
+
+/** 곱씹기를 마친 결과 (C3·C4). `skipped`면 `reflection`은 null */
+export interface ReflectionResult {
+  skipped: boolean;
+  reflection: ReflectionResponse | null;
+  reviewStage: number;
+  reviewCount: number;
+  nextReviewAt: IsoDate;
+}
+
+/** `GET /api/quotes/{id}` (C3·D2). 생각은 오래된 순 */
+export interface QuoteDetailResponse {
+  quote: QuoteSummary;
+  reflections: ReflectionResponse[];
 }
 
 /** 서버 오류 본문 `{code, message}` (서버 설계 5.1절 ApiExceptionHandler) */

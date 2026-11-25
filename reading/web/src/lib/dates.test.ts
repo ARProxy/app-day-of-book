@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { formatReturnDay, toIsoDate, truncate } from './dates';
+import {
+  formatAgo,
+  formatAgoRounded,
+  formatElapsedLabel,
+  formatOrdinal,
+  formatReturnDay,
+  formatUntil,
+  toIsoDate,
+  truncate,
+} from './dates';
+
+const now = new Date(2026, 10, 25, 9, 0); // 2026-11-25 09:00 로컬
 
 describe('formatReturnDay', () => {
-  const now = new Date(2026, 10, 25, 9, 0); // 2026-11-25 09:00 로컬
-
   it('오늘·내일·날짜를 시안 문구로 바꾼다', () => {
     expect(formatReturnDay('2026-11-25', now)).toBe('오늘 돌아와요');
     expect(formatReturnDay('2026-11-26', now)).toBe('내일 돌아와요');
@@ -13,6 +22,37 @@ describe('formatReturnDay', () => {
   it('지난 날짜와 null은 각각 오늘·빈 문자열', () => {
     expect(formatReturnDay('2026-11-20', now)).toBe('오늘 돌아와요');
     expect(formatReturnDay(null, now)).toBe('');
+  });
+});
+
+describe('C1·C3·C4 문구 도우미', () => {
+  it('formatUntil: 시안 C4 "3주 뒤"', () => {
+    expect(formatUntil(new Date(2026, 11, 16), now)).toBe('3주 뒤');
+    expect(formatUntil(new Date(2026, 10, 26), now)).toBe('내일');
+    expect(formatUntil(new Date(2026, 10, 28), now)).toBe('3일 뒤');
+  });
+
+  it('formatAgo·formatAgoRounded: 시안 C1 "3주 전 저장", C3 "3주 전의 나는"', () => {
+    expect(formatAgo(new Date(2026, 10, 4), now)).toBe('3주 전');
+    expect(formatAgo(new Date(2026, 10, 24), now)).toBe('어제');
+    expect(formatAgo(new Date(2026, 10, 20), now)).toBe('5일 전');
+    expect(formatAgoRounded(new Date(2026, 10, 2), now)).toBe('3주 전');
+    expect(formatAgoRounded(new Date(2026, 10, 20), now)).toBe('5일 전');
+  });
+
+  it('formatOrdinal: 시안 C1 "세 번째로 돌아온 문장"', () => {
+    expect(formatOrdinal(1)).toBe('첫 번째');
+    expect(formatOrdinal(3)).toBe('세 번째');
+    expect(formatOrdinal(11)).toBe('11번째');
+  });
+
+  it('formatElapsedLabel: 시안 C3 "처음 저장한 날 · 하루 뒤 · 사흘 뒤"', () => {
+    expect(formatElapsedLabel(0)).toBe('처음 저장한 날');
+    expect(formatElapsedLabel(1)).toBe('하루 뒤');
+    expect(formatElapsedLabel(3)).toBe('사흘 뒤');
+    expect(formatElapsedLabel(7)).toBe('일주일 뒤');
+    expect(formatElapsedLabel(21)).toBe('3주 뒤');
+    expect(formatElapsedLabel(10)).toBe('10일 뒤');
   });
 });
 

@@ -42,11 +42,21 @@ export interface CameraDeps {
 export const DEFAULT_MAX_WIDTH = 2000;
 const DEFAULT_MIME = 'image/jpeg';
 
-const DATA_URI_RE = /^data:([^;,]+)?(?:;[^,]*)?;base64,(.*)$/s;
+// RFC 2397: `data:[<mediatype>][;<param>=<value>]*[;base64],<data>`. `;base64` 가 없으면 data 는 퍼센트 인코딩된 바이트다.
+const DATA_URI_RE = /^data:([^;,]*)((?:;[^;,]*)*),(.*)$/s;
+
+/** 퍼센트 인코딩된 바이트 문자열을 base64 로. 영상 바이트는 UTF-8 이 아니므로 decodeURIComponent 를 쓰지 않는다 */
+function percentEncodedToBase64(data: string): string {
+  const binary = data.replace(/%([0-9A-Fa-f]{2})/g, (_, hex: string) =>
+    String.fromCharCode(parseInt(hex, 16)),
+  );
+  return btoa(binary);
+}
 
 /**
  * SDK 가 준 문자열을 `{ base64, mimeType, dataUri }` 로 정리한다.
  * - `data:image/png;base64,AAAA` → base64 `AAAA`, mime `image/png`
+ * - `data:image/png,%89PNG` (`;base64` 없음) → 퍼센트 인코딩을 풀어 base64 로 바꾼다 (D-I5a 리뷰 권고 c)
  * - `AAAA` (접두사 없음) → base64 `AAAA`, mime 기본값, dataUri 를 새로 만든다
  */
 export function normalizeImageData(raw: string, fallbackMime: string = DEFAULT_MIME): NormalizedImage {
@@ -54,7 +64,11 @@ export function normalizeImageData(raw: string, fallbackMime: string = DEFAULT_M
   const match = DATA_URI_RE.exec(trimmed);
   if (match) {
     const mimeType = match[1] && match[1].length > 0 ? match[1] : fallbackMime;
-    const base64 = (match[2] ?? '').replace(/\s+/g, '');
+    const params = (match[2] ?? '').split(';').filter(Boolean);
+    const payload = match[3] ?? '';
+    const base64 = params.some((p) => p.toLowerCase() === 'base64')
+      ? payload.replace(/\s+/g, '')
+      : percentEncodedToBase64(payload);
     return { base64, mimeType, dataUri: `data:${mimeType};base64,${base64}` };
   }
   const base64 = trimmed.replace(/\s+/g, '');
