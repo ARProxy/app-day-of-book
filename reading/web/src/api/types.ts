@@ -14,7 +14,59 @@ export interface BookSummary {
   author: string | null;
 }
 
-export type InputType = 'CAMERA' | 'SCREENSHOT' | 'MANUAL';
+/** 서버 enum InputType 과 같다: 종이책 사진 · 전자책 스크린샷 · 직접 입력 · 시작 묶음 문장을 내 문장으로 담음 */
+export type InputType = 'PHOTO' | 'SCREENSHOT' | 'MANUAL' | 'STARTER';
+
+/** `GET /api/books?query=` 결과의 책 1권 (서버 BookResponse). `id`를 글귀 저장에 보낸다 */
+export interface BookResponse {
+  id: number;
+  title: string;
+  author: string | null;
+  publisher: string | null;
+  coverUrl: string | null;
+  source: string;
+}
+
+/** `GET /api/books/recent` 의 책 1권 (서버 BookUsage): 내 글귀가 최근에 붙은 순 */
+export interface RecentBook {
+  id: number;
+  title: string;
+  author: string | null;
+  publisher: string | null;
+  coverUrl: string | null;
+  quoteCount: number;
+  lastQuoteAt: IsoInstant | null;
+}
+
+export interface BookListResponse {
+  books: BookResponse[];
+}
+
+export interface RecentBooksResponse {
+  books: RecentBook[];
+}
+
+/** 검색에 없어 직접 적은 책 (서버 QuoteCreateRequest.ManualBook). 지은이는 선택 */
+export interface ManualBook {
+  title: string;
+  author: string | null;
+}
+
+/** `POST /api/quotes` 요청 (B4에서 저장). `bookId`와 `book`은 함께 보내지 않는다 (400 BOOK_CONFLICT) */
+export interface QuoteCreateRequest {
+  text: string;
+  inputType: InputType;
+  bookId: number | null;
+  book: ManualBook | null;
+  page: number | null;
+  firstReflection: string | null;
+}
+
+/** `POST /api/quotes` 응답 (201). `quote.nextReviewAt`이 B5의 "내일 다시 돌아와요" */
+export interface QuoteCreateResponse {
+  quote: QuoteSummary;
+  firstReflection: ReflectionResponse | null;
+}
 
 export interface QuoteSummary {
   id: number;

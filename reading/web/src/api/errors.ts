@@ -17,6 +17,9 @@ export class ApiError extends Error {
 export const apiErrorCodes = {
   quoteNotDue: 'QUOTE_NOT_DUE',
   quoteNotFound: 'QUOTE_NOT_FOUND',
+  bookNotFound: 'BOOK_NOT_FOUND',
+  bookConflict: 'BOOK_CONFLICT',
+  badRequest: 'BAD_REQUEST',
 } as const;
 
 export function isApiError(error: unknown, code?: string): error is ApiError {

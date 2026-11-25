@@ -1,11 +1,17 @@
 // 화면 주소. 딥링크 `intoss://{appName}/today?quoteId=` 가 `/today` 로 들어오는지는 토스 앱 QR 테스트로 확인한다 (frontend-stack.md S5).
+import type { InputType, QuoteSummary } from '../api/types';
+
 export const routes = {
   home: '/',
   today: '/today', // C1 오늘의 문장
   reflect: '/today/reflect', // C2 곱씹기 질문
   timeline: '/today/timeline', // C3 N주 전의 나
   done: '/today/done', // C4 오늘 끝
-  capture: '/capture', // B1 문장 저장 (D-I5c)
+  capture: '/capture', // B1 입력 방법 고르기
+  capturePhoto: '/capture/photo', // B2 사진·스크린샷 (준비 중 안내)
+  captureWrite: '/capture/write', // B3m 직접 쓰기
+  captureBook: '/capture/book', // B4 책 붙이기 (여기서 저장)
+  captureDone: '/capture/done', // B5 저장 완료
   books: '/books', // D3 책별로 보기 (D-I5d)
   settings: '/settings', // D4 설정 (D-I5d)
   quote: (id: number) => `/quotes/${id}`, // D2 문장 일기 (D-I5d)
@@ -21,3 +27,24 @@ export interface TimelineState {
 
 /** C3(또는 C2) → C4 */
 export type DoneState = { kind: 'quote'; nextReviewAt: string } | { kind: 'starter' };
+
+/** B1 → B2: 어느 방법을 눌렀는지 (안내 문구만 다르다) */
+export interface CapturePhotoState {
+  source: 'camera' | 'album';
+}
+
+/** B3m 로 돌아올 때 적던 문장을 유지한다 (B4 뒤로 ‹) */
+export interface CaptureWriteState {
+  text: string;
+}
+
+/** B3m → B4: 저장할 문장 */
+export interface CaptureDraft {
+  text: string;
+  inputType: InputType;
+}
+
+/** B4 → B5: 저장된 글귀 */
+export interface CaptureDoneState {
+  quote: QuoteSummary;
+}

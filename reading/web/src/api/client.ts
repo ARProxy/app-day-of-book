@@ -9,10 +9,15 @@ import { fakeApi } from '../fake/fakeApi';
 import { ApiError } from './errors';
 import type {
   ApiErrorBody,
+  BookListResponse,
   HomeResponse,
   PromptResponse,
+  QuoteCreateRequest,
+  QuoteCreateResponse,
   QuoteDetailResponse,
+  RecentBooksResponse,
   ReflectionRequest,
+  ReflectionResponse,
   ReflectionResult,
   TodayResponse,
 } from './types';
@@ -29,6 +34,18 @@ export interface ReadingApi {
   postReflection(quoteId: number, request: ReflectionRequest): Promise<ReflectionResult>;
   /** C3·D2 문장 + 생각 타임라인 (`GET /api/quotes/{id}`) */
   getQuote(quoteId: number): Promise<QuoteDetailResponse>;
+  /** B4 책 검색 (`GET /api/books?query=`). 빈 검색어는 서버가 400 이므로 화면이 먼저 거른다 */
+  searchBooks(query: string): Promise<BookListResponse>;
+  /** B4 최근 책 — 내 글귀가 최근에 붙은 순 5권 (`GET /api/books/recent`) */
+  getRecentBooks(): Promise<RecentBooksResponse>;
+  /** B4→B5 글귀 저장 (`POST /api/quotes`) */
+  createQuote(request: QuoteCreateRequest): Promise<QuoteCreateResponse>;
+  /**
+   * B5 저장 직후 남기는 첫 생각. 시안은 저장 완료 화면(B5)에서 첫 생각을 받지만 서버 `POST /api/quotes`는 저장과 함께만 받는다.
+   * 그래서 저장 뒤에는 `POST /api/quotes/{id}/reflections` 로 보낸다 — 서버가 저장 당일(review_stage 0)에 이 요청을
+   * 허용하도록 바꿔야 한다 (현재 서버는 돌아온 날이 아니면 409 QUOTE_NOT_DUE). 실패해도 글귀는 이미 저장돼 있다.
+   */
+  addFirstReflection(quoteId: number, body: string): Promise<ReflectionResponse | null>;
 }
 
 export { ApiError, apiErrorCodes, isApiError } from './errors';
@@ -77,6 +94,18 @@ function createServerApi(baseUrl: string): ReadingApi {
         body: JSON.stringify(body),
       }),
     getQuote: (quoteId) => request<QuoteDetailResponse>(`/api/quotes/${quoteId}`),
+    searchBooks: (query) =>
+      request<BookListResponse>(`/api/books?query=${encodeURIComponent(query.trim())}`),
+    getRecentBooks: () => request<RecentBooksResponse>('/api/books/recent'),
+    createQuote: (body) =>
+      request<QuoteCreateResponse>('/api/quotes', { method: 'POST', body: JSON.stringify(body) }),
+    addFirstReflection: async (quoteId, body) => {
+      const result = await request<ReflectionResult>(`/api/quotes/${quoteId}/reflections`, {
+        method: 'POST',
+        body: JSON.stringify({ body } satisfies ReflectionRequest),
+      });
+      return result.reflection;
+    },
   };
 }
 

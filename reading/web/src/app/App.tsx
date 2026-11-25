@@ -1,4 +1,9 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { CaptureBookScreen } from '../screens/CaptureBookScreen';
+import { CaptureDoneScreen } from '../screens/CaptureDoneScreen';
+import { CaptureMethodScreen } from '../screens/CaptureMethodScreen';
+import { CapturePhotoScreen } from '../screens/CapturePhotoScreen';
+import { CaptureWriteScreen } from '../screens/CaptureWriteScreen';
 import { DoneScreen } from '../screens/DoneScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { PlaceholderScreen } from '../screens/PlaceholderScreen';
@@ -17,8 +22,12 @@ export function AppRoutes() {
       <Route path={routes.reflect} element={<ReflectScreen />} />
       <Route path={routes.timeline} element={<TimelineScreen />} />
       <Route path={routes.done} element={<DoneScreen />} />
-      {/* 아래는 D-I5c(B 화면)·D-I5d(D2~D4, A 화면)에서 채운다 */}
-      <Route path={routes.capture} element={<PlaceholderScreen title="문장 저장" code="B1" />} />
+      <Route path={routes.capture} element={<CaptureMethodScreen />} />
+      <Route path={routes.capturePhoto} element={<CapturePhotoScreen />} />
+      <Route path={routes.captureWrite} element={<CaptureWriteScreen />} />
+      <Route path={routes.captureBook} element={<CaptureBookScreen />} />
+      <Route path={routes.captureDone} element={<CaptureDoneScreen />} />
+      {/* 아래는 D-I5d(D2~D4, A 화면)에서 채운다 */}
       <Route path={routes.books} element={<PlaceholderScreen title="책별로 보기" code="D3" />} />
       <Route path={routes.settings} element={<PlaceholderScreen title="설정" code="D4" />} />
       <Route path="/quotes/:id" element={<PlaceholderScreen title="문장 일기" code="D2" />} />
