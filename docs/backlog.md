@@ -13,10 +13,10 @@
 > 2026-11-23 대표 결정: **개발 단계를 열었다.** 구현(I) 2 : 그 밖(R·E·P) 1. 빌드·테스트는 Mac에 설치하지 않고 **컨테이너로만** 돌린다: 서버 `harness/bin/server-gradle.sh test`, 미니앱 `harness/bin/web-npm.sh <명령>`.
 
 1. (done) D-I9, D-I10
-2. **D-I12** SchemaIntegrationTests 정리를 finally로 (backend, S, 구현 차례 후보). D-I11은 대표·critic 확인 뒤
+2. (done) D-I12. D-I11은 대표·critic 확인 뒤
 3. (done) D-R4c
-3. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속)
-3. **D-E1b** 프론트 "확인 못함" 항목 표 정리 (frontend, 그 밖 차례 후보. D-I4 다음)
+4. **D-E1b** 프론트 "확인 못함" 항목 표 정리 (frontend, 직전이 구현이라 그 밖 차례 1순위)
+5. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속)
 9. **D-I6** 로컬 실행·컨테이너 이미지·CI 파일 (devops)
 10. **D-E3** 인프라 구성과 비용 (devops)
 11. **D-I7** 밑줄·형광펜 감지 모듈 (backend)
@@ -24,6 +24,8 @@
 13. **C-R1**, **C-R2**, **D-R5** (후순위 리서치)
 
 ## PM 메모
+
+- 2026-11-25 10:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(`reading-log.md`·`friend-notes.md`는 템플릿, 공통은 README뿐). 직전이 그 밖(D-R4c)이라 구현 차례. D-I12(backend, S)를 in_progress로 바꿨다. 이유: 테스트 정리 누락이 이후 구현(D-I5 API 연동 등)의 검증 신뢰도를 떨어뜨릴 수 있고 범위가 작다. D-I5는 M이라 이번엔 미룬다. 다음은 그 밖 차례의 D-E1b, 이어서 구현 D-I5 첫 조각(뼈대+홈).
 
 - 2026-11-25 08:00 (D-R4c 완료, 비평가 승인, 정정 2건 반영): `r4-quote-capture.md`에 6.3절 타일 올림 가정, Textract 손글씨 출처 표시, Gemini 3.5 Flash-Lite 언급, 말미 "대표가 콘솔에서 확인할 항목" 표가 들어갔다. **대표 확인 후보 (inbox 열린 질문이 3개(I-1, I-2, I-4)라 올리지 않고 여기에만 둔다)**: 표의 네 항목 — Google Vision 단가, CLOVA OCR General 건당 단가, Textract 서울 리전 제공·단가, Gemini 사고 토큰. 모두 무료 구간 안에서 확인 가능하고 계정·로그인이 필요해 에이전트는 못 한다. 개발은 막히지 않는다(D-I7·D-I8은 OCR 인터페이스와 가짜로 구현). 자리가 나면 올릴 순서는 그대로: Codex 로그인, 14문장 원문 확인, OCR 이미지 10장, 이어 위 단가 확인(이미지 요청과 한 질문으로 묶어도 된다). 다음은 직전이 그 밖이라 구현 차례: D-I12(S) 또는 D-I5 첫 조각, 그 밖 차례에는 D-E1b.
 
@@ -140,7 +142,7 @@
 | D-I9 | `starter_quotes` V2 적재(D-R4a 후속): 시작 묶음 출처·저작권은 `reading/research/r4-quote-capture.md` 기준을 따르고, 선정 기준에 "죽음·질병을 직접 묘사한 문장 제외"(앱인토스 심사 민감 주제, 틴즈 노출 대비)를 넣는다. `V3__starter_quotes.sql`로 적재(V2는 D-I3이 사용). 완료 조건: 마이그레이션 적용 후 `/api/starter`가 문장을 돌려주는 테스트, 제외 기준을 `backend-design.md`에 문서화, 검증 명령 통과(`/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test`) | backend | S | D-I4c, D-R4a | done (2026-11-25, Codex 로그인 전이라 reviewer 대체 승인. 마이그레이션은 V3. 후속: D-I11, D-I12) |
 | D-I10 | `reading/tech/backend-design.md` 6.3절(201행) AWS Textract "한국어 미지원으로 알려짐" 정정 (D-R4b 결과). Textract `DetectDocumentText`는 한국어 지원(공식 언어표 Category 3), Rekognition은 미지원으로 행을 나눈다. 서울 리전 제공 여부·데이터 정책은 "확인 못함"으로 둔다. 근거 `reading/research/r4-quote-capture.md` 5절. 완료 조건: 문구가 5절과 일치, 코드 변경 없음이므로 검증 명령은 생략 가능(reviewer가 문서만 확인) | backend | S | D-R4b | done (2026-11-25, D-I9 때 backend가 `backend-design.md` 6.3절에서 함께 처리) |
 | D-I11 | 시작 묶음 14문장 원문 대조 후 V4 정정: V3의 14문장을 책 원문과 대조해 오탈자·출처 오류를 `V4__starter_quotes_fix.sql`로 고친다(V3는 고치지 않는다). 대표·critic 확인이 필요하다(`backend-design.md` 10절 질문). 완료 조건: 대조표(문장, 책, 쪽, 일치 여부)를 문서에 남기고, 틀린 문장만 정정, 검증 명령 통과 | backend | S | D-I9 | todo (대표·critic 확인 대기) |
-| D-I12 | `SchemaIntegrationTests`의 시험 행 삭제를 `finally`로 옮겨 단언이 실패해도 정리되게 한다. 완료 조건: 검증 명령 통과 | backend | S | D-I9 | todo |
+| D-I12 | `SchemaIntegrationTests`의 시험 행 삭제를 `finally`로 옮겨 단언이 실패해도 정리되게 한다. 완료 조건: 검증 명령 통과 | backend | S | D-I9 | done (2026-11-25, Codex 로그인 전이라 reviewer 대체 승인, 테스트 84개 통과. 후속 없음) |
 | D-I4b | 글귀 저장·홈·책 API: `POST/PATCH/DELETE /api/quotes`, `GET /api/home`, `GET /api/books?query=`·`/api/books/recent`·`/api/books/mine`(`BookSearchClient` 인터페이스 + 가짜), `GET /api/starter`. 완료 조건: 화면별 API 테스트, 남의 글귀 접근 거부 테스트, 입력 검증 오류가 400인지 500인지 정하고 문서화, 검증 명령 통과(`/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test`) | backend | S | D-I4a | done (2026-11-24, 대체 리뷰어 reviewer 승인, 테스트 78개) |
 | D-I5 | 미니앱 뼈대와 핵심 화면 (`reading/web/`) (후속 메모: `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 designer와 정한다 — D-E1a 비평가 참고): `frontend-stack.md` 추천대로 Vite + React + TS + 앱인토스 WebView SDK 3.x + TDS Mobile. 시안(`reading/design/mockups/prototype.html`)의 홈(D1)·오늘의 문장(C1)·곱씹기(C2)·N주 전의 나(C3)·오늘 끝(C4)을 가짜 데이터 모듈로 구현. 완료 조건: `web-npm.sh run build` 통과, 화면 이동 컴포넌트 테스트 1개 이상(`web-npm.sh test`), 서버 API를 붙일 자리가 한 파일에 모여 있다 | frontend | M | - | todo |
 | D-I6 | 로컬 실행·컨테이너 이미지·CI 파일: `reading/infra/docker-compose.yml`(MySQL 9.7 + 서버), `reading/server/Dockerfile`(빌드 단계와 실행 단계를 나눈 JDK 25 이미지), `.github/workflows/server-ci.yml`(서버 테스트, 푸시는 하지 않음), 실행 방법을 `reading/tech/infra.md`에. 완료 조건: 리뷰어가 파일을 읽어 확인, 서버 검증 명령이 여전히 통과 | devops | S | D-I1 | todo |

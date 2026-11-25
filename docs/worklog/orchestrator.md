@@ -53,3 +53,8 @@
 - **문제와 해결**: 이 세션에서 Bash가 거부돼 파일 끝 확인에 Grep·Read를 썼다. 06:00에 지워진 pm.md 이전 항목은 이번에도 복원하지 못했다(`git show HEAD~N:docs/worklog/pm.md`로 대표가 복원 가능)
 - **바로잡은 실수**: researcher가 Edit 도구 없이 Write로 문서를 통째로 다시 썼다(내용은 보존, 오타 1건 즉시 수정)
 - **항목을 남긴 역할**: pm, researcher, critic, orchestrator
+
+## 2026-11-25 10:00 · D-I12
+- **한 일과 결정**: PM이 D-I12(backend, S)를 선정, backend가 SchemaIntegrationTests의 삭제를 finally로 옮겼다. Codex는 로그인 전이라 exit 3, reviewer가 대체해 승인(84개 통과)
+- **문제와 해결**: reviewer 첫 test가 UP-TO-DATE라 `--rerun-tasks`로 재실행. 이 세션에서 Bash `tee`가 거부돼 Edit으로 작업 기록을 덧붙였다
+- **항목을 남긴 역할**: pm, backend, reviewer, orchestrator (critic 호출 없음)

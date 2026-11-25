@@ -33,3 +33,10 @@
 - **문제와 해결**: 첫 `test`가 UP-TO-DATE라 `cleanTest`로 강제 재실행. 리뷰어는 항상 `cleanTest`를 붙인다
 - **확인 못 한 것**: 14문장 본문이 원전과 같은지, 테스트 병렬 실행 시 안전성
 - **인계**: SchemaIntegrationTests 삭제를 finally로(D-I12), 원문 대조 후 V4 정정(D-I11), D-I10 문서 변경이 D-I9 diff에 섞인 점
+
+## 2026-11-25 10:00 · D-I12 (대체 리뷰, Codex 로그인 전)
+- **목표**: SchemaIntegrationTests 시험 행 삭제를 finally로 옮긴 변경 리뷰
+- **한 일과 결정**: 요청서·git diff 확인, `test --rerun-tasks`로 강제 재실행, 84개 통과·실패 0. 변경이 메서드 하나, 삭제 확인 단언 유지 → 승인
+- **문제와 해결**: 첫 `test`가 UP-TO-DATE라 `--rerun-tasks`로 재실행
+- **확인 못 한 것**: 단언 실패를 인위로 만들어 finally 동작을 돌려보지는 않았다
+- **인계**: 리뷰어는 UP-TO-DATE면 강제 재실행을 붙인다
