@@ -53,3 +53,12 @@
 - **바로잡은 실수**: 없음
 - **확인 못 한 것**: `save` 자체가 예외를 내면 행이 없으므로 정리할 것도 없다고 봤다. 같은 메서드 뒷부분의 `books` 행(무작위 ISBN)은 시드 검사 대상이 아니라 그대로 두었다
 - **인계**: 검증 `server-gradle.sh test` 통과, 테스트 84개(변동 없음). 리뷰 포인트는 `finally` 안 `deleteById`가 단언 실패 예외를 가리지 않는지(삭제가 성공하면 원래 AssertionError가 그대로 전파됨). D-I9 후속 중 남은 것은 D-I11(V4 원문 대조, 대표·critic 확인 대기)
+
+## 2026-11-26 06:00 · D-I14
+
+- **목표**: 저장 당일 `POST /api/quotes/{id}/reflections`로 보내는 첫 생각을 409 대신 201로 받되, 이후 1·3·7·21·60일 간격은 그대로 둔다
+- **한 일과 결정**: 백로그 D-I14 행, `ReflectionService`·`ReflectionController`·`Quote`·`QuoteWriteService`·`ReviewSchedule`, `ReviewApiTests`, 설계 5·7.1절, 미니앱 `client.ts`·`fakeApi.ts`의 `addFirstReflection`을 먼저 읽었다. 규칙: 돌아올 날이 아니어도 **단계 0·횟수 0·`next_review_at = 오늘 + intervalDays(0)`**(= 오늘 저장)이고 생각이 하나도 없으면 `review_stage_at_write=0`으로 행만 만들고 201, 간격 반복 상태는 안 건드림(`POST /api/quotes`의 `firstReflection`과 같은 결과). 두 번째 첫 생각·저장 당일 빈 값은 409 `QUOTE_NOT_DUE` 유지(새 코드 안 만듦 — 클라이언트가 분기할 일 없음). 서비스는 `ReflectionOutcome(firstThought, result)`를 돌려주고 컨트롤러가 201/200을 고른다(응답 본문 모양은 그대로, 필드 추가 안 함). `ReflectionRepository.existsByQuoteId` 추가. "오늘 저장" 판정에 `created_at`을 쓰지 않은 이유: `@PrePersist`가 실제 시각을 찍어 테스트 고정 `Clock`과 어긋남(엔티티를 `Clock`으로 고치는 안은 범위가 커서 버림). 새 의존성 없음
+- **문제와 해결**: 기존 테스트 `아직_돌아올_날이_아닌_글귀…`가 "단계 0·내일 돌아옴" 글귀로 409를 기대해 새 규칙과 충돌 → 1단계 글귀와 "모레 돌아오는 단계 0" 글귀로 바꿔 둘 다 409를 확인한다. 고정 시계로는 날짜가 흐르지 않아 간격 테스트는 `completeReview`로 돌아올 날을 오늘로 당기며 5회 반복(횟수가 1씩 더 오르는 건 기대값을 그 뒤 값으로 잡아 흡수)
+- **바로잡은 실수**: 간격 테스트 초안에 쓸모없는 자리 표시 글귀 저장과 `i==0`일 때 `lastReviewedAt=null` 분기를 넣었다가 지웠다(컴파일 전)
+- **확인 못 한 것**: 같은 경로가 201/200 두 성공 코드를 쓰는 것이 리뷰어 기준에 맞는지(미니앱은 `res.ok`만 봄). 저장 당일 빈 값을 409로 두는 것은 추정(400도 가능)
+- **인계**: `server-gradle.sh test` 통과(BUILD SUCCESSFUL 12초), 테스트 86개(84 + 2, `ReviewApiTests` 13). 설계 `backend-design.md` 5절 표·새 5.2절·7.1절 메모, `reading/web/src/api/client.ts` 주석 1곳 고침(코드 변경 없음). D-I5e는 `addFirstReflection`을 그대로 쓰면 된다. 리뷰 포인트: `isSavedToday`의 상태 기반 판정, 두 번째 첫 생각 409

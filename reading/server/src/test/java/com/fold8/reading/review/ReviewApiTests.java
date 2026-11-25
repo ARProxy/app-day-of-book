@@ -257,12 +257,100 @@ class ReviewApiTests {
 	@Test
 	void 아직_돌아올_날이_아닌_글귀에는_생각을_남길_수_없다() throws Exception {
 		Account me = signUp();
-		Quote tomorrow = quoteDue(me, "내일 문장", today().plusDays(1));
+		// 어제 곱씹어 1단계가 됐고 이틀 뒤 돌아오는 글귀: 저장 당일이 아니므로 첫 생각 예외에 걸리지 않는다
+		Quote reviewed = quoteDue(me, "이틀 뒤 문장", today().minusDays(1));
+		reviewed.completeReview(1, today().plusDays(2), now().minus(1, ChronoUnit.DAYS));
+		quotes.save(reviewed);
+		// 단계 0이어도 다음 돌아올 날이 "오늘 저장했을 때의 날"(내일)이 아니면 저장 당일이 아니다
+		Quote dayAfterTomorrow = quoteDue(me, "모레 문장", today().plusDays(2));
 
-		mvc.perform(authed(post("/api/quotes/" + tomorrow.getId() + "/reflections"), me).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"body\":\"미리 쓰기\"}"))
+		for (Quote quote : List.of(reviewed, dayAfterTomorrow)) {
+			mvc.perform(authed(post("/api/quotes/" + quote.getId() + "/reflections"), me).contentType(MediaType.APPLICATION_JSON)
+					.content("{\"body\":\"미리 쓰기\"}"))
+					.andExpect(status().isConflict())
+					.andExpect(jsonPath("$.code").value("QUOTE_NOT_DUE"));
+			assertThat(reflections.findAllByQuoteIdOrderByCreatedAtAsc(quote.getId())).isEmpty();
+		}
+	}
+
+	@Test
+	void 저장_당일_첫_생각은_201로_남고_단계와_돌아올_날은_그대로다() throws Exception {
+		Account me = signUp();
+		// POST /api/quotes와 같은 상태: 오늘 저장, 단계 0, 내일 돌아옴, 첫 생각 없음
+		Quote saved = quoteDue(me, "오늘 저장한 문장", today().plusDays(1));
+
+		mvc.perform(authed(post("/api/quotes/" + saved.getId() + "/reflections"), me).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"body\":\"  저장하면서 든 첫 생각  \"}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.skipped").value(false))
+				.andExpect(jsonPath("$.reflection.body").value("저장하면서 든 첫 생각"))
+				.andExpect(jsonPath("$.reflection.reviewStageAtWrite").value(0))
+				.andExpect(jsonPath("$.reviewStage").value(0))
+				.andExpect(jsonPath("$.reviewCount").value(0))
+				.andExpect(jsonPath("$.nextReviewAt").value(today().plusDays(1).toString()));
+
+		Quote after = quotes.findById(saved.getId()).orElseThrow();
+		assertThat(after.getReviewStage()).isZero();
+		assertThat(after.getReviewCount()).isZero();
+		assertThat(after.getNextReviewAt()).isEqualTo(today().plusDays(1));
+		assertThat(after.getLastReviewedAt()).isNull();
+		assertThat(reflections.findAllByQuoteIdOrderByCreatedAtAsc(saved.getId())).hasSize(1);
+
+		// 첫 생각은 하나만: 두 번째는 409
+		mvc.perform(authed(post("/api/quotes/" + saved.getId() + "/reflections"), me).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"body\":\"둘째 생각\"}"))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("QUOTE_NOT_DUE"));
+		// 저장 때 함께 보낸 첫 생각(POST /api/quotes)이 이미 있으면 역시 409
+		Quote withFirst = quoteDue(me, "첫 생각과 함께 저장한 문장", today().plusDays(1));
+		reflections.save(new Reflection(withFirst, me.user(), "저장 때 남긴 생각", 0));
+		mvc.perform(authed(post("/api/quotes/" + withFirst.getId() + "/reflections"), me).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"body\":\"또 하나\"}"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("QUOTE_NOT_DUE"));
+		// 저장 당일 빈 값은 건너뛰기가 아니라 409 (건너뛰기는 돌아온 날에만)
+		Quote blank = quoteDue(me, "빈 값 문장", today().plusDays(1));
+		mvc.perform(authed(post("/api/quotes/" + blank.getId() + "/reflections"), me).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"body\":\"   \"}"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("QUOTE_NOT_DUE"));
+		assertThat(reflections.findAllByQuoteIdOrderByCreatedAtAsc(blank.getId())).isEmpty();
+		assertThat(quotes.findById(blank.getId()).orElseThrow().getReviewCount()).isZero();
+		// 오늘의 문장 후보에도 오르지 않는다 (돌아올 날은 여전히 내일)
+		mvc.perform(authed(get("/api/today"), me))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.kind").value(org.hamcrest.Matchers.not("QUOTE")));
+	}
+
+	@Test
+	void 첫_생각을_남긴_뒤에도_이후_단계_간격은_그대로다() throws Exception {
+		Account me = signUp();
+		Quote saved = quoteDue(me, "문장", today().plusDays(1));
+		mvc.perform(authed(post("/api/quotes/" + saved.getId() + "/reflections"), me).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"body\":\"첫 생각\"}"))
+				.andExpect(status().isCreated());
+
+		// 1일 → 3일 → 7일 → 21일 → 60일 → 60일: 첫 생각과 무관하게 D-I3 간격 그대로
+		int[] expectedNextDays = { 3, 7, 21, 60, 60 };
+		int[] expectedStage = { 1, 2, 3, 4, 4 };
+		for (int i = 0; i < expectedNextDays.length; i++) {
+			// 시계가 고정이라 날짜를 흐르게 할 수 없으니, 돌아올 날을 오늘로 당겨 "돌아온 날"을 만든다
+			// (단계는 그대로, 마지막으로 마친 시각은 어제). completeReview가 횟수를 1 올리므로 기대값은 그 뒤 값으로 잡는다
+			Quote q = quotes.findById(saved.getId()).orElseThrow();
+			q.completeReview(q.getReviewStage(), today(), now().minus(1, ChronoUnit.DAYS));
+			quotes.save(q);
+			int countBefore = q.getReviewCount();
+
+			mvc.perform(authed(post("/api/quotes/" + saved.getId() + "/reflections"), me).contentType(MediaType.APPLICATION_JSON)
+					.content("{\"body\":\"" + (i + 1) + "번째 곱씹기\"}"))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.reviewStage").value(expectedStage[i]))
+					.andExpect(jsonPath("$.reviewCount").value(countBefore + 1))
+					.andExpect(jsonPath("$.nextReviewAt").value(today().plusDays(expectedNextDays[i]).toString()));
+		}
+		// 타임라인: 첫 생각(0단계) + 곱씹기 5개, 오래된 순
+		assertThat(reflections.findAllByQuoteIdOrderByCreatedAtAsc(saved.getId())).extracting(Reflection::getReviewStageAtWrite)
+				.containsExactly(0, 0, 1, 2, 3, 4);
 	}
 
 	@Test

@@ -91,3 +91,9 @@
 - PM이 D-I5d2 선정 → frontend 구현(68개 테스트 통과) → Codex 로그인 전이라 reviewer 대체 승인 → PM 백로그 갱신.
 - 항목을 남긴 역할: pm, frontend, reviewer, orchestrator. critic·researcher 등은 이번에 호출하지 않음.
 - 후속: D-I17, D-I18, D-E8, D-I5f. 다음 D-I14.
+
+
+## 2026-11-26 06:00 · D-I14
+- 한 일: PM 선정 → backend 구현 → Codex 리뷰 시도(종료 3, 로그인 전) → reviewer 대체 승인 → PM 정리 → 보고.
+- 결정: Codex 실패 시 절차대로 Claude 리뷰어 대체. 비평가는 구현 작업이라 쓰지 않음.
+- 기록: pm, backend, reviewer가 항목을 남김. critic은 호출하지 않음.

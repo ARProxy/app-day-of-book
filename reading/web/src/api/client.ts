@@ -52,8 +52,9 @@ export interface ReadingApi {
   createQuote(request: QuoteCreateRequest): Promise<QuoteCreateResponse>;
   /**
    * B5 저장 직후 남기는 첫 생각. 시안은 저장 완료 화면(B5)에서 첫 생각을 받지만 서버 `POST /api/quotes`는 저장과 함께만 받는다.
-   * 그래서 저장 뒤에는 `POST /api/quotes/{id}/reflections` 로 보낸다 — 서버가 저장 당일(review_stage 0)에 이 요청을
-   * 허용하도록 바꿔야 한다 (현재 서버는 돌아온 날이 아니면 409 QUOTE_NOT_DUE). 실패해도 글귀는 이미 저장돼 있다.
+   * 그래서 저장 뒤에는 `POST /api/quotes/{id}/reflections` 로 보낸다 — 서버는 저장 당일(review_stage 0, 생각 없음)에
+   * 이 요청을 201 로 받고 단계를 올리지 않는다 (D-I14, backend-design.md 5.2절). 두 번째 첫 생각·빈 값은 409 QUOTE_NOT_DUE.
+   * 실패해도 글귀는 이미 저장돼 있다.
    */
   addFirstReflection(quoteId: number, body: string): Promise<ReflectionResponse | null>;
   /** D2 문장 고치기 (`PATCH /api/quotes/{id}`). 폼 전체를 보낸다. 간격 반복 상태·생각은 그대로 */

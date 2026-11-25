@@ -8,4 +8,6 @@ public interface ReflectionRepository extends JpaRepository<Reflection, Long> {
 
 	List<Reflection> findAllByQuoteIdOrderByCreatedAtAsc(Long quoteId);
 
+	boolean existsByQuoteId(Long quoteId);
+
 }
