@@ -1,6 +1,6 @@
 # 독서 앱 프론트엔드 설계 v0.1 — 앱인토스 개발 방식
 
-- 작업: D-E1 · 작성: 프론트엔드 · 상태: 비평가 승인(2026-11-23), 출처 정정 D-E1a 반영(2026-11-24), "확인 못함" 종합 표 D-E1b(2026-11-25, 8절)
+- 작업: D-E1 · 작성: 프론트엔드 · 상태: 비평가 승인(2026-11-23), 출처 정정 D-E1a 반영(2026-11-24), "확인 못함" 종합 표 D-E1b(2026-11-25, 8절), **구현 첫 조각 D-I5a 반영(2026-11-25, 10절 — 설계와 달라진 점)**
 - 입력: [기획 v0.2](../planning/concept.md) 4절, [서버 설계 v0.1](backend-design.md) 6절, [재방문 조사 R6](../research/r6-return-loop.md), [모바일 시안 v0.1](../design/mockups/prototype.html), 루트 README 기술 스택
 - 표시: **(확인)** 공식 문서에서 직접 확인 · **(검색 요약만 확인)** 검색 결과 요약으로만 봄 · **(추정)** 문서에 없어 판단한 것 · **확인 못함** 공식 문서에서 찾지 못함
 - 모든 URL의 확인 날짜는 **2026-11-23**이다 (D-E1a에서 다시 연 문서는 **2026-11-24**, D-E1b에서 다시 연 문서는 **2026-11-25**로 따로 표시). 공식 개발자센터는 https://developers-apps-in-toss.toss.im , 공식 블로그는 https://toss.im/apps-in-toss/blog
@@ -176,7 +176,7 @@ reading-app/
 | S4 | 브리지로 넘어오는 base64 문자열 크기 상한, 큰 이미지 메모리 부담 | 1.2, 3절 제약 3 | 재확인 안 함 (문서에 상한 수치가 없다는 것은 2026-11-23 확인) | 유지 | 토스 앱에서 `maxWidth` 2000·1600·1024로 실측. 실패하면 1600으로 재시도(3절 3) |
 | S5 | WebView 라우팅 안내 원문 (검색 요약만 봤던 것) | 5절 | 원문 열람: "라우터 경로를 피처 주소와 매핑해요" · 예시 `<Route path="/search" element={<SearchPage />} />` · "피처 주소를 `intoss://{appName}/search`로 입력하면 해당 페이지로 이동할 수 있어요". **React Router라는 이름은 없다**. "웹 라우터 규칙을 그대로 따른다"는 문장도 없다 ( https://developers-apps-in-toss.toss.im/guide/operation/function ) | 해소 (원문) · React Router 채택은 **(추정)** — 예시 문법이 React Router v6 형식이라는 판단 | D-I5 시작 때 React Router를 넣고 `intoss://{appName}/today?quoteId=`가 `/today` 라우트로 들어오는지 토스 앱 QR 테스트로 확인 |
 | S6 | `webView` 설정 속성 목록 (`integration/props`) | 2.1 | 원문 열람: 속성 6개 — `allowsInlineMediaPlayback`(iOS, 기본 false), `bounces`(iOS, 기본 true), `pullToRefreshEnabled`(iOS, 기본 false, SDK 3.0.4부터), `overScrollMode`(Android, 기본 'always'), `mediaPlaybackRequiresUserAction`(iOS·Android, 기본 true), `allowsBackForwardNavigationGestures`(iOS, 기본 true, "좌우 스와이프 제스처로 뒤로 가기 또는 앞으로 가기 탐색을 허용할지 설정해요"). 2.x `webViewProps` → 3.x `webView`로 이름만 바뀌고 하위 옵션은 같다. 확대·축소 금지는 viewport meta로 ( https://developers-apps-in-toss.toss.im/documentation/integration/props ) | 해소 | — . 입력 중 화면(B3·C2)에서 iOS 스와이프 뒤로가기를 막으려면 `allowsBackForwardNavigationGestures: false`가 후보. 전체 앱에 걸리는 설정이므로 D-I5에서 `backEvent`와 함께 정한다 |
-| S7 | 3.x 설정 파일(`apps-in-toss.config.ts`)의 `permissions` 형식 | 2.1 | sdk-3.x 예시는 `permissions: []`(빈 배열)만 보여 주고 설명이 없다. permission.md의 예시는 `{ name: 'clipboard', access: 'read' }` 객체 배열이지만 파일 이름이 `granite.config.ts`(2.x)로 적혀 있다. 두 문서를 합쳐 "3.x에서도 같은 객체 형식"이라고 보는 것은 **(추정)** ( https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x , https://developers-apps-in-toss.toss.im/documentation/common/permission.md ) | 유지 (추정) | D-I5에서 `web-npm.sh` 컨테이너로 `@apps-in-toss/web-framework/config`의 `defineConfig` 타입 정의(node_modules의 `.d.ts`)를 읽어 확정 |
+| S7 | 3.x 설정 파일(`apps-in-toss.config.ts`)의 `permissions` 형식 | 2.1 | **해소 (D-I5a, 2026-11-25)**: `@apps-in-toss/web-framework@3.11.0`의 `dist/config.d.ts`에서 `permissions`는 객체 배열이고 허용 값은 `clipboard`(read/write)·`geolocation`(access)·`contacts`(read/write)·`photos`(read/write)·`camera`(access)·`microphone`(access)로 타입이 고정돼 있다. `webBundleDir?`, `webView?`(속성 6개, S6과 같음), `navigationBar?`(withBackButton·withHomeButton·withTitle·transparentBackground·theme·initialAccessoryButton)도 있다. `brand`는 `@deprecated` | **해소** | — |
 | S8 | `fetchAlbumItems`의 권한이 `photos`/`read`인지 | 2절 표 | album 문서: "`fetchAlbumItems`를 사용하기 전에 앨범 권한을 설정해야 해요" — 권한 이름은 적지 않음. permission.md 표는 `photos`·`read`를 `fetchAlbumPhotos` 기준으로 적는다. 같은 권한이라는 판단은 **(추정)** 유지 ( 위 album·permission.md URL ) | 유지 (추정) | 설정 파일에 `photos`/`read`만 선언하고 토스 앱에서 `fetchAlbumItems`가 `NOT_ALLOWED` 없이 동작하는지 실측 |
 | S9 | `appLogin`의 WebView import 경로 | 2절 표 | React 예제 원문: `import { appLogin } from '@apps-in-toss/web-framework';` ( https://developers-apps-in-toss.toss.im/documentation/common/authentication/toss-login ) | 해소 | — (MVP에서는 버튼을 숨기므로 구현 없음) |
 | S10 | `brand` 삭제 뒤 앱 이름·아이콘을 어디서 관리하나 | 2.1 | sdk-3.x 문서는 "`brand` 설정 블록을 삭제해 주세요"만 있고 관리 위치 문장은 없다 ( https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x ) | 유지 (추정: 콘솔) | 콘솔 미니앱 정보 화면에서 대표가 확인 |
@@ -185,16 +185,17 @@ reading-app/
 | S13 | RN "네이티브 모듈은 지원 범위 안에서만", RN용 TDS는 샌드박스 앱 필요 (검색 요약만) | 1.1 표 | 재확인 안 함 | 해당 없음 (WebView로 결정, RN은 쓰지 않음) | 필요해지면 RN 튜토리얼 https://developers-apps-in-toss.toss.im/ai-vibe-coding/tutorials/react-native |
 | S14 | "RN은 SDK 3.x를 지원하지 않는다"의 근거가 블로그 글 1건 | 0절, 1.1 표 | 재확인 안 함 (2026-11-24 확인: sdk-3.x 문서에 RN 문장 없음) | 유지 (단일 출처) | 개발자센터 RN 문서·후속 블로그에 같은 문장이 실리는지 확인( https://toss.im/apps-in-toss/blog ). WebView 결정 자체는 이 근거 없이도 바뀌지 않는다 |
 | S15 | "일반 Web API는 권한 선언 없이 쓸 수 있다" | 1.1 표 | 원문 재확인: "WebView 환경에서 일반적인 웹 API 사용은 제한하지 않아요", "브라우저에서 사용할 수 있는 대부분의 표준 Web API를 동일하게 사용할 수 있어요". "권한 선언 없이"라는 표현은 없다 ( https://developers-apps-in-toss.toss.im/documentation/common/permission.md ) | 유지 (추정) | 우리가 쓰는 Web API는 `fetch`·`Blob`·`prefers-color-scheme`·터치 이벤트뿐. 토스 앱에서 B2 업로드가 되면 해소 |
-| S16 | `openCamera`의 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있다 (D-E1b 비평 인계) | 1.2, 3절 | 문서만으로 접두사 유무를 단정하지 못함 (추정: 순수 base64일 수 있음) | 유지 (추정) | `src/sdk/camera.ts` 어댑터에서 `data:` 접두사가 있으면 떼고 없으면 그대로 쓰도록 둘 다 처리하고 단위 테스트 2건(접두사 있음·없음)을 둔다. 토스 앱 실측으로 확정 |
+| S16 | `openCamera`의 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있다 (D-E1b 비평 인계) | 1.2, 3절 | 문서만으로 접두사 유무를 단정하지 못함 (추정: 순수 base64일 수 있음). **D-I5a**: `reading/web/src/sdk/camera.ts`의 `normalizeImageData`가 접두사 유무를 둘 다 처리하고 테스트 7건(접두사 있음·없음·Blob 동일성·maxWidth 기본값·denied·unavailable·failed)이 통과했다. SDK 타입 정의의 `ImageResponse.dataUri`는 `string`일 뿐 형식 설명이 없다 | 유지 (추정, 어댑터로 흡수) | 토스 앱 실측으로 확정 |
+| S17 | **최상위 `openCamera`·`fetchAlbumPhotos` 등이 3.11.0에서 `@deprecated`** (D-I5a에서 발견) | 2절 표 | `dist/index.d.ts`: "`@deprecated` 이 함수는 더 이상 사용되지 않아요. `Device.openCamera`를 사용해주세요". 같은 식으로 `Device.getPhotos`, `Device.getAlbumItems`(`@since Toss 5.261.0`, `isSupported()` 있음), `Device.getLocation`, `Environment.*` 네임스페이스로 옮겨 가는 중. 공식 문서(permission/camera)는 아직 최상위 `openCamera` 예시다 | 유지 (타입 정의와 문서가 어긋남) | 어댑터는 `Device.openCamera`를 쓴다. 문서가 갱신되는지 D-I5b 때 다시 본다. `Device.openCamera`에 `isSupported`가 있는지는 타입에 없어 런타임에 `typeof fn.isSupported === 'function'`으로 확인 |
 
 ### 8.2 TDS Mobile
 
 | # | 항목 | 본문 위치 | 재확인 결과 (2026-11-25) | 상태 | 확인 방법 |
 | --- | --- | --- | --- | --- | --- |
 | T1 | **칩(Chip) 컴포넌트 제공 여부** — 시안 A4 시각 선택, B4 최근 책 | 4절 | 컴포넌트 목차에 **Chip·Tag 없음**. 대신 **Segmented Control**, **Badge**, **Button**, **Text Button**이 있다 ( https://tossmini-docs.toss.im/tds-mobile/ ) | **대표 결정 후보** | 선택지: (가) 칩을 직접 만든다(`components/Chip`, 코드 규칙 "TDS에 없는 것만 만든다"에 부합) (나) A4 시각 선택은 Segmented Control, B4 최근 책은 ListRow로 바꾼다. 프론트 추천은 (가) — 시안 v0.1을 그대로 살린다. 디자이너와 함께 정하고 D-I5 구현 전까지는 (가)로 진행. inbox에는 올리지 않는다 |
-| T2 | 다크 모드 지원 방식 | 4절 | 시작 페이지·컴포넌트 목차·Colors 페이지 모두 다크 모드·테마·`colorPreference` 문장이 없다. Colors에 `lightThemeGrey100` 같은 값 이름만 보인다 ( https://tossmini-docs.toss.im/tds-mobile/start/ , https://tossmini-docs.toss.im/tds-mobile/foundation/colors/ ) | 유지 | 설치 뒤 `TDSMobileAITProvider` props 타입 정의 확인, 토스 앱 다크 모드에서 실측. 시안의 `prefers-color-scheme` 다크는 글귀 카드(자체 컴포넌트)에만 우선 적용하고 TDS 영역은 TDS에 맡긴다 |
-| T3 | `AIT` 버튼 로컬 브라우저에서 TDS가 보이는지 | 4절 | 시작 페이지에 로컬 브라우저·샌드박스 문장 없음 ( https://tossmini-docs.toss.im/tds-mobile/start/ ) | 유지 | D-I5 첫 화면을 `web-npm.sh run dev`로 띄워 Mac 브라우저에서 실측 |
-| T4 | React 19 호환 | 4절 | 시작 페이지의 설치 명령이 `react@^18 react-dom@^18`만 지정. peerDependency 문장 없음 ( 같은 URL ) | 유지 → React 18로 간다 | `web-npm.sh view @toss/tds-mobile@2.4.1 peerDependencies` 로 확인 |
+| T2 | 다크 모드 지원 방식 | 4절 | 시작 페이지·컴포넌트 목차·Colors 페이지 모두 다크 모드·테마·`colorPreference` 문장이 없다 ( https://tossmini-docs.toss.im/tds-mobile/start/ , https://tossmini-docs.toss.im/tds-mobile/foundation/colors/ ). **D-I5a 타입 정의 확인**: `TDSMobileProvider`의 `userAgent: UserAgentVariables`에 `colorPreference?: 'light' \| 'dark'`가 있고, `TDSMobileAITProvider`는 `userAgent?: string`(토스 앱 UA)에서 이 값을 끌어낸다(추정). 즉 TDS 다크 모드는 CSS가 아니라 **토스 앱 UA**로 정해진다 | 일부 해소 (경로 확인) · 실측 유지 | 토스 앱 다크 모드에서 실측. 글귀 카드(`components/QuoteCard`)는 `prefers-color-scheme`로 따르는데, 토스 앱 WebView가 이 미디어 쿼리를 UA의 colorPreference와 같게 주는지 **확인 못함** |
+| T3 | `AIT` 버튼 로컬 브라우저에서 TDS가 보이는지 | 4절 | 시작 페이지에 로컬 브라우저·샌드박스 문장 없음 ( https://tossmini-docs.toss.im/tds-mobile/start/ ). **D-I5a**: jsdom(Vitest)에서는 `TDSMobileAITProvider`가 렌더된다. 단 `window.matchMedia`가 없으면 마운트 중 TDS가 예외를 내므로 `src/test/setup.ts`에 가짜를 넣었고, SDK의 `getSafeAreaInsets`가 토스 앱 밖이라 "SafeAreaInsets를 가져오는 중 에러" 로그를 남기지만 화면은 그려진다 | 일부 해소 (jsdom) · 브라우저는 유지 | `web-npm.sh run dev`는 컨테이너 포트를 Mac에 열어야 해서 하네스에서 못 했다. 대표가 로컬에서 확인 |
+| T4 | React 19 호환 | 4절 | **해소 (D-I5a)**: `@toss/tds-mobile@2.4.1`·`@toss/tds-mobile-ait@2.4.1` peerDependencies는 `react: ^16.8.3 \|\| ^17 \|\| ^18`, `@emotion/react: ^11`. **React 19는 범위 밖** → React 18.3으로 고정. 이 때문에 React Router도 v8(React ≥19.2.7 요구)이 아니라 **v7**(`react >=18`)을 쓴다 | 해소 → React 18 | — |
 | T5 | 라이선스·앱인토스 밖 사용 범위, 글꼴 포함 여부 | 4절 | 시작 페이지에 라이선스 문장 없음 ( 같은 URL ) | 해당 없음 (앱인토스 안에서만 쓴다) | `web-npm.sh view @toss/tds-mobile@2.4.1 license` 와 설치된 패키지의 LICENSE 파일 |
 
 ### 8.3 프론트의 설계 판단 (추정)
@@ -218,6 +219,28 @@ reading-app/
 | D2 | **앱 이름 `appName`** — 콘솔 등록 이름이자 딥링크 `intoss://{appName}` 키, 알림 템플릿 코드 접두어 `{appName}-` | sdk-3.x 예시는 `appName: 'my-app'`일 뿐 이름 변경 가능 여부 설명이 없다 ( https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x ). 바꾸기 어렵다고 보는 것은 **(추정)** | 환경 변수가 아니라 설정 파일 값이므로 D-I5에서는 임시 이름을 쓰고, 콘솔 등록 때 대표가 정한 이름으로 바꾼다. 콘솔에서 변경 가능 여부는 대표가 콘솔에서 확인 |
 | D3 | 보상형 광고 (= J1) | — | 넣지 않는다 |
 | D4 | (해소) 개발 단계 Node·npm 설치, 허용 목록 | 2026-11-23 대표 결정: Mac에 설치하지 않고 컨테이너(`harness/bin/web-npm.sh`)로 돈다 | — |
+
+## 10. 구현 첫 조각(D-I5a, 2026-11-25)에서 설계와 달라진 점
+
+코드는 `reading/web/`. 검증: `web-npm.sh run build`(tsc -b → vite build → ait build) 통과, `web-npm.sh test` 13개 통과, `run lint`·`format:check` 통과.
+
+| 항목 | 설계(본문) | 구현 | 이유 |
+| --- | --- | --- | --- |
+| 카메라 SDK 함수 | `openCamera` (2절 표) | `Device.openCamera` | 3.11.0 타입 정의가 최상위 함수를 `@deprecated`로 표시 (8절 S17). 공식 문서는 아직 갱신 전 |
+| React 버전 | 18 (T4 확인 전) | **18.3 고정** | TDS 2.4.1 peer가 `^18`까지 (T4 해소) |
+| 라우터 | React Router (추정) | **react-router v7** (`^7.18.7`) | v8은 React ≥19.2.7 요구 → React 18과 맞지 않음 |
+| 스캐폴드 | `create vite@<버전> . -- --template react-ts` | create-vite 9.3.4로 만든 뒤 **TypeScript 7.0(Go 포트)·oxlint를 걷어내고 TypeScript 5.9.3 + ESLint 9 + Prettier**로 바꿈 | 설계는 ESLint+Prettier. typescript-eslint 8.74는 TS `<6.1`만 지원해 TS 7과 맞지 않음. 스캐폴드의 React 19도 TDS와 맞지 않아 18로 내림 |
+| 빌드 | `vite build && ait build` | `tsc -b && vite build && ait build` | 타입 검사를 빌드에 포함. `ait build`는 컨테이너에서 동작하고 프로젝트 루트에 `<appName>.ait`(약 400KB)를 만든다 → `.gitignore`에 `*.ait` |
+| 번들 크기 | 언급 없음 | 1.2MB (gzip 391KB), Vite 경고 | TDS Mobile 전체가 한 청크에 들어간다. 코드 분할은 D-I5b 이후 과제 |
+| 서버 호출 위치 | `api/` TanStack Query 훅 | **`src/api/client.ts` 한 파일만 fetch**. `resolveApi()`가 `VITE_API_BASE_URL` 유무·`VITE_API_MODE`로 가짜(`src/fake/fakeApi.ts`)↔실제를 고른다. 훅은 `src/api/queries.ts`, 응답 타입은 `src/api/types.ts`(서버 record와 1:1) | 완료 조건 "바꾸는 지점이 한 곳에 보이게" |
+| 세션(anonKey 교환) | 진입 시 `User.createAnonymousKeyAuthCode()` → `POST /api/session` | **미구현**. `client.ts`의 `setSessionToken()` 자리만 있고 토큰이 없으면 Authorization 헤더를 보내지 않는다 | 첫 조각 범위 밖. D-I5b에서 `src/sdk/session.ts`로 넣는다 |
+| 홈 상단 제목 | TDS `Top`(4절 표) | TDS `Text`(t5·bold) 한 줄 | 시안 D1의 nav 제목이 중앙 정렬 한 줄이고, `Top`은 큰 제목·부제 레이아웃이어서 맞지 않았다 (추정). 토스 앱 자체 내비게이션 바(`navigationBar` 설정)와 겹치면 D-I5b에서 뺀다 |
+| 최근 문장 목록 | ListRow (4절 표) | `ListRow` + `ListRow.Texts type="2RowTypeA"` + `withArrow` | 그대로. 상위 `ul`을 직접 두고 `as="li"` |
+| 글귀 카드 글꼴 | 서브셋 woff2 | **글꼴 파일 없음**. 기기 명조 스택(`Gowun Batang, AppleMyungjo, Nanum Myeongjo, Noto Serif KR, serif`)만 | 라이선스는 디자이너 문서가 확정해야 넣는다. 지금은 기기에 명조가 없으면 기본 serif로 보인다 |
+| 테스트 환경 | Vitest + RTL | 같음 + `src/test/setup.ts`에 `window.matchMedia` 가짜 | TDS가 마운트 중 `matchMedia`를 불러 jsdom에서 예외 (T3) |
+| 새 의존성 | — | `@apps-in-toss/devtools`(sdk-3.x 문서의 로컬 `AIT` 버튼 플러그인, dev), `@testing-library/jest-dom`(DOM 단언), `globals`·`@eslint/js`·`eslint-config-prettier`·`eslint-plugin-react-hooks`·`typescript-eslint`(ESLint flat config 구성), `jsdom`(Vitest DOM 환경) | 모두 npm 공식 레지스트리. 설계의 "ESLint + Prettier, Vitest + RTL"을 실제로 돌리기 위한 것 |
+
+**이번 조각에서 확인 못한 것**: `web-npm.sh run dev`를 Mac 브라우저에서 열어 TDS가 보이는지(T3, 컨테이너 포트를 열어야 함), 토스 앱에서 `Device.openCamera` 결과의 접두사(S16)·`maxWidth` 축(S3)·딥링크→라우트(S5)·다크 모드(T2). `appName`은 임시로 `sentence-diary` (8.4 D2).
 
 ## 9. 출처 (2026-11-23 확인. ★ 표시는 D-E1a에서 2026-11-24에, ☆ 표시는 D-E1b에서 2026-11-25에 다시 열어 원문 확인)
 

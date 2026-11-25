@@ -1,0 +1,15 @@
+/* 전역 최소 스타일. 색·글꼴은 TDS에 맡기고, 글귀 카드(종이색·명조)만 components/QuoteCard 에서 따로 정한다 */
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+body {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+}

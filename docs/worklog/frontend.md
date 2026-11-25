@@ -17,3 +17,12 @@
 - **바로잡은 실수**: 없음 (이번에는 편집 오타 없이 끝냈다)
 - **확인 못 한 것**: 최소 토스 앱 버전 4개 함수, `maxWidth`의 축, base64 상한, 3.x `permissions` 객체 형식, `fetchAlbumItems` 권한 이름, TDS 다크 모드·로컬 브라우저·React 19·라이선스, `showAppsInTossAdMob`, TossAds 브라우저 동작, RN 미지원 단일 출처. 대표 결정 후보: 칩(기본값 직접 만들기), `appName`(기본값 임시 이름), 보상형 광고(기본값 없음)
 - **인계**: D-I5 구현 때 8절 표의 "확인 방법" 열을 체크리스트로 쓰라. 특히 S7(`defineConfig` 타입 정의)·T4(`web-npm.sh view @toss/tds-mobile@2.4.1 peerDependencies`)는 설치 직후 바로 확인할 수 있다. 칩은 디자이너와 정하기 전까지 `components/Chip`으로 진행
+
+## 2026-11-25 14:00 · D-I5a
+
+- **목표**: `reading/web/`에 미니앱 뼈대(Vite+React+TS+SDK 3.x+TDS)와 홈(D1) 화면, 가짜 데이터 모듈, 서버 호출 한 파일, 카메라 어댑터를 만들고 build·test를 통과시킨다
+- **한 일과 결정**: 설계 문서 8절·시안 D1·서버 record 4개(HomeResponse 등)를 먼저 읽고 응답 타입을 1:1로 맞췄다. 컨테이너에서 `npm view`로 TDS 2.4.1 peer(`react ^18`까지)·vite 8.3.8·vitest 5.1.1·react-router 8(React ≥19.2.7 요구)을 확인해 **React 18.3 + react-router 7**로 정했다. create-vite 9.3.4 스캐폴드가 React 19·TypeScript 7.0(Go 포트)·oxlint를 깔아서 설계대로 TS 5.9.3 + ESLint + Prettier로 바꿨다. 서버 호출은 `src/api/client.ts`만 하고 `resolveApi()`가 환경 변수로 가짜(`src/fake/fakeApi.ts`)↔실제를 고른다. 카메라 어댑터는 SDK를 동적 import하고 의존성 주입으로 테스트한다(SDK 3.11.0 타입 정의에서 최상위 `openCamera`가 `@deprecated`라 `Device.openCamera` 사용). 결과: build(`tsc -b && vite build && ait build`) 통과, 테스트 13개 통과(홈 2, 카메라 7, 날짜 4), lint·format 통과
+- **문제와 해결**: (1) 홈 렌더 테스트 2개가 `window.matchMedia is not a function`으로 실패 — TDS가 마운트 중 부른다. `src/test/setup.ts`에 가짜를 넣어 해결. (2) ESLint가 `reactHooks.configs['recommended-latest']`를 거부 — v7은 `configs.flat.recommended`. (3) `ait build`가 루트에 `sentence-diary.ait`(400KB)를 만들어 `.gitignore`에 `*.ait` 추가. (4) `docker info`·`rm -r`·heredoc `cat >>`은 허용 목록 밖이라 거부됨 → 파일 단위 `rm`과 Edit 도구로 처리
+- **바로잡은 실수**: vite.config 주석 오타("오른쫙") 수정. Prettier가 5개 파일을 고쳐 다시 build·test 돌려 확인
+- **확인 못 한 것**: Mac 브라우저에서 `run dev`로 TDS가 보이는지(컨테이너 포트 개방 필요), 토스 앱에서 base64 접두사·maxWidth 축·딥링크→라우트·다크 모드. 세션(anonKey) 교환은 미구현(`setSessionToken` 자리만). `appName`은 임시 `sentence-diary`. 번들 1.2MB(gzip 391KB)는 TDS 전체 포함 — 코드 분할은 뒤로. 설계와 달라진 점은 `frontend-stack.md` 10절, S7·T4 해소, S17 추가
+- **인계**: D-I5b는 `src/app/App.tsx`의 Placeholder 라우트(C1·B1·D2·D3·D4)를 채우고 `src/sdk/session.ts`로 `POST /api/session`을 붙인다. 리뷰 포인트: `client.ts`의 `resolveApi()`, `camera.ts`의 `normalizeImageData` 정규식, `HomeScreen.tsx`의 `TodayResponse.kind` 분기(QUOTE/DONE/STARTER/NONE)

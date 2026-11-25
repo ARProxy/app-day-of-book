@@ -40,3 +40,10 @@
 - **문제와 해결**: 첫 `test`가 UP-TO-DATE라 `--rerun-tasks`로 재실행
 - **확인 못 한 것**: 단언 실패를 인위로 만들어 finally 동작을 돌려보지는 않았다
 - **인계**: 리뷰어는 UP-TO-DATE면 강제 재실행을 붙인다
+
+## 2026-11-25 14:00 · D-I5a (대체 리뷰, Codex 로그인 전)
+- **목표**: 미니앱 뼈대·홈·가짜 데이터·API 한 파일·카메라 어댑터 코드 리뷰. Codex가 로그인 전이라 종료 코드 3으로 실패해 reviewer가 대체했다
+- **한 일과 결정**: 컨테이너로 build·test를 직접 실행해 테스트 13개 통과를 확인했다. `client.ts`·`camera.ts`·HomeScreen을 읽었고 완료 조건 충족으로 승인
+- **문제와 해결**: `find`가 거부돼 Glob으로 파일 목록을 대체했다
+- **확인 못 한 것**: 실기기 S16(카메라 반환값), 딥링크, 다크모드, 시안과의 픽셀 대조
+- **인계(권고 4건, D-I5b에 반영)**: (1) TodayCard 분기 테스트 없음 (2) 홈 테스트 `getSafeAreaInsets` TypeError stderr, setup.ts에 가짜 필요 (3) `DATA_URI_RE`가 `;base64` 없는 data URI를 순수 base64로 오인 (4) `showBookmarkHint=!notifyAgreed`가 아직 묻지 않은 사용자에게도 보임, 디자이너와 확인
