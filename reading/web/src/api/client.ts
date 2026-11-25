@@ -94,8 +94,7 @@ function createServerApi(baseUrl: string): ReadingApi {
         body: JSON.stringify(body),
       }),
     getQuote: (quoteId) => request<QuoteDetailResponse>(`/api/quotes/${quoteId}`),
-    searchBooks: (query) =>
-      request<BookListResponse>(`/api/books?query=${encodeURIComponent(query.trim())}`),
+    searchBooks: (query) => request<BookListResponse>(`/api/books?query=${encodeURIComponent(query.trim())}`),
     getRecentBooks: () => request<RecentBooksResponse>('/api/books/recent'),
     createQuote: (body) =>
       request<QuoteCreateResponse>('/api/quotes', { method: 'POST', body: JSON.stringify(body) }),

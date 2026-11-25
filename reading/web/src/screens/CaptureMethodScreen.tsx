@@ -61,7 +61,12 @@ export function CaptureMethodScreen() {
       description: '전자책 스크린샷, 찍어 둔 사진',
       go: () => goPhoto('album'),
     },
-    { icon: '✎', title: '직접 쓰기', description: '짧은 문장이라면', go: () => navigate(routes.captureWrite) },
+    {
+      icon: '✎',
+      title: '직접 쓰기',
+      description: '짧은 문장이라면',
+      go: () => navigate(routes.captureWrite),
+    },
   ];
 
   return (

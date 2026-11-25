@@ -55,3 +55,12 @@
 - 결정: 승인. 시안 일치, 차이 5건 모두 이유 보고, 막다른 곳 없음, fetch는 client.ts에만, 새 devDependency는 npm 공식.
 - 확인 못 한 것: 실기기의 알림 동의 창 재노출, TDS FixedBottomCTA 실제 렌더. QuoteCard·Timeline은 grep 수준으로만 봄.
 - 인계: TimelineScreen exhaustive-deps 비활성 주석 정리, 번들 1.2MB 코드 분할.
+
+
+## 2026-11-26 00:00 · D-I5c (Claude 대체 리뷰어)
+- 목표: D-I5c 글귀 저장 흐름(reading/web B1~B5) 코드 리뷰. Codex 로그인 전이라 대체 리뷰어가 검증.
+- 한 일: build·test(48/48)·lint를 컨테이너에서 각각 실행해 통과 확인. 화면 5개를 시안 prototype.html과 문구·버튼·뒤로 경로까지 대조. 저장 흐름 테스트가 실제로 눌러 홈까지 가는지, fakeApi 상태가 홈·최근 책에 반영되는지 확인.
+- 결정: 승인. 시안과 다른 곳(B2 준비 중, B3 없음, B4 뒤로→B3m, 직접 적기)은 백로그 요구이고 이유가 보고됨.
+- 문제: B5 첫 생각이 실제 서버에서는 저장 당일 409 QUOTE_NOT_DUE로 실패한다. 반려 사유는 아니고 backend 후속(D-I14)으로 등록.
+- 확인 못 한 것: 실기기·토스 앱 안 동작.
+- 인계: D-I5d 완료 조건에 PlaceholderScreen 문구 제거 포함.

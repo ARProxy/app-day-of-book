@@ -74,3 +74,9 @@
 - PM이 D-I5b 선정 → frontend 구현(build·test 40개·lint 통과) → Codex 로그인 전이라 종료 코드 3, reviewer 에이전트로 대체해 승인 → PM이 백로그 갱신(D-I5e, D-I13 추가).
 - 작업 기록을 남긴 역할: pm, frontend, reviewer, orchestrator. critic은 구현 작업이라 부르지 않음.
 - 사용량이 예산($10)에 가까워 보고 단계를 최소로 했다.
+
+
+## 2026-11-26 00:00 · D-I5c 사이클 요약
+- PM이 D-I5c 선정 → frontend가 이전 사이클 코드를 시안과 대조하고 실패 테스트 3건·포맷·문서 정리 → Codex 로그인 전이라 종료 코드 3, reviewer로 대체해 승인 → PM이 백로그 갱신(D-I14, D-I5d1/d2 분할, D-E6, D-I5f 신설).
+- 요청서는 append.sh가 아닌 Write로 만들었다(append.sh는 허용 경로가 제한됨).
+- 작업 기록을 남긴 역할: pm, frontend, reviewer, orchestrator. critic은 이번에 호출하지 않음(구현 작업).

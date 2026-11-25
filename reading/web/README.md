@@ -25,8 +25,10 @@ src/
   sdk/        앱인토스 SDK 어댑터. camera.ts (Device.openCamera, base64 접두사 정리),
               notification.ts (Notification.requestAgreement, TERMS_DISAGREED_MEMBER 설정 경로 문구)
   screens/    HomeScreen(D1), TodayScreen(C1), ReflectScreen(C2), TimelineScreen(C3), DoneScreen(C4),
-              PlaceholderScreen(B1·D2~D4 자리, D-I5c·d)
-  components/ QuoteCard(종이색·명조), ScreenHeader, Timeline, StatusView, ThoughtInput — 모두 TDS 에 없거나 jsdom 에서 깨지는 것만
+              CaptureMethodScreen(B1), CapturePhotoScreen(B2 준비 중 안내), CaptureWriteScreen(B3m),
+              CaptureBookScreen(B4, 여기서 POST /api/quotes), CaptureDoneScreen(B5),
+              PlaceholderScreen(D2~D4 자리, D-I5d)
+  components/ QuoteCard(종이색·명조), ScreenHeader, Timeline, StatusView, ThoughtInput, TextInput — 모두 TDS 에 없거나 jsdom 에서 깨지는 것만
   lib/        dates.ts, notificationAsk.ts(동의 창을 본 적이 있는지)
   test/       vitest setup (matchMedia 가짜, __appsInTossConstants 가짜, RTL cleanup)
 ```

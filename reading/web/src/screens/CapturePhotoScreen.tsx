@@ -17,8 +17,7 @@ export function CapturePhotoScreen() {
   const location = useLocation();
   const source = readSource(location.state);
 
-  const title =
-    source === 'album' ? '스크린샷으로 넣기는 준비 중이에요' : '사진으로 넣기는 준비 중이에요';
+  const title = source === 'album' ? '스크린샷으로 넣기는 준비 중이에요' : '사진으로 넣기는 준비 중이에요';
 
   return (
     <main css={page}>
@@ -29,7 +28,9 @@ export function CapturePhotoScreen() {
         <br />
         지금은 직접 써서 저장할 수 있어요.
       </p>
-      <FixedBottomCTA onClick={() => navigate(routes.captureWrite, { replace: true })}>직접 쓸게요</FixedBottomCTA>
+      <FixedBottomCTA onClick={() => navigate(routes.captureWrite, { replace: true })}>
+        직접 쓸게요
+      </FixedBottomCTA>
     </main>
   );
 }

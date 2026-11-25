@@ -267,6 +267,30 @@ reading-app/
 | 서버 호출 위치 | `client.ts` 한 파일 | 같음. `getToday`·`getPrompt`·`postReflection`·`getQuote` 추가. `ApiError`는 `api/errors.ts`로 분리 | fakeApi가 ApiError를 값으로 import하자 client↔fake 순환 import로 `api`가 TDZ에 걸려 모든 화면이 비었다 → 분리 |
 | 세션(anonKey) | D-I5a에서 "D-I5b에서" | **아직 미구현** | 화면 네 개와 리뷰 권고 4건이 우선이었다. D-I5c 또는 별도 S 조각으로 |
 
+## 12. 세 번째 조각(D-I5c, 2026-11-25 16:00 → 11-26 00:00) 글귀 저장 흐름 B1~B5에서 설계·시안과 달라진 점
+
+검증(11-26 00:00): `run build` 통과(번들 1.25MB, gzip 400KB — TDS 한 청크, D-I5e에서 분할 검토), `test` 48개 통과(저장 흐름 8, 곱씹기 흐름 8, 홈 9, 카메라 9, 알림 6, 날짜 8), `run lint`·`format:check` 통과. 저장 흐름 테스트(`src/app/CaptureFlow.test.tsx`)는 홈 "+ 문장 저장"→B1→B3m(입력)→B4(최근 책 누름)→B5(첫 생각 입력)→"완료"→홈 목록 맨 앞을 실제로 누른다. 11-25 16:00 사이클은 코드를 거의 다 쓴 뒤 rate_limited로 끊겨 디버그용 `throw`가 테스트에 남아 있었고 3개가 실패했다 → 이번에 정리.
+
+| 항목 | 시안·설계 | 구현 | 이유 |
+| --- | --- | --- | --- |
+| B1 사진·앨범 | 카메라·앨범 권한을 B1에서 묻고(2절) B2 글자 추출 → B3 문장 고르기 | **B2 자리에 "사진으로 넣기는 준비 중이에요" / "스크린샷으로 넣기는 준비 중이에요" 안내만**. 권한은 아직 묻지 않는다. "직접 쓸게요"(시안 B2의 보조 버튼)로 B3m, 뒤로 ‹로 B1 | 백로그 D-I5c: OCR(D-I7·D-I8) 전까지 화면만 두고 "준비 중". 쓰지 않을 권한을 미리 묻지 않는다. `permissions`(camera·photos) 선언은 그대로 둔다 |
+| B3 문장 고르기 | 시안 B3 | **없음** (라우트도 없음) | OCR 결과가 없어 고를 문장이 없다. D-I8에서 B2·B3를 함께 만든다 |
+| B3m 다음 버튼 | 시안은 항상 활성 | 공백만이면 비활성. 2,000자(서버 `MAX_TEXT_LENGTH`)에 닿으면 안내 한 줄 | 빈 문장은 서버가 400 |
+| B4 뒤로 ‹ | 시안은 B3(문장 고르기)로 | **B3m으로, 적던 문장을 유지**(`CaptureWriteState`) | B3가 없고, 뒤로 갔다가 문장이 지워지면 막다른 곳과 같다 |
+| B4 검색 결과 | 시안은 "최근 책" 목록만 (검색칸은 있으나 결과 화면 없음) | 검색어를 적으면 "최근 책" 대신 **"검색 결과"** 목록(250ms 디바운스, 가짜 8권) + **"찾는 책이 없으면 직접 적기"** → 제목·지은이(선택) 입력 + "이 책으로 저장" | 백로그 D-I5c "검색 결과는 가짜, **직접 입력 책 포함**". 서버 `POST /api/quotes`의 `book: {title, author}`(ManualBook)에 대응. 시안에 없는 화면 조각이라 **디자이너 확인 후보** |
+| B4 저장 시점 | 시안은 책을 누르면 B5 | 같음. 책 줄을 누르거나 "책 없이 저장할게요"를 누르면 그 자리에서 `POST /api/quotes` → 성공 시 B5로 `replace` 이동 | B5에서 기기 뒤로가기를 하면 B4(두 번 저장)가 아니라 그 전 화면으로 간다 |
+| B4 빈·오류 상태 | 시안 없음 | 최근 책 없음 "아직 붙인 책이 없어요…", 최근 책 실패 "…불러오지 못했어요" + 다시 시도, 검색 결과 없음 "'…'로 찾은 책이 없어요" + 직접 적기, 검색 실패 + 다시 시도 + 직접 적기, 저장 실패 "저장하지 못했어요. 잠시 후 다시 눌러 주세요."(B4에 남아 다시 누를 수 있음) | 출시 품질 기준 4 |
+| B5 첫 생각 | 시안은 B5 입력칸 → "완료". 서버 `POST /api/quotes`는 `firstReflection`을 저장과 **함께** 받는다 | 글귀는 B4에서 이미 저장됐으므로 "완료" 때 **`POST /api/quotes/{id}/reflections`**로 보낸다(`addFirstReflection`). 실패하면 "생각은 저장하지 못했어요. 문장은 저장됐으니…" 안내 뒤 "완료"가 홈으로만 간다 | 시안 순서(저장 → 첫 생각)를 지키려면 저장 뒤 생각을 따로 보내야 한다. **서버 변경 필요(backend 후보)**: 현재 서버는 돌아온 날이 아니면 409 QUOTE_NOT_DUE → 저장 당일(review_stage 0) 첫 생각을 허용해야 한다. 가짜 API는 허용한다 |
+| B5 "내일 다시 돌아와요" | 시안 고정 문구 | `quote.nextReviewAt`이 내일이면 시안 문구, 아니면 "M월 D일에 다시 돌아와요" | 시간대 경계 등 예외에서 거짓말을 하지 않기 위해 |
+| B4 입력칸 | TDS `TextField`(4절) | `components/TextInput`(시안 input 모양) | TDS TextField가 jsdom에서 렌더 실패 (8.2 T6, ThoughtInput과 같은 이유). 토스 앱에서 되는지 미확인 |
+| B4 아래 "책 없이 저장할게요" | 시안 `.btn.ghost` | TDS `Button variant="weak" color="dark"`를 아래 고정 | `FixedBottomCTA`는 파란 주 버튼이라 시안의 보조 버튼 모양과 다르다 |
+| 홈·목록 반영 | 완료 조건 "저장한 글귀가 가짜 데이터의 홈·목록에 보인다" | `fakeApi`가 상태(`savedQuotes`, `manualBooks`)를 가져 홈 "최근 저장한 문장" 맨 앞·B4 "최근 책" 맨 앞에 보인다. `useCreateQuoteMutation`이 홈·최근 책 캐시를 비운다 | — |
+| C4 배너 광고 자리 | 백로그 메모 "빈 자리가 남지 않는지 확인" | 11절대로 **그리지 않음**을 다시 확인(`DoneScreen.tsx`): ✓ → 제목 → 문구 → CTA만 | 광고 어댑터·광고 그룹 ID 없음 |
+| 세션(anonKey) | 백로그 메모 "이 조각 또는 D-I5e" | **이번에도 넣지 않음**. `client.ts`의 `setSessionToken()` 자리 유지 | 백로그에 D-I5e(세션 + 번들 분할)가 따로 있고, 이 조각은 rate_limited 뒤 이어받은 상태라 범위를 늘리지 않았다 |
+| 테스트 | — | TDS Button은 마운트 직후 잠깐 글자를 `display:none`으로 숨겨 이름(`getByRole('button', {name})`)으로 바로 찾으면 실패할 수 있다(16:00 사이클의 간헐 실패 원인, 3건). `findByRole`로 자리 잡기를 기다린 뒤 입력하고 `waitFor`로 활성 확인 | jsdom에서만 확인. 토스 앱에서는 사용자 입력이 마운트 뒤이므로 영향 없음(추정) |
+
+**이번 조각에서 확인 못한 것**: 토스 앱·Mac 브라우저에서 TDS `ListRow onClick`(B1 선택지, B4 책 줄)의 터치 반응과 TextInput/ThoughtInput 모양, 숫자 입력칸(`type="number"`)의 모바일 키패드, 아래 고정 버튼과 iOS 키보드의 겹침. **D2~D4 자리(`PlaceholderScreen`)에 "다음 조각에서 만들어요" 문구가 남아 있다** — 홈의 "책별로 보기"·"설정"·문장 줄을 누르면 보인다. D-I5d에서 채우기 전까지는 출시 품질 기준 3("준비 중"은 사진 입력에만)에 어긋난다.
+
 ## 9. 출처 (2026-11-23 확인. ★ 표시는 D-E1a에서 2026-11-24에, ☆ 표시는 D-E1b에서 2026-11-25에 다시 열어 원문 확인)
 
 - ☆ 외부 URL 열기 https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url (`openURL(url: string): Promise<any>`, web-framework import. 최소 버전 없음)

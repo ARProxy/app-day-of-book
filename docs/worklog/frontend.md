@@ -35,3 +35,12 @@
 - **바로잡은 실수**: TDS Button에 없는 `variant="primary"`를 써서 "backgroundColor undefined" 크래시 → `fill`. 주석 깨진 글자("오른�데") 수정. 처음 테스트 실행 때 build를 돌리기 전에 test만 봐서 타입 오류를 늦게 발견
 - **확인 못 한 것**: 알림 재켜기 때 토스가 동의 창을 다시 띄우는지(어댑터는 항상 요청하고 `alreadyAgreed`면 `reagreed:false`), TDS TextArea가 토스 앱·브라우저에서는 되는지, 딥링크→`/today`, 다크 모드. 세션(anonKey)은 이번에도 미구현. 찜하기 안내는 기기 localStorage 플래그(`lib/notificationAsk.ts`)로 "묻지 않음/거절"을 가르는데 서버 홈 응답에 넣는 안은 backend 판단 후보
 - **인계**: D-I5c는 `routes.capture`의 Placeholder를 채우고, D-I5d의 A4·D4는 `requestNotificationAgreement()` 뒤 `markNotificationAsked()`를 꼭 부른다. 리뷰 포인트: `ReflectScreen` 409 분기, `TimelineScreen.countPast`(오늘 생각 중복 제거), `camera.ts` 새 정규식. 설계 차이는 `frontend-stack.md` 11절
+
+## 2026-11-26 00:00 · D-I5c
+
+- **목표**: 글귀 저장 흐름(B1 입력 방법 → B3m 직접 쓰기 → B4 책 붙이기 → B5 저장 완료 → 홈)을 가짜 데이터로 시안대로 끝까지 눌러 볼 수 있게 하고 build·test·lint를 통과시킨다. 11-25 16:00 사이클이 rate_limited로 끊긴 것을 이어받음
+- **한 일과 결정**: 먼저 git log·`web-npm.sh test`로 현 상태를 봤다. 16:00 커밋에 화면 5개(`Capture*Screen.tsx`)·`TextInput`·라우트·fakeApi 상태(savedQuotes·manualBooks)·`client.ts`(searchBooks·getRecentBooks·createQuote·addFirstReflection)·테스트 8개가 이미 들어 있었고, 테스트 3개가 실패 중이었다(디버그용 `throw new Error` 포함). 화면을 시안 B1~B5와 한 줄씩 대조해 코드 변경은 테스트 정리로 한정했다(화면·흐름은 시안과 백로그 조건을 이미 충족). 시안에 없는 것: B4 "검색 결과"+"찾는 책이 없으면 직접 적기"(백로그가 요구한 직접 입력 책), B2 자리의 "준비 중" 안내, B4 뒤로 ‹가 B3m(문장 유지). 세션(anonKey)은 D-I5e가 따로 있어 넣지 않음. C4 광고 자리는 접힌 채(빈 칸 없음) 확인. 결과: build 통과, 테스트 48개 통과, lint·format 통과. 설계 차이는 `frontend-stack.md` 12절, `reading/web/README.md` 화면 목록 갱신
+- **문제와 해결**: (1) 실패 3건의 공통 증상은 `user.type` 직후 "다음" 버튼이 이름으로 안 잡히고 비활성 — TDS Button이 마운트 직후 글자를 `display:none`으로 잠깐 숨긴다(16:00 사이클이 끝내 못 찾은 원인). 리마운트 가설은 `waitFor`가 통과해 기각. `findByRole`로 버튼이 잡힐 때까지 기다린 뒤 입력하는 `writeSentence` 헬퍼로 고침. (2) 실패 시나리오(failAll)에서 `role="alert"`가 2개(최근 책 오류 + 저장 오류)라 `findByRole('alert')`가 중복 — 저장 오류 문구로 찾도록 바꿈. (3) Prettier가 5개 파일(fakeApi 들여쓰기 등)을 고쳐 다시 build 확인
+- **바로잡은 실수**: 전 사이클이 남긴 디버그 `throw`·`vi.spyOn(console)` 코드를 지웠다. 그 밖에 이번 사이클의 편집 실수는 없음
+- **확인 못 한 것**: 토스 앱·브라우저에서 `ListRow onClick` 터치 반응, 직접 만든 입력칸 모양, 숫자 키패드, 아래 고정 버튼과 iOS 키보드 겹침. B5 첫 생각은 저장 뒤 `POST /api/quotes/{id}/reflections`로 보내는데 **실제 서버는 저장 당일 409 QUOTE_NOT_DUE** → backend가 review_stage 0 허용해야 함(가짜는 허용). D2~D4 `PlaceholderScreen`의 "다음 조각에서 만들어요" 문구는 D-I5d 전까지 품질 기준 3 위반 상태
+- **인계**: D-I5d는 `App.tsx`의 PlaceholderScreen 3곳(D2 `/quotes/:id`, D3 `/books`, D4 `/settings`)을 채운다. D-I5e는 `client.ts` `setSessionToken` 자리에 세션 교환, 번들 1.25MB 분할. 리뷰 포인트: `CaptureBookScreen.save()`의 bookId/manual 분기와 `replace` 이동, `CaptureFlow.test.tsx`의 `writeSentence` 대기 방식

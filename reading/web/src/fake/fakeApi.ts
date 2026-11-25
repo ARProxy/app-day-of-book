@@ -29,7 +29,14 @@ const books = {
 /** 서버 FakeBookSearchClient.POOL 과 같은 8권. 앞 3권은 위 `books` 와 같은 id 다 */
 const bookPool: BookResponse[] = [
   { id: 1, title: '님의 침묵', author: '한용운', publisher: '회동서관', coverUrl: null, source: 'FAKE' },
-  { id: 2, title: '하늘과 바람과 별과 시', author: '윤동주', publisher: '정음사', coverUrl: null, source: 'FAKE' },
+  {
+    id: 2,
+    title: '하늘과 바람과 별과 시',
+    author: '윤동주',
+    publisher: '정음사',
+    coverUrl: null,
+    source: 'FAKE',
+  },
   { id: 3, title: '진달래꽃', author: '김소월', publisher: '매문사', coverUrl: null, source: 'FAKE' },
   { id: 4, title: '날개', author: '이상', publisher: '조광', coverUrl: null, source: 'FAKE' },
   { id: 5, title: '무정', author: '이광수', publisher: '신문관', coverUrl: null, source: 'FAKE' },
@@ -184,31 +191,31 @@ export function buildFakeToday(now: Date = new Date()): TodayResponse {
 function buildSeedRecentQuotes(now: Date): RecentQuote[] {
   const todayQuote = buildTodayQuote(now);
   return [
-        {
-          id: TODAY_QUOTE_ID,
-          text: todayQuote.text,
-          book: books.nim,
-          reflectionCount: 3 + (store.todayReflection ? 1 : 0),
-          nextReviewAt: toIsoDate(addDays(now, 19)),
-          createdAt: todayQuote.createdAt,
-        },
-        {
-          id: 102,
-          text: '별 하나에 추억과 별 하나에 사랑과 별 하나에 쓸쓸함과',
-          book: books.sky,
-          reflectionCount: 1,
-          nextReviewAt: toIsoDate(addDays(now, 1)),
-          createdAt: daysAgo(2, now),
-        },
-        {
-          id: 103,
-          text: '나 보기가 역겨워 가실 때에는 말없이 고이 보내 드리우리다',
-          book: books.azalea,
-          reflectionCount: 2,
-          nextReviewAt: toIsoDate(addDays(now, 3)),
-          createdAt: daysAgo(4, now),
-        },
-      ];
+    {
+      id: TODAY_QUOTE_ID,
+      text: todayQuote.text,
+      book: books.nim,
+      reflectionCount: 3 + (store.todayReflection ? 1 : 0),
+      nextReviewAt: toIsoDate(addDays(now, 19)),
+      createdAt: todayQuote.createdAt,
+    },
+    {
+      id: 102,
+      text: '별 하나에 추억과 별 하나에 사랑과 별 하나에 쓸쓸함과',
+      book: books.sky,
+      reflectionCount: 1,
+      nextReviewAt: toIsoDate(addDays(now, 1)),
+      createdAt: daysAgo(2, now),
+    },
+    {
+      id: 103,
+      text: '나 보기가 역겨워 가실 때에는 말없이 고이 보내 드리우리다',
+      book: books.azalea,
+      reflectionCount: 2,
+      nextReviewAt: toIsoDate(addDays(now, 3)),
+      createdAt: daysAgo(4, now),
+    },
+  ];
 }
 
 /** 서버 `GET /api/home` 과 같이 최근 5개. 이번 실행에서 저장한 글귀가 맨 앞에 온다 */
@@ -372,7 +379,8 @@ export const fakeApi: ReadingApi = {
     let book: BookSummary | null = null;
     if (request.bookId !== null) {
       const found =
-        bookPool.find((b) => b.id === request.bookId) ?? store.manualBooks.find((b) => b.id === request.bookId);
+        bookPool.find((b) => b.id === request.bookId) ??
+        store.manualBooks.find((b) => b.id === request.bookId);
       if (!found) {
         throw new ApiError(400, { code: 'BOOK_NOT_FOUND', message: '책을 찾을 수 없습니다.' });
       }

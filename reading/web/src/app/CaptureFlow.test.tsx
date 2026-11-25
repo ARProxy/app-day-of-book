@@ -1,8 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeLatencyMs, fakeState, type FakeScenario } from '../fake/fakeApi';
 import { AppRoutes } from './App';
 import { Providers } from './Providers';
@@ -20,6 +20,20 @@ function renderApp(initialPath = '/', scenario: Partial<FakeScenario> = {}) {
 }
 
 const SENTENCE = '박제가 되어 버린 천재를 아시오?';
+
+/**
+ * B3m 에 들어가 문장을 적고 "다음"이 켜질 때까지 기다린다.
+ * TDS Button 은 마운트 직후 잠깐 글자를 숨긴 채(display:none) 그려서 이름으로 바로 찾으면 못 찾을 수 있다
+ * → 버튼이 이름으로 잡힐 때까지(화면이 자리 잡을 때까지) 기다린 뒤에 입력한다 (11-25 16:00 사이클의 간헐 실패 원인).
+ */
+async function writeSentence(user: ReturnType<typeof userEvent.setup>, sentence: string) {
+  const next = await screen.findByRole('button', { name: '다음' });
+  const input = screen.getByPlaceholderText('마음에 남은 문장');
+  await user.type(input, sentence);
+  expect(input).toHaveValue(sentence);
+  await waitFor(() => expect(next).toBeEnabled());
+  return next;
+}
 
 describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 prototype.html)', () => {
   beforeEach(() => {
@@ -40,10 +54,8 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
     // B1 → B3m
     await user.click(screen.getByText('직접 쓰기'));
     expect(await screen.findByRole('heading', { name: '문장을 적어 주세요' })).toBeInTheDocument();
-    const next = screen.getByRole('button', { name: '다음' });
-    expect(next).toBeDisabled();
-    await user.type(screen.getByPlaceholderText('마음에 남은 문장'), SENTENCE);
-    expect(next).toBeEnabled();
+    expect(await screen.findByRole('button', { name: '다음' })).toBeDisabled();
+    const next = await writeSentence(user, SENTENCE);
 
     // B3m → B4
     await user.click(next);
@@ -59,7 +71,9 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
 
     // B4 → B5 (최근 책을 누르면 저장)
     await user.click(screen.getByText('님의 침묵'));
-    expect(await screen.findByRole('heading', { name: /저장했어요\s*내일 다시 돌아와요/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /저장했어요\s*내일 다시 돌아와요/ }),
+    ).toBeInTheDocument();
     expect(screen.getByText(SENTENCE)).toBeInTheDocument();
     expect(screen.getByText('한용운, 『님의 침묵』 · 12쪽')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '뒤로' })).not.toBeInTheDocument();
@@ -80,8 +94,7 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
     const user = userEvent.setup();
     renderApp('/capture/write');
 
-    await user.type(await screen.findByPlaceholderText('마음에 남은 문장'), '날개야 다시 돋아라.');
-    await user.click(screen.getByRole('button', { name: '다음' }));
+    await user.click(await writeSentence(user, '날개야 다시 돋아라.'));
 
     const search = await screen.findByPlaceholderText('책 제목이나 지은이로 찾기');
     await user.type(search, '이상');
@@ -107,26 +120,8 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
     const user = userEvent.setup();
     renderApp('/capture/write', { noRecentQuotes: true });
 
-    const input = await screen.findByPlaceholderText('마음에 남은 문장');
-    const errors: string[] = [];
-    const spy = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
-      errors.push(args.map(String).join(' ').slice(0, 400));
-    });
-    const warns: string[] = [];
-    const spyWarn = vi.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => {
-      warns.push(args.map(String).join(' ').slice(0, 400));
-    });
-    await act(async () => {
-      await user.type(input, '첫 문장.');
-    });
-    spy.mockRestore();
-    spyWarn.mockRestore();
-    expect(input).toHaveValue('첫 문장.');
-    const label = screen.getByText('다음');
-    throw new Error(
-      `errors=${JSON.stringify(errors)} warns=${JSON.stringify(warns)} labelStyle=${label.getAttribute('style')} disabled=${label.closest('button')?.hasAttribute('disabled')}`,
-    );
-    await user.click(screen.getByRole('button', { name: '다음' }));
+    await user.click(await writeSentence(user, '첫 문장.'));
+    // 최근 책이 없을 때의 빈 상태
     expect(await screen.findByText(/아직 붙인 책이 없어요/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '책 없이 저장할게요' }));
@@ -162,12 +157,13 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
     const user = userEvent.setup();
     renderApp('/capture/write');
 
-    await user.type(await screen.findByPlaceholderText('마음에 남은 문장'), '지켜질 문장');
-    await user.click(screen.getByRole('button', { name: '다음' }));
+    await user.click(await writeSentence(user, '지켜질 문장'));
     await screen.findByRole('heading', { name: '어느 책의 문장이에요?' });
 
     await user.click(screen.getByRole('button', { name: '뒤로' }));
     expect(await screen.findByPlaceholderText('마음에 남은 문장')).toHaveValue('지켜질 문장');
+    // 돌아온 B3m 에서도 "다음"이 바로 켜져 있다 (적던 문장이 비어 있지 않으므로)
+    await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeEnabled());
 
     await user.click(screen.getByRole('button', { name: '뒤로' }));
     expect(await screen.findByRole('heading', { name: '어떻게 넣을까요?' })).toBeInTheDocument();
@@ -180,8 +176,7 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
     const user = userEvent.setup();
     renderApp('/capture/write', { failAll: true });
 
-    await user.type(await screen.findByPlaceholderText('마음에 남은 문장'), '실패할 문장');
-    await user.click(screen.getByRole('button', { name: '다음' }));
+    await user.click(await writeSentence(user, '실패할 문장'));
     await screen.findByRole('heading', { name: '어느 책의 문장이에요?' });
 
     // 최근 책 불러오기 실패도 막다른 곳이 아니다
@@ -189,7 +184,11 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '책 없이 저장할게요' }));
-    expect(await screen.findByRole('alert', { name: '' })).toHaveTextContent('저장하지 못했어요');
+    // 최근 책 오류(alert)와 저장 오류(alert)가 함께 있으므로 문구로 찾는다
+    expect(await screen.findByText('저장하지 못했어요. 잠시 후 다시 눌러 주세요.')).toHaveAttribute(
+      'role',
+      'alert',
+    );
     expect(screen.getByRole('heading', { name: '어느 책의 문장이에요?' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '뒤로' })).toBeInTheDocument();
   });
