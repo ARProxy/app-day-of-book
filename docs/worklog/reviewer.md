@@ -125,3 +125,13 @@
 - **바로잡은 실수**: 없음
 - **확인 못 한 것**: docker build·compose up·GitHub Actions 실행, gradlew git 실행 비트
 - **인계**: 대표가 `docker compose -f reading/infra/docker-compose.yml up --build`를 돌려 결과를 알려 주면 runtime 단계가 닫힌다. Dockerfile `|| exit 1` 중복 정리 권장
+
+
+## 2026-11-27 06:00 · D-I24 (reviewer 대체)
+
+- **목표**: Codex 로그인 전이라 D-I24 코드 리뷰를 직접 빌드·테스트해 판정
+- **한 일과 결정**: 변경분과 설계 문서 diff를 읽고 `server-gradle.sh cleanTest test` 실행, 105개 통과. 4011/4095/연결 실패/모르는 응답 분기가 가짜 서버 테스트로 검증되고, 기본값 fake, 비밀값 없음, 새 의존성은 Boot BOM 관리 → 승인
+- **문제와 해결**: 첫 실행이 Gradle 캐시로 UP-TO-DATE라 cleanTest로 재실행
+- **바로잡은 실수**: 없음
+- **확인 못 한 것**: 실제 mTLS 핸드셰이크(인증서 없음), `real` 빈 컨텍스트 기동
+- **인계**: 보고 테스트 수는 104가 아니라 105. `.gitignore`에 certs 패턴, real 빈 컨텍스트 테스트는 D-I26에서

@@ -99,7 +99,8 @@ docker run --rm -p 127.0.0.1:8080:8080 \
 | --- | --- | --- | --- |
 | `SPRING_DATASOURCE_URL` | JDBC 주소 | `jdbc:mysql://mysql:3306/reading` | RDS 엔드포인트 |
 | `SPRING_DATASOURCE_USERNAME` / `_PASSWORD` | DB 계정 | `reading` / `.env` | Parameter Store SecureString |
-| `APP_TOSS_USER_CLIENT` | 토스 사용자 식별 구현 `fake`/`real` | `fake` | `real` (mTLS 인증서는 Parameter Store, D-I24·D-E3) |
+| `APP_TOSS_USER_CLIENT` | 토스 사용자 식별 구현 `fake`/`real` | `fake` | `real` (mTLS 인증서는 Parameter Store, D-E3) |
+| `APP_TOSS_SSL_BUNDLE`, `SPRING_SSL_BUNDLE_PEM_<이름>_KEYSTORE_CERTIFICATE` / `_PRIVATE_KEY` | `real`일 때 mTLS 인증서(PEM) 번들 이름과 파일 경로. 절차는 [toss-connect.md](toss-connect.md) (D-I24) | 없음 | 인증서 파일은 Parameter Store에서 내려받아 마운트 (D-E3) |
 | `APP_BOOK_SEARCH_CLIENT` | 책 검색 `fake`/`real` | `fake` | D-R4 뒤 |
 | `APP_PROMPT_GENERATOR` | 질문 생성 `fixed`/`fake`/`llm` | `fixed` | 대표 결정 뒤 |
 | `APP_SESSION_CLEANUP_CRON` | 만료 세션 정리 시각 | 기본값(04:30 KST) | 기본값 |

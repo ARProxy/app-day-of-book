@@ -125,3 +125,10 @@
 
 - 사이클: PM 선정 → devops 구현 → Codex 로그인 전이라 실패(종료 코드 3) → reviewer 대체 승인 → PM 정리. 모든 에이전트가 작업 기록을 남겼다.
 - 특이점: docker build·compose up은 허용 밖이라 미검증, D-I25로 대표 몫 분리.
+
+
+## 2026-11-27 06:00 · D-I24
+
+- **한 일**: PM이 D-I24 선정 → backend 구현(RealTossUserClient, mTLS 번들 주입, 테스트, toss-connect.md) → Codex 로그인 전(종료 코드 3)이라 reviewer 대체 승인 → PM이 백로그 갱신(후속 D-I26·D-I27)
+- **알게 된 것**: 첫 reviewer 보고에서 테스트 수 오기(104→105). Codex는 대표가 로그인해야 쓴다
+- **기록 상태**: pm, backend, reviewer, orchestrator 항목 남김. critic은 문서 작업이 아니라 호출 안 함

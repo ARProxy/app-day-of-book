@@ -1,8 +1,10 @@
 package com.fold8.reading.common;
 
 import com.fold8.reading.toss.TossAuthException;
+import com.fold8.reading.toss.TossUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -31,6 +33,17 @@ public class ApiExceptionHandler {
 		log.info("anonKey 교환 실패: errorCode={}", e.getErrorCode());
 		return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
 				.body(new ApiError("INVALID_AUTH_CODE", "인증 코드가 올바르지 않거나 만료됐습니다. 다시 시도해 주세요."));
+	}
+
+	/** 토스 연결 실패·한도 초과(4095): 사용자 잘못이 아니라 503. 토스가 알려 준 대기 초가 있으면 {@code Retry-After}로 넘긴다. */
+	@ExceptionHandler(TossUnavailableException.class)
+	ResponseEntity<ApiError> tossUnavailable(TossUnavailableException e) {
+		log.warn("토스 일시 사용 불가: {} (retryAfterSeconds={})", e.getMessage(), e.getRetryAfterSeconds());
+		ResponseEntity.BodyBuilder response = ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE);
+		if (e.getRetryAfterSeconds() != null) {
+			response.header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()));
+		}
+		return response.body(new ApiError("TOSS_UNAVAILABLE", "토스 연결이 잠시 원활하지 않습니다. 잠시 후 다시 시도해 주세요."));
 	}
 
 	@ExceptionHandler(ApiException.class)
