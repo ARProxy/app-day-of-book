@@ -89,3 +89,23 @@
 - **바로잡은 실수**: 없음
 - **확인 못 한 것**: 실제 서버에서 `DELETE /api/me` 뒤 같은 anonKey 교환이 `newUser: true` 로 오는지는 가짜 규칙과 서버 테스트로만 맞춤(하네스가 서버를 띄우지 않음). 토스 WebView 에서 localStorage 삭제 즉시 반영은 D-I5f 실기기 항목. 시안과 다른 점은 없음
 - **인계**: 리뷰는 `WipeFlow.test.tsx` 의 `LocationSpy`(주소 순서 확인)와 `queries.ts useDeleteMeMutation.onSuccess` 로 옮긴 기기 정리를 중점으로. 기존 `BrowseFlow` 의 모두 지우기 테스트는 라우트 전용 구성 회귀 확인용으로 남겼다
+
+
+## 2026-11-27 02:00 · D-I5f
+
+- **목표**: 대표가 토스 앱 실기기에서 눌러 볼 확인 항목 8가지를 체크리스트 한 장(`reading/tech/device-check.md`)으로 모으고, D-I23(`clearNotificationAsked` 주석 "테스트용" 정리)을 함께 끼운다
+- **한 일과 결정**: 백로그 D-I5f·D-I23 행, `frontend-stack.md` 8·10~16절, 화면·세션·알림 코드(`CaptureBookScreen`·`MethodOptions`·`WelcomeTimeScreen`·`SettingsScreen`·`notificationFlow`·`sdk/notification`·`sdk/session`·`api/session`·`api/client`·`lib/intro`·`routes`·`App`·`SessionGate`)와 `backend-design.md` 3절을 먼저 읽었다. 항목마다 "어떻게 눌러 보나 / 정상이면 / 이상하면 알려 달라" 3칸 표 + 근거 절(코드·문서 경로, (확인)/(추정)/(확인 못함) 표기)로 썼다. 4번(재켜기 동의 창)은 "뜸/안 뜸 둘 다 정상, 어느 쪽인지가 답"으로, 7·8번은 backend 실제 `TossUserClient`(mTLS) 전에는 "잠시 후 다시"가 정상이라고 적어 버그로 오보고되지 않게 했다. 3·4번은 가짜 모드 번들로는 볼 수 없음(가짜 동의 창)을 명시. 8가지 밖 짧은 "함께 보면 좋은 것" 6개(다크 모드·time 입력·뒤로가기·스와이프·내비 바)와 대표가 적는 결과 표를 둠. `clearNotificationAsked` 주석은 운영 사용(D4 모두 지우기 → `useDeleteMeMutation.onSuccess`) 중심으로, 테스트 사용은 부가로 고쳤다
+- **문제와 해결**: 없음. build(ait 포함, 번들 1,290.72kB)·test 93개·lint 모두 첫 실행에 통과(컨테이너)
+- **바로잡은 실수**: 문서 2번 항목에 "오른쇽" 오타를 써서 고쳤다
+- **확인 못 한 것**: 8가지 모두 실기기에서 실행하지 못했다(하네스는 토스 앱·서버를 못 띄움). "정상이면" 열은 코드 의도, "이상하면" 열은 코드 읽기에서 나온 가능성이다. TDS `ListRow`·`FixedBottomCTA`의 role·키보드 대응은 node_modules를 안 열어 (추정). 이번 사이클에 공식 문서를 새로 열지는 않았다(기존 확인 날짜 인용)
+- **인계**: 대표가 결과를 `device-check.md` 4절 표에 적으면 다음 프론트 조각이 고친다. 7·8번은 backend의 실제 anonKey 교환 구현 뒤에, 3·4번은 콘솔 알림 템플릿 승인 + `VITE_NOTIFICATION_TEMPLATE_CODE` 뒤에 볼 수 있다. `appName`(임시 `sentence-diary`)은 콘솔 등록 이름으로 바꿔야 업로드된다
+
+
+## 2026-11-27 02:00 · D-I5f (수정)
+
+- **목표**: 리뷰 반려 2건을 문서만 고친다 (`reading/tech/device-check.md`)
+- **한 일과 결정**: (1) 8번 "홈이 `/api/home`·`/api/today`를 동시에 부른다"는 **틀렸다** — `HomeScreen`은 `useHomeQuery` 하나뿐이고 today는 `HomeResponse.today`에 들어 있다. 화면별 `use*Query(` 14곳을 다시 훑어 한 순간에 요청 둘을 함께 내는 화면이 없음을 확인(C2는 today 뒤 prompt 순차, B4는 최근 책 뒤 250ms 디바운스 검색, `refetchOnWindowFocus: false`). 8번을 "순차 재발급(C2) + 근접 동시(B4)"로 바꾸고 **진짜 동시 401은 (확인 못함)** 으로 내렸다. (2) 7번 `session.test.ts` 테스트 수 11개 → 15개(테스트 출력 기준, client 6·SessionGate 2도 함께 적음)
+- **문제와 해결**: 없음
+- **바로잡은 실수**: 위 2건. 홈 쿼리 구성을 코드로 다시 확인하지 않고 기억으로 적었던 것이 원인 — "(확인)" 표기는 그 자리에서 파일을 연 것에만 붙여야 한다
+- **확인 못 한 것**: 실기기 미실행은 그대로. 코드 변경이 없어 build·test·lint는 재실행하지 않았다(리뷰 지시)
+- **인계**: 동시 401 실기기 항목은 한 화면에서 쿼리를 둘 이상 켜는 조각이 생길 때 다시 올린다

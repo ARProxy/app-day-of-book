@@ -109,3 +109,9 @@
 - build·test(93개)·lint 직접 실행해 모두 통과. 경로 순서 `/settings → / → /welcome`, 토큰·표시 삭제, 재교환 newUser:true 확인.
 - 인계: `notificationAsk.ts`의 `clearNotificationAsked` 주석("테스트용")을 운영 사용에 맞게 고칠 것(D-I23).
 - 못 한 것: 실제 서버 DELETE 후 재교환, 토스 WebView localStorage (D-I5f).
+
+
+## 2026-11-27 02:00 · D-I5f (Claude 대체 리뷰어)
+- Codex 로그인 전(종료 코드 3)이라 reviewer 에이전트가 대체. 1차 반려: device-check.md 8번의 "홈이 /api/home·/api/today를 동시에 부른다"가 코드와 다름(HomeScreen은 useHomeQuery 하나, today는 HomeResponse.today), session.test.ts 개수 11→15 오기.
+- 검증 명령 build/test(93)/lint 통과, 근거 경로 31개 존재, 확인 표시 주장 11건 중 1건 오류.
+- 2차 재리뷰: 8번·7번 수정이 코드와 일치해 승인. 인계: Codex 로그인 뒤에는 대체 경로 불필요.

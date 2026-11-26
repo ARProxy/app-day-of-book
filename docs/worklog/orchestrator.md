@@ -113,3 +113,9 @@
 ## 2026-11-27 00:00 · D-I21
 - PM이 D-I21 선정 → frontend 구현(테스트 2개 추가, 기기 정리를 훅 수준 onSuccess로 이동) → Codex 로그인 전이라 종료 코드 3, reviewer 대체 승인 → PM 백로그 갱신(D-I23 추가).
 - 항목을 남긴 역할: pm, frontend, reviewer, orchestrator. critic은 구현 작업이라 호출 안 함.
+
+
+## 2026-11-27 02:00 · D-I5f 사이클 요약
+- PM이 D-I5f(+D-I23) 선정 → frontend가 device-check.md 작성·주석 정리 → Codex 로그인 전이라 Claude reviewer 대체(1차 반려, 문서 수정 후 2차 승인) → PM이 백로그 갱신, 후속 D-I24 추가.
+- 항목을 남긴 역할: pm, frontend, reviewer, orchestrator. critic은 이번에 부르지 않음(구현 작업).
+- 알게 된 것: 에이전트가 기억으로 "(확인)" 표시를 붙인 주장이 틀린 사례 → 리뷰의 코드 대조가 유효했다.

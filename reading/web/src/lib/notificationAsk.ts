@@ -21,7 +21,11 @@ export function markNotificationAsked(): void {
   storage()?.setItem(KEY, '1');
 }
 
-/** 테스트용 */
+/**
+ * "물어본 적 있음"을 지워 아직 묻지 않은 상태로 되돌린다.
+ * 운영에서는 D4 "내 문장 모두 지우기"(탈퇴 = 새 사용자, `useDeleteMeMutation.onSuccess`)가 부른다 — 새 사용자가 A4 에서 다시 묻기 전까지
+ * 홈 찜하기 안내가 보이지 않게 한다. 테스트도 각 케이스 앞에서 기기 상태를 비울 때 쓴다 (D-I23).
+ */
 export function clearNotificationAsked(): void {
   storage()?.removeItem(KEY);
 }
