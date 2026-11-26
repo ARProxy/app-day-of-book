@@ -103,3 +103,8 @@
 - PM이 D-I5e 선정 → frontend 구현 → Codex 로그인 전이라 reviewer 대체 승인 → PM 정리(다음 D-I20).
 - 에이전트 worklog 항목: pm, frontend, reviewer 남김. critic은 문서 작업이 없어 호출 안 함.
 - 문제: Codex 종료 코드 3(로그인 전). inbox에 안내 메모 남김.
+
+
+## 2026-11-26 14:00 · 사이클 요약 (D-I20)
+- PM이 D-I20 선정 → frontend 구현 → Codex 로그인 전이라 reviewer 대체 리뷰(승인) → PM 정리, 다음은 D-I21.
+- 항목을 남긴 역할: pm, frontend, reviewer, orchestrator. critic은 문서 작업이 없어 호출하지 않음.

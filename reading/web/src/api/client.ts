@@ -9,7 +9,7 @@
 import { fakeApi } from '../fake/fakeApi';
 import { apiBaseUrl, resolveApiMode } from './config';
 import { ApiError } from './errors';
-import { clearSession, ensureSession, getSessionToken, type SessionDeps } from './session';
+import { ensureSession, getSessionToken, invalidateSession, type SessionDeps } from './session';
 import type {
   ApiErrorBody,
   BookListResponse,
@@ -88,8 +88,10 @@ const UNAUTHORIZED = 401;
 /**
  * 실제 서버 구현. 테스트가 `fetch` 와 세션 의존성을 바꿔 끼울 수 있게 내보낸다.
  * 모든 요청은 (1) 세션 토큰이 없으면 먼저 받고 (2) `Authorization: Bearer` 를 붙여 보내고
- * (3) 401 이면 토큰을 버리고 다시 받아 **한 번만** 다시 보낸다 (세션 만료·탈퇴 뒤 재진입, backend-design.md 3절).
+ * (3) 401 이면 **그 요청이 보낸 토큰만** 버리고 다시 받아 **한 번만** 다시 보낸다 (세션 만료·탈퇴 뒤 재진입, backend-design.md 3절).
  * 두 번째도 401 이면 그대로 ApiError 를 던진다 (화면의 오류 상태).
+ * 동시 요청 여러 건이 함께 401 이어도 교환은 한 번이다: 먼저 온 401 이 교환을 시작하면 뒤의 401 은 그 교환을 함께 기다리고,
+ * 교환이 이미 끝난 뒤에 도착한 401 은 (보낸 토큰 ≠ 지금 토큰) 새 토큰을 건드리지 않고 바로 재시도한다 (D-I20).
  */
 export function createServerApi(
   baseUrl: string,
@@ -99,11 +101,10 @@ export function createServerApi(
   const doFetch = options.fetch ?? ((input, init) => fetch(input, init));
   const session = () => ensureSession(options.sessionDeps);
 
-  async function send(path: string, init: RequestInit | undefined): Promise<Response> {
+  async function send(path: string, init: RequestInit | undefined, token: string | null): Promise<Response> {
     const headers = new Headers(init?.headers);
     headers.set('Accept', 'application/json');
     if (init?.body) headers.set('Content-Type', 'application/json');
-    const token = getSessionToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
     return doFetch(`${base}${path}`, { ...init, headers });
   }
@@ -111,11 +112,12 @@ export function createServerApi(
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (!getSessionToken()) await session();
 
-    let res = await send(path, init);
+    const sentWith = getSessionToken();
+    let res = await send(path, init, sentWith);
     if (res.status === UNAUTHORIZED) {
-      clearSession();
+      if (sentWith) invalidateSession(sentWith);
       const outcome = await session();
-      if (outcome.status === 'ready') res = await send(path, init);
+      if (outcome.status === 'ready') res = await send(path, init, getSessionToken());
     }
 
     if (!res.ok) {

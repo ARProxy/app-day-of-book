@@ -5,12 +5,22 @@ import {
   clearSession,
   ensureSession,
   getSessionToken,
+  invalidateSession,
   readStoredSession,
   sessionMessages,
   type SessionDeps,
 } from './session';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 밖에서 풀어 주는 약속 (교환이 진행 중인 순간을 만들기 위해) */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
 
 function okDeps(overrides: Partial<SessionDeps> = {}): SessionDeps & { codes: number; exchanges: string[] } {
   const stats = { codes: 0, exchanges: [] as string[] };
@@ -137,6 +147,77 @@ describe('세션 (anonKey 교환 → 토큰 보관)', () => {
 
     await ensureSession(deps);
     expect(deps.exchanges).toEqual(['code-1', 'code-2']);
+  });
+
+  it('교환이 진행 중일 때 clearSession·invalidateSession 이 와도 그 교환을 끊지 않고 함께 기다린다 (D-I20)', async () => {
+    const gate = deferred<void>();
+    const deps = okDeps({
+      exchange: async (code) => {
+        await gate.promise;
+        return { token: `t-${code}`, expiresAt: new Date(Date.now() + DAY_MS).toISOString(), newUser: false };
+      },
+    });
+
+    const first = ensureSession(deps);
+    // 교환이 아직 안 끝난 순간에 401 처리(옛 토큰 무효화)와 탈퇴(clearSession)가 끼어든다
+    expect(invalidateSession('old-token')).toBe(false);
+    clearSession();
+    const second = ensureSession(deps);
+    const third = ensureSession(deps);
+    expect(second).toBe(first);
+    expect(third).toBe(first);
+
+    gate.resolve();
+    const outcomes = await Promise.all([first, second, third]);
+    expect(outcomes.every((o) => o.status === 'ready')).toBe(true);
+    expect(deps.codes).toBe(1);
+    expect(getSessionToken()).toBe('t-code-1');
+    expect(readStoredSession()?.token).toBe('t-code-1');
+  });
+
+  it('invalidateSession 은 거절된 토큰이 지금 토큰일 때만 버린다 (늦게 온 401 이 새 토큰을 버리지 않음)', async () => {
+    const deps = okDeps();
+    await ensureSession(deps);
+    expect(getSessionToken()).toBe('token-for-code-1');
+
+    // 다른 요청이 이미 새 토큰을 받은 뒤, 옛 토큰에 대한 401 이 도착한 상황
+    expect(invalidateSession('token-for-code-0')).toBe(false);
+    expect(getSessionToken()).toBe('token-for-code-1');
+    expect(await ensureSession(deps)).toEqual({ status: 'ready', reused: true, newUser: false });
+    expect(deps.codes).toBe(1);
+
+    // 지금 토큰이 거절되면 버리고 다음에 새로 교환한다
+    expect(invalidateSession('token-for-code-1')).toBe(true);
+    expect(getSessionToken()).toBeNull();
+    expect(readStoredSession()).toBeNull();
+    expect(await ensureSession(deps)).toEqual({ status: 'ready', reused: false, newUser: true });
+    expect(deps.codes).toBe(2);
+  });
+
+  it('저장소가 없어도 한 번 받은 토큰은 메모리에서 재사용한다', async () => {
+    const deps = okDeps({ storage: null });
+    expect(await ensureSession(deps)).toMatchObject({ status: 'ready', reused: false });
+    expect(await ensureSession(deps)).toMatchObject({ status: 'ready', reused: true });
+    expect(deps.codes).toBe(1);
+    expect(getSessionToken()).toBe('token-for-code-1');
+    expect(readStoredSession()).toBeNull();
+  });
+
+  it('메모리의 토큰이 만료에 가까우면 다시 교환한다', async () => {
+    let now = Date.now();
+    const deps = okDeps({
+      now: () => now,
+      exchange: async (code) => ({
+        token: `t-${code}`,
+        expiresAt: new Date(now + 10 * 60 * 1000).toISOString(),
+        newUser: false,
+      }),
+    });
+    await ensureSession(deps);
+    now += 9 * 60 * 1000 + 30 * 1000; // 만료 30초 전
+    expect(await ensureSession(deps)).toMatchObject({ status: 'ready', reused: false });
+    expect(deps.codes).toBe(2);
+    expect(getSessionToken()).toBe('t-code-2');
   });
 
   describe('가짜 모듈 (서버 FakeTossUserClient 규칙)', () => {

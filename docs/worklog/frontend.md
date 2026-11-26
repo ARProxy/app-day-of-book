@@ -71,3 +71,12 @@
 - **바로잡은 실수**: 없음 (측정용으로 넣은 vite 벤더 분리 설정은 결과를 적고 되돌렸다)
 - **확인 못 한 것**: 토스 앱 안에서 인증 코드 발급이 실제로 되는지, 토스 WebView의 localStorage 유지, 서버 모드 끝까지 연결(하네스가 서버를 띄우지 않아 fetch 가짜로만 테스트), `.ait`를 토스 앱이 통째로 받는지. 토큰을 localStorage에 둔 것은 대표 확인 후보(MVP 수용, 추정)
 - **인계**: build·test 85개(새 17개: session 11, client 4, SessionGate 2)·lint·format:check 통과, 번들 1,286.63kB → 1,290.55kB(gzip 409.5 → 411.1kB). 리뷰는 `client.ts` 401 재시도 1회 제한과 `ensureSession` 동시 호출 공유를 중점으로. D-I5f(실기기 확인)에 "세션 교환·localStorage 유지" 항목 추가 권고
+
+## 2026-11-26 14:00 · D-I20
+
+- **목표**: 세션 401 경로 보강 — `clearSession`이 진행 중인 교환(`inFlight`)을 끊는 약점을 고치고, 동시 401 여러 건에도 교환이 한 번만 일어나는 테스트를 둔다
+- **한 일과 결정**: `reading/web/src/api/session.ts`·`client.ts`·테스트 2개·`reading/tech/frontend-stack.md` 15절을 먼저 읽고 약점을 확인했다. 약점은 둘: (1) `clearSession`이 `inFlight = null`로 끊어 같은 순간의 두 번째 401이 교환을 또 시작함 (2) 다른 요청이 새 토큰을 받은 뒤 늦게 도착한 401이 `clearSession`으로 새 토큰까지 버림. 고른 안: `clearSession`은 토큰·저장값만 지우고 in-flight는 두며, 401 경로는 새 함수 `invalidateSession(보낸 토큰)`으로 **그 요청이 보낸 토큰과 지금 토큰이 같을 때만** 버린다. `client.ts` `send()`가 토큰을 인자로 받아 어떤 토큰으로 보냈는지 기록한다. 세션을 메모리(`current: StoredSession`)에 만료와 함께 들고 localStorage는 보관용으로 바꿔 저장소가 없어도 재사용된다. 버린 안: 401마다 무조건 재교환(기존) — 서버 세션이 두 개 생기고 토큰이 낭비됨
+- **문제와 해결**: 새 client 테스트 2개가 처음 실패(1개 timeout). 원인은 구현이 아니라 테스트 순서 — 저장소 재사용 경로가 토큰을 동기적으로 세워 두 번째 요청이 첫 요청보다 먼저 전송됐고, 붙잡아 둔 응답(`hold(2)`)이 다른 요청에 걸려 교착. 테스트에서 `await ensureSession(deps)`로 앱 시작과 같이 세션을 먼저 받아 순서를 고정해 해결
+- **바로잡은 실수**: `tsc -b`가 `SessionOutcome` union에서 `.reused` 접근 3곳을 거부 → `toMatchObject({status:'ready', reused})`로 고침 (vitest는 통과했지만 build가 잡아냈다)
+- **확인 못 한 것**: 실제 토스 WebView에서 여러 쿼리가 동시에 401을 받는 상황은 fetch 가짜로만 재현했다. 탈퇴(`clearSession`) 직후 끝나는 교환이 옛 사용자 토큰을 되살릴 수 있는 창(수 ms)은 다음 401 재시도로 복구되므로 MVP에서 수용(추정)
+- **인계**: build·test(85→91개)·lint 통과. 리뷰는 `client.test.ts`의 "동시 401"·"늦게 도착한 401" 테스트와 `session.ts` `invalidateSession`을 중점으로. 다음 D-I21(D4 삭제 → 홈 → A1 통합 테스트)은 `clearSession` 의미가 바뀌지 않았으므로 그대로 진행 가능

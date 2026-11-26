@@ -5,7 +5,10 @@
 //   앱 시작 → ensureSession()
 //     ├ 저장된 토큰이 있고 만료 전 → 그대로 재사용 (인증 코드를 새로 받지 않는다)
 //     └ 없음·만료 → deps.createAuthCode() → deps.exchange(code) → 저장
-//   요청이 401 → clearSession() → ensureSession() → 한 번 다시 보낸다 (client.ts)
+//   요청이 401 → invalidateSession(그 요청이 쓴 토큰) → ensureSession() → 한 번 다시 보낸다 (client.ts)
+//     · 동시 요청 여러 건이 함께 401 이 나도 교환은 한 번: 진행 중인 교환(inFlight)이 있으면 함께 기다린다
+//     · 다른 요청이 이미 새 토큰을 받은 뒤 늦게 도착한 401 은 새 토큰을 버리지 않는다 (토큰이 같을 때만 버림)
+//   탈퇴 → clearSession() (queries.ts). 진행 중인 교환은 끊지 않는다 — 끊으면 다음 호출이 교환을 또 시작한다 (D-I20)
 //   실패하면 "잠시 후 다시 열어 주세요" + 다시 시도 (app/SessionGate.tsx). 로컬 전용 모드는 만들지 않는다 (frontend-stack.md J2: 데이터가 서버에만 있음)
 //
 // 가짜 ↔ 실제 전환점: `defaultSessionDeps()` 한 곳. 인증 코드는 config.ts 의 VITE_AUTH_CODE_SOURCE, 교환은 VITE_API_MODE 를 따른다.
@@ -78,21 +81,38 @@ function isUsable(session: StoredSession, nowMs: number): boolean {
   return Number.isFinite(expiresMs) && expiresMs - nowMs > EXPIRY_MARGIN_MS;
 }
 
-// 지금 쓰는 토큰. 모듈 하나가 앱 전체에 하나다 (client.ts 가 요청마다 읽는다)
-let currentToken: string | null = null;
+// 지금 쓰는 세션. 모듈 하나가 앱 전체에 하나다 (client.ts 가 요청마다 토큰을 읽는다).
+// 메모리가 기준이고 localStorage 는 앱을 다시 열 때를 위한 보관이다 — 저장소가 없어도(차단·테스트) 한 번 받은 토큰은 재사용한다.
+let current: StoredSession | null = null;
+// 진행 중인 교환. clearSession/invalidateSession 은 이것을 건드리지 않는다 (아래 설명)
+let inFlight: Promise<SessionOutcome> | null = null;
 
 export function getSessionToken(): string | null {
-  return currentToken;
+  return current?.token ?? null;
 }
 
-/** 토큰을 버린다 (401, 탈퇴). 다음 ensureSession() 이 새로 교환한다 */
+/**
+ * 토큰을 버린다 (탈퇴). 다음 ensureSession() 이 새로 교환한다.
+ * 진행 중인 교환은 끊지 않는다: 끊으면(inFlight = null) 같은 순간에 401 을 받은 다음 요청이 교환을 또 시작해
+ * 서버 세션이 두 개 생기고, 먼저 끝난 교환의 토큰은 버려졌다 (D-I5e 의 약점, D-I20 에서 고침).
+ * 진행 중인 교환이 끝나면 그 결과가 `current` 를 다시 채운다.
+ */
 export function clearSession(storage: Storage | null = localStore()): void {
-  currentToken = null;
-  inFlight = null;
+  current = null;
   storage?.removeItem(STORAGE_KEY);
 }
 
-let inFlight: Promise<SessionOutcome> | null = null;
+/**
+ * 서버가 401 로 거절한 토큰을 버린다 (client.ts 의 재시도 경로).
+ * 거절된 토큰이 지금 토큰과 다르면 — 다른 요청이 그 사이 이미 새 토큰을 받았다는 뜻 — 아무것도 하지 않는다.
+ * 그래야 늦게 도착한 401 이 방금 받은 새 토큰을 버리고 교환을 한 번 더 일으키지 않는다.
+ * @returns 실제로 버렸으면 true
+ */
+export function invalidateSession(rejectedToken: string, storage: Storage | null = localStore()): boolean {
+  if (!current || current.token !== rejectedToken) return false;
+  clearSession(storage);
+  return true;
+}
 
 /**
  * 쓸 수 있는 세션을 보장한다. 동시에 여러 번 불려도 교환은 한 번만 한다 (401 이 여러 요청에서 함께 날 때).
@@ -111,9 +131,13 @@ async function establish(deps: SessionDeps): Promise<SessionOutcome> {
   const storage = pickStorage(deps);
   const nowMs = (deps.now ?? Date.now)();
 
+  if (current && isUsable(current, nowMs)) {
+    return { status: 'ready', reused: true, newUser: false };
+  }
+
   const stored = readStoredSession(storage);
   if (stored && isUsable(stored, nowMs)) {
-    currentToken = stored.token;
+    current = stored;
     return { status: 'ready', reused: true, newUser: false };
   }
   if (stored) storage?.removeItem(STORAGE_KEY);
@@ -123,11 +147,11 @@ async function establish(deps: SessionDeps): Promise<SessionOutcome> {
     if (!authCode) throw new Error('empty auth code');
     const issued = await deps.exchange(authCode);
     if (!issued?.token) throw new Error('empty token');
-    currentToken = issued.token;
-    storage?.setItem(STORAGE_KEY, JSON.stringify({ token: issued.token, expiresAt: issued.expiresAt }));
+    current = { token: issued.token, expiresAt: issued.expiresAt };
+    storage?.setItem(STORAGE_KEY, JSON.stringify(current));
     return { status: 'ready', reused: false, newUser: issued.newUser };
   } catch {
-    currentToken = null;
+    current = null;
     return { status: 'failed', message: sessionMessages.failed };
   }
 }
