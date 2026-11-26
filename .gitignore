@@ -12,6 +12,12 @@ reading/web/dist/
 .env
 .env.*
 
+# 토스 mTLS 인증서·개인 키 (reading/tech/toss-connect.md 2.1절). 저장소에 절대 넣지 않는다 (D-I26)
+reading/infra/certs/
+*.key
+*.crt
+*.pem
+
 # Codex 리뷰 부산물 (결과·요청 파일만 남긴다)
 docs/reviews/*-test.log
 docs/reviews/*-diff.patch

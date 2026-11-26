@@ -42,7 +42,8 @@
 1. 앱인토스 콘솔에서 워크스페이스·미니앱을 고른다 → 왼쪽 메뉴 **개발 > mTLS 인증서** → **+ 발급받기**.
 2. 인증서 이름을 넣는다 (공백·한글·특수문자 불가, 예: `reading-prod-2026`).
 3. `mTLS_인증서_<발급일>.zip`이 내려온다. 안에 **`<이름>_public.crt`(PEM 인증서)**, **`<이름>_private.key`(PEM 개인 키)**. 비밀번호·p12는 없다.
-4. 키 파일은 **저장소에 넣지 않는다.** `reading/infra/.env`와 `reading/infra/certs/`는 `.gitignore`로 막혀 있어야 한다 (⚠️ `certs/` 패턴은 D-E3 또는 아래 2.2에서 대표가 확인).
+4. 키 파일은 **저장소에 넣지 않는다.** 루트 `.gitignore`가 `reading/infra/.env`(`.env` 패턴)와 `reading/infra/certs/`, 그리고 어느 폴더에 있든 `*.key`·`*.crt`·`*.pem`을 막는다 (D-I26, 2026-11-27). 받은 zip은 `reading/infra/certs/`에 풀면 된다. 확인: `git check-ignore -v reading/infra/certs/x.key`가 `.gitignore` 규칙을 가리켜야 한다.
+   - 서버 테스트가 이 설정 경로를 검증한다: `RealTossClientContextTests`는 테스트 안에서 자가 서명 PEM을 만들어 `real` + `spring.ssl.bundle.pem.toss.*`로 컨텍스트가 뜨는지, `RealTossClientMissingBundleTests`는 번들이 비었거나 이름이 틀리면 서버가 시작하지 않는지 본다. 저장소에 키 파일은 없다.
 5. 만료일은 콘솔 인증서 목록에서 본다. 유효 기간은 문서에 없다 **(확인 못함)**. 무중단 교체를 위해 인증서를 2개 이상 등록할 수 있다.
 
 ### 2.2 로컬에서 먼저 켜 보기 (compose)

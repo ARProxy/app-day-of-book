@@ -132,3 +132,11 @@
 - **한 일**: PM이 D-I24 선정 → backend 구현(RealTossUserClient, mTLS 번들 주입, 테스트, toss-connect.md) → Codex 로그인 전(종료 코드 3)이라 reviewer 대체 승인 → PM이 백로그 갱신(후속 D-I26·D-I27)
 - **알게 된 것**: 첫 reviewer 보고에서 테스트 수 오기(104→105). Codex는 대표가 로그인해야 쓴다
 - **기록 상태**: pm, backend, reviewer, orchestrator 항목 남김. critic은 문서 작업이 아니라 호출 안 함
+
+
+## 2026-11-27 08:00 · D-I26
+
+- **목표**: PM이 고른 D-I26(backend, S)을 끝낸다
+- **한 일과 결정**: PM 선정 → backend 구현 → Codex 리뷰 시도(로그인 전, 종료 코드 3) → reviewer 대체 승인 → PM 백로그 갱신 → 보고. 항목을 남긴 역할: pm, backend, reviewer, orchestrator. 비평가는 문서 작업이 아니라 호출하지 않았다.
+- **문제와 해결**: `git check-ignore`를 오케스트레이터도 실행할 수 없어(허용 목록 밖) reviewer의 읽기·Glob 확인으로 대체했다.
+- **인계**: 다음 D-I27(devops)

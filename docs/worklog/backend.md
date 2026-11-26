@@ -71,3 +71,12 @@
 - **바로잡은 실수**: 없음(컴파일·테스트 1회 통과, BUILD SUCCESSFUL 15초)
 - **확인 못 한 것**: **실제 mTLS 핸드셰이크는 한 번도 해 보지 못했다**(인증서 없음). 테스트는 `MockRestServiceServer` 가짜 서버와 번들 주입 지점(빈 이름·없는 이름·있는 이름)까지. 인증서 유효 기간·샌드박스 환경 유무는 문서에 없다. `SslBundle.of(SslStoreBundle.NONE)`로 만든 빈 번들이 JDK 팩토리에서 통과한 것은 확인했지만 실제 PEM 번들 로딩은 대표가 인증서를 받은 날 확인. compose에 인증서 폴더 마운트(`certs/`, `.gitignore`)는 devops(D-E3) 몫으로 남겼다
 - **인계**: `server-gradle.sh test` 통과, 테스트 104개(86 + 11 `RealTossUserClientTests` + 4 `TossClientConfigurationTests` + 3 `TossUnavailableResponseTests`). 리뷰 포인트: `RealTossUserClient.interpret`의 분기 순서(2xx+SUCCESS → 4011 → 4095 → 그 밖), 로그에 코드·anonKey 값이 안 남는지, `TossUnavailableResponseTests`가 `SessionService`에 null 의존성을 넘기는 standalone 방식이 허용되는지. 대표가 할 일은 `toss-connect.md` 2절(콘솔 개발 > mTLS 인증서 발급 → `.env` 4줄 → 실기기 7·8번)
+
+## 2026-11-27 08:00 · D-I26
+
+- **목표**: 토스 mTLS 인증서 파일이 git에 올라가지 않게 막고, `app.toss.user-client=real` + SSL 번들 설정으로 서버가 뜨는지·번들이 없으면 안 뜨는지 테스트로 확인한다
+- **한 일과 결정**: 루트 `.gitignore`에 `reading/infra/certs/`, `*.key`, `*.crt`, `*.pem` 추가 (저장소에 이미 있는 그 확장자 파일은 Glob으로 확인, 없음). 기동 성공 테스트 `RealTossClientContextTests`는 `@SpringBootTest` 전체 컨텍스트로 띄우고, 인증서는 `TestMtlsCertificate`가 JDK `keytool`로 자가 서명 PKCS12를 만들어 Java에서 PEM(인증서 + PKCS#8 키)으로 풀어 임시 폴더에 쓴다 — 운영과 같은 `spring.ssl.bundle.pem.toss.keystore.*` 경로를 타게 하려고 PEM을 골랐다 (버린 안: BouncyCastle 의존성 추가, `sun.security.x509` 내부 API, JKS 번들 모의). 기동 실패 테스트 `RealTossClientMissingBundleTests`는 `@SpringBootTest`가 실패를 단언할 수 없어 `SpringApplicationBuilder`로 실제 앱을 띄워 번들 비움·이름 틀림 두 경우가 각각 `IllegalStateException`·`NoSuchSslBundleException`으로 멈추는지 본다. `toss-connect.md` 2.1절 4번의 "certs 패턴 미확인" 경고를 확정 문구로 바꿨다
+- **문제와 해결**: `git check-ignore`가 허용 목록 밖이라 완료 조건의 명령을 직접 못 돌렸다. 규칙은 Glob 결과와 패턴 문법으로만 확인했다 — 오케스트레이터나 리뷰어가 `git check-ignore -v reading/infra/certs/x.key`를 돌려 확인해 달라
+- **바로잡은 실수**: (1) `HexFormat`을 `java.security`로 import해 컴파일 실패 → `java.util`로 고침. (2) 실패 테스트가 "예외 없음"으로 2개 틀렸다. 원인은 `SpringApplicationBuilder.properties()`가 기본값(최저 우선순위)이어서 `application.properties`의 `user-client=fake`에 덮여 서버가 fake로 멀쩡히 뜬 것. 명령줄 인자(`--app.toss.user-client=real`)로 바꿔 해결
+- **확인 못 한 것**: 실제 토스 서버와의 TLS 핸드셰이크(인증서 발급 뒤 실기기 확인 7·8번). 기동 실패 테스트는 매번 DB 연결·Flyway까지 도는 전체 기동 2회라 느려지면 `ApplicationContextRunner`로 줄일 수 있다 (지금 전체 스위트 11초, 문제 없음)
+- **인계**: 서버 테스트 109개 통과(`server-gradle.sh test`). D-I27(devops)은 compose에 `./certs:/certs:ro` 볼륨을 붙이면 되고, `.gitignore`는 이미 `reading/infra/certs/`를 막는다. 저장소에 키 파일은 없다
