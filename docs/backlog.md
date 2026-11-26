@@ -29,13 +29,17 @@
 4. (done) D-E1b
 5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). **다음: D-I6(devops, 로컬 실행·컨테이너·CI)** 또는 D-I24(backend). 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
 6. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend, 직전이 그 밖이라 구현 차례, 첫 조각 1순위). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속). **첫 조각: 뼈대 + 홈(D1) + 가짜 데이터 모듈 + API 한 파일.** 카메라 어댑터(`src/sdk/camera.ts`)는 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있으므로 접두사 유무를 둘 다 처리하고 테스트 2건을 둔다 (frontend-stack.md S16)
-9. **D-I6** 로컬 실행·컨테이너 이미지·CI 파일 (devops)
+9. (done) D-I6. 후속 D-I25(대표가 compose up 1회 실행)
 10. **D-E3** 인프라 구성과 비용 (devops)
 11. **D-I7** 밑줄·형광펜 감지 모듈 (backend)
 12. **D-I8** 글귀 사진 API (backend)
 13. **C-R1**, **C-R2**, **D-R5** (후순위 리서치)
 
 ## PM 메모
+
+- 2026-11-27 04:00 (D-I6 완료, reviewer 대체 승인): compose·Dockerfile·CI·`reading/tech/infra.md` 생성, 서버 테스트 86개 통과. docker build·compose up은 미실행이라 D-I25로 분리(대표 1회 실행 필요, 구현을 막지는 않음). inbox 열린 질문이 이미 3개라 새 질문은 올리지 않았다. 허용목록 추가 제안은 대표가 inbox를 비울 때 올린다. 다음: D-I24(backend, D-E3의 mTLS 방법과 겹치면 D-E3 먼저) 또는 D-I7.
+
+- 2026-11-27 04:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(최근 보고서 이후 바뀐 파일 없음). 대표의 "출시 우선, 구현만" 순서에 따라 D-I6(devops, S)을 in_progress로 바꿨다. 이유: 화면 구현(D-I5)이 끝나 남은 구현 중 출시 준비(로컬 실행·이미지·CI)가 가장 앞서고, D-I24(mTLS 실제 구현)·D-E3의 기반이 된다. 화면 작업이 아니라 출시 품질 기준 7개는 적용하지 않는다. 새 질문은 올리지 않았다. 다음: D-I24 또는 D-I7(backend).
 
 - 2026-11-27 02:00 (D-I5f·D-I23 완료, reviewer 대체 승인): `reading/tech/device-check.md` 체크리스트 작성, 주석 정리, build·test 93개·lint 통과. 1차 반려(8번 동시 401 서술 불일치, 테스트 개수 오기) 후 수정해 2차 승인. 실기기 확인은 대표 몫으로 대기 중(8번은 현 코드로 재현 불가, 7·8번은 서버 TossUserClient가 fake뿐이라 실제 교환 구현 뒤). 후속 D-I24(backend, 실제 TossUserClient 구현) 추가. 다음 작업: 대표 피드백이 없으면 **D-I6**(devops), 이어서 D-I24·D-I7. inbox 열린 질문 3개(I-1, I-2, I-4)라 새 질문은 못 올렸다. 대표가 하나라도 답하면 실기기 체크리스트 요청을 올릴 자리가 생긴다.
 
@@ -213,7 +217,8 @@
 | D-E8 | (후보, 대표·디자이너 확인) A2 곱씹기 체험에서 쓴 생각을 저장할지 정한다. 지금은 저장하지 않는다(실제로 저장하려면 서버 API 필요). 저장하면 첫 사용자의 첫 기록이 되지만 서버 API·D-I14와 엮인다. 완료 조건: 선택지와 추천을 `reading/design/`에 남기고 필요하면 inbox에 올린다 | designer | S | D-I5d2 | todo (후순위, 대표 결정이 필요하면 inbox) |
 | D-E7 | (디자이너 확인) D3 중간 화면(책별 문장 목록)과 삭제 확인 상자가 시안·TDS 기준에 맞는지 정한다. 시안에 없던 화면이라 확인이 필요하다. 완료 조건: 결과와 고칠 점을 `reading/design/`에 짧게 남긴다 (D-E6과 함께 진행 가능) | designer | S | D-I5d1 | todo (D-I5d1 후속, 후순위) |
 | D-I13 | (후보, 선행 없음) `GET /api/home`의 notification에 `notifyRevokedAt`과 "물어본 적 있음" 값을 넣을지 검토: 알림 배너·북마크 안내 조건을 서버 값으로 판단하기 위함. 완료 조건: 필드 추가 여부와 이유를 `backend-design.md`에 적고, 추가하면 API 테스트와 `server-gradle.sh test` 통과 | backend | S | D-I5d | todo (D-I5b 후속, 후순위) |
-| D-I6 | 로컬 실행·컨테이너 이미지·CI 파일: `reading/infra/docker-compose.yml`(MySQL 9.7 + 서버), `reading/server/Dockerfile`(빌드 단계와 실행 단계를 나눈 JDK 25 이미지), `.github/workflows/server-ci.yml`(서버 테스트, 푸시는 하지 않음), 실행 방법을 `reading/tech/infra.md`에. 완료 조건: 리뷰어가 파일을 읽어 확인, 서버 검증 명령이 여전히 통과 | devops | S | D-I1 | todo |
+| D-I6 | 로컬 실행·컨테이너 이미지·CI 파일: `reading/infra/docker-compose.yml`(MySQL 9.7 + 서버), `reading/server/Dockerfile`(빌드 단계와 실행 단계를 나눈 JDK 25 이미지), `.github/workflows/server-ci.yml`(서버 테스트, 푸시는 하지 않음), 실행 방법을 `reading/tech/infra.md`에. 완료 조건: 리뷰어가 파일을 읽어 확인, 서버 검증 명령이 여전히 통과 | devops | S | D-I1 | done (2026-11-27, Codex 로그인 전이라 reviewer 대체 승인, 서버 테스트 86개 통과. 미확인: docker build·compose up은 실행 안 함 → D-I25) |
+| D-I25 | (대표 1회 실행) `docker compose -f reading/infra/docker-compose.yml up --build`로 이미지 빌드와 서버 기동을 실제로 확인한다. 에이전트는 허용목록 밖이라 못 돈다. 완료 조건: 대표가 결과(성공/오류 메시지)를 알려주면 devops가 오류를 고친다. 허용목록 추가는 대표가 승인하면 가능 | devops | S | D-I6 | todo (대표 실행 대기, 구현 진행을 막지 않음) |
 | D-I7 | 밑줄·형광펜 감지 모듈 (`backend-design.md` 6.2절): OpenCV Java 바인딩(JavaCV 또는 OpenPNP 중 컨테이너 리눅스 ARM64에서 도는 것, 선택 이유를 보고에)으로 ① 채도 높은 색 영역 ② 글자 줄 아래 가로선을 찾고, 단어 상자 목록과 겹쳐 "표시된 단어"를 돌려주는 모듈. 완료 조건: **코드로 그린 합성 이미지**(글자 줄 + 형광 상자, 글자 줄 + 밑줄, 표시 없음) 테스트, 검증 명령 통과 | backend | M | D-I1 | todo |
 | D-I8 | 글귀 사진 API `POST /api/captures`: `OcrClient` 인터페이스 + 가짜, D-I7 모듈로 표시 구간 묶기, 원본 이미지·전체 글을 저장하지 않음(`captures`에는 통계만), 크기·횟수 제한. 완료 조건: 가짜 OCR + 합성 이미지로 구간 후보가 나오는 테스트, 이미지가 디스크·DB에 남지 않는지 테스트, 검증 명령 통과 | backend | S | D-I7 | todo |
 

@@ -1,0 +1,15 @@
+# docker build 컨텍스트에서 뺄 것. Dockerfile이 복사하는 것은 gradlew, gradle/, *.gradle.kts, src/ 뿐이다.
+# 로컬 빌드 산출물이 컨텍스트에 섞이면 이미지가 커지고 캐시가 자주 깨진다.
+build/
+.gradle/
+out/
+bin/
+.idea/
+.vscode/
+*.iml
+*.md
+.gitignore
+.gitattributes
+gradlew.bat
+Dockerfile
+.dockerignore

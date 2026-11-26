@@ -115,3 +115,13 @@
 - Codex 로그인 전(종료 코드 3)이라 reviewer 에이전트가 대체. 1차 반려: device-check.md 8번의 "홈이 /api/home·/api/today를 동시에 부른다"가 코드와 다름(HomeScreen은 useHomeQuery 하나, today는 HomeResponse.today), session.test.ts 개수 11→15 오기.
 - 검증 명령 build/test(93)/lint 통과, 근거 경로 31개 존재, 확인 표시 주장 11건 중 1건 오류.
 - 2차 재리뷰: 8번·7번 수정이 코드와 일치해 승인. 인계: Codex 로그인 뒤에는 대체 경로 불필요.
+
+
+## 2026-11-27 04:00 · D-I6 (대체 리뷰)
+
+- **목표**: devops가 만든 compose·Dockerfile·CI·infra.md가 완료 조건에 맞고 서버 테스트가 통과하는지 검증
+- **한 일과 결정**: 중점 3개(레이어 복사·HEALTHCHECK, compose `$$` 이스케이프, CI 서비스 컨테이너 옵션)를 파일로 확인. 비밀값·외부 호출·범위 초과 없음 → 승인
+- **문제와 해결**: 첫 test가 UP-TO-DATE라 `--rerun-tasks`로 재실행, 86개 통과
+- **바로잡은 실수**: 없음
+- **확인 못 한 것**: docker build·compose up·GitHub Actions 실행, gradlew git 실행 비트
+- **인계**: 대표가 `docker compose -f reading/infra/docker-compose.yml up --build`를 돌려 결과를 알려 주면 runtime 단계가 닫힌다. Dockerfile `|| exit 1` 중복 정리 권장
