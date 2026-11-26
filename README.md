@@ -106,7 +106,7 @@
   - `docs/worklog/<역할>.md`: **에이전트별 작업 기록**. 일할 때마다 한 일과 결정·근거·문제와 해결·바로잡은 실수를 10줄 안팎으로 덧붙인다 (지시서 `docs/guides/worklog.md`, 2026-11-24 대표 지시)
   - `docs/traces/날짜-시각.md`: 작업 일지. 실행기가 대화 기록에서 받은 지시·실행한 도구·최종 보고를 자동으로 뽑는다
 - **대표가 할 일** — 아침에 `docs/reports/` 확인, `docs/inbox.md` 답변, `reading/evidence/reading-log.md`에 독서 일지 쓰기, `friends/evidence/friend-notes.md`에 친구 경험 메모 (한 번)
-- **멈추기** — `harness/PAUSE` 파일 생성 (지우면 재개). 완전히 끄기: `launchctl bootout gui/$(id -u)/com.fold8.appintoss-harness`
+- **멈추기** — `harness/PAUSE` 파일 생성 (지우면 재개). 파일 내용에 시각(`2026-11-26T11:00:00+09:00`)을 적으면 그때까지만 멈추고 파일이 저절로 지워진다. 완전히 끄기: `launchctl bootout gui/$(id -u)/com.fold8.appintoss-harness`
 - **수동 실행** — `bash harness/run.sh --force` (시간대 무시), `--dry-run` (조건 확인만)
 
 ## 작업 원칙

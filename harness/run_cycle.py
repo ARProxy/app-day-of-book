@@ -141,8 +141,16 @@ def check_gates(force: bool, state: dict, ledger: list[dict]) -> str | None:
     t = now()
     today = t.date().isoformat()
     ran = [e for e in ledger if day_of(e) == today and e["status"] in RAN_STATUSES]
-    if (HARNESS / "PAUSE").exists():
-        return "PAUSE 파일이 있음"
+    pause = HARNESS / "PAUSE"
+    if pause.exists():
+        # 내용이 시각(예: 2026-11-26T11:00:00+09:00)이면 그때까지만 멈추고, 지나면 파일을 지운다.
+        try:
+            until = datetime.fromisoformat(pause.read_text().strip())
+        except ValueError:
+            return "PAUSE 파일이 있음"
+        if t < until:
+            return f"{until:%m-%d %H:%M}까지 일시정지 (PAUSE)"
+        pause.unlink()
     if LOCK.exists() and time.time() - LOCK.stat().st_mtime < CONFIG["cycle_timeout_min"] * 60 + 300:
         return "다른 사이클이 실행 중"
     if force:

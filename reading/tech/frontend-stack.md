@@ -341,6 +341,23 @@ reading-app/
 
 **이번 조각에서 확인 못한 것**: 토스 앱에서 A4 "받을게요"가 실제 동의 창(A5)을 띄우는지와 그 모양, 토스가 미니앱을 열 때 피처 주소가 항상 `/`인지(홈에서 A1로 가르는 전제), 첫 사용자 흐름의 localStorage·sessionStorage가 토스 WebView에서 유지되는지(유지되지 않으면 매번 A1을 본다), B2에서 "직접 쓸게요"로 간 경우 B1 뒤로 상태(`from`)가 사라져 홈 → A1로 돌아가는 것(막다른 곳은 아님). 시안과 다르게 한 곳 3개(A1 예시 문장 「별 헤는 밤」, A2 안내 문구, A4 괜찮아요의 "물어봤음" 처리)는 디자이너·대표 확인 후보.
 
+## 15. 여섯 번째 조각(D-I5e, 2026-11-26 12:00) 세션(anonKey 교환)과 번들 점검
+
+**세션 구조** (서버 설계 3절, `src/api/session.ts`·`src/sdk/session.ts`·`src/app/SessionGate.tsx`):
+
+| 항목 | 설계 | 구현 | 메모 |
+| --- | --- | --- | --- |
+| 진입 | `User.createAnonymousKeyAuthCode()` → `POST /api/session` → 토큰 | `App` 이 `SessionGate` 로 라우터를 감싼다. 준비 전 "문장일기를 여는 중", 실패 "잠시 후 다시 열어 주세요" + 다시 시도(홈 버튼 없음 — 세션 없이는 어느 화면도 서버를 못 부른다, J2 로컬 전용 모드 없음) | SDK 어댑터는 `sdk/session.ts` 하나. 타입 정의에 `isSupported` 가 없어 지원 여부를 미리 못 보고 예외로만 안다 (확인 못함) |
+| 토큰 보관 | 명시 없음 | **localStorage** `sentence-diary.session` `{token, expiresAt}`. 만료 1분 전까지 재사용, 지나면 버리고 새로 교환 | sessionStorage 면 열 때마다 교환(인증 코드 발급은 무료·동의 없음)해도 되지만 `newUser` 분기와 요청 수를 생각해 localStorage 로 했다 (추정: 토스 WebView 가 localStorage 를 유지하는지는 14절과 같은 실측 과제). 토큰은 서버 DB 에 해시만 있고 30일 뒤 만료된다 |
+| 요청 | `Authorization: Bearer` | `client.ts` `request()`: 토큰이 없으면 먼저 받고 → 보내고 → **401 이면 토큰을 버리고 다시 받아 한 번만 재시도**. 두 번째 401 은 ApiError 로 화면 오류 상태 | 동시 요청이 함께 401 이 나도 `ensureSession` 이 교환을 한 번만 한다(in-flight 공유) |
+| 탈퇴(D4) | 세션도 지워져 다음 요청 401, 같은 anonKey → 새 사용자 | `useDeleteMeMutation.onSuccess` 가 `clearSession()` → 다음 요청이 새 세션을 받는다 (`newUser: true`). 401 재시도와 겹쳐도 교환은 한 번 | 13절의 "D-I5e 에서 재발급 흐름" 해결 |
+| 가짜 ↔ 실제 전환점 | `client.ts resolveApi()` 한 곳 | **두 곳으로 늘었다**: API 는 그대로 `resolveApi()`, 세션은 `session.ts defaultSessionDeps()`. 환경 변수는 `src/api/config.ts` 한 파일에서만 읽는다 | 새 변수 `VITE_AUTH_CODE_SOURCE`(`sdk`/`fake`/빈값). 빈값이면 가짜 데이터 모드는 `fake`, 서버 모드는 `sdk`. **`fake` + 서버 주소**면 Mac 브라우저에서 로컬 서버(`app.toss.user-client=fake`)에 실제로 붙는다 — 가짜 인증 코드가 서버 `FakeTossUserClient` 규칙 `fake:<anonKey>#<무작위>` 와 같고 anonKey 는 기기에 저장해 새로 고쳐도 같은 사용자다 (`src/fake/fakeSession.ts`) |
+| 가짜 교환 | — | `fakeApi.ts` `fakeCreateSession()`: 규칙 검사(틀리면 401), `failAll` 이면 실패. `ReadingApi` 인터페이스 밖에 둔다(인증 불필요·session.ts 가 client.ts 를 거치지 않음) | |
+
+**번들**: 전 1,286.63 kB(gzip 409.54 kB, 청크 1개) → 후 1,290.55 kB(gzip 411.07 kB) + `session` 청크 0.47 kB(SDK 어댑터 lazy). **화면별 lazy import 는 하지 않았다.** 이유: 라이브러리만 분리해 재 본 결과 앱 코드는 **68 kB(gzip 19.5 kB)** 이고 나머지 **1,217 kB(gzip 390 kB)** 가 TDS Mobile·React·SDK·Query·Router 다. 홈(첫 화면)도 TDS 전체를 쓰므로 화면을 나눠도 첫 로드가 줄지 않고, 흐름 사이에 청크 로딩 깜빡임만 생긴다. 줄이려면 TDS 쪽(부분 import 가 되는지, `@toss/tds-mobile-ait` 가 SDK 를 정적으로 끌어오는 문제)을 봐야 하는데 이는 D-I5e 범위 밖 — 후보 과제. `.ait` 번들을 토스 앱이 통째로 내려받는지 화면별로 받는지는 **확인 못함**(문서에서 못 찾음). Vite 500 kB 경고는 그대로 남는다.
+
+**이번 조각에서 확인 못한 것**: 토스 앱에서 `User.createAnonymousKeyAuthCode()` 가 실제로 코드를 주는지와 `expiresIn`(초) 값, 실제 anonKey 길이(서버 3절 ⚠️), 토스 WebView 의 localStorage 유지(세션·첫 화면 표시 둘 다 기댄다), 서버 모드 끝까지 연결(`VITE_API_BASE_URL` + 로컬 서버) — 하네스는 서버를 띄우지 않아 **테스트는 fetch 가짜로만** 했다. 보안 메모(대표 확인 후보): 토큰이 localStorage 에 있어 같은 WebView 안의 스크립트가 읽을 수 있다. 미니앱은 우리 코드만 돌고 iframe 금지라 MVP 에서는 수용(추정).
+
 ## 9. 출처 (2026-11-23 확인. ★ 표시는 D-E1a에서 2026-11-24에, ☆ 표시는 D-E1b에서 2026-11-25에 다시 열어 원문 확인)
 
 - ☆ 외부 URL 열기 https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url (`openURL(url: string): Promise<any>`, web-framework import. 최소 버전 없음)

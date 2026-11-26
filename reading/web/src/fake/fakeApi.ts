@@ -20,12 +20,14 @@ import type {
   RecentQuote,
   ReflectionResponse,
   ReflectionResult,
+  SessionResponse,
   StarterQuote,
   StarterResponse,
   TodayKind,
   TodayResponse,
 } from '../api/types';
 import { addDays, toIsoDate } from '../lib/dates';
+import { FAKE_AUTH_CODE_PREFIX } from './fakeSession';
 
 const books = {
   nim: { id: 1, title: '님의 침묵', author: '한용운' },
@@ -347,6 +349,29 @@ function notificationResponse(): NotificationSettingResponse {
     notifyAgreed: store.notifyAgreed,
     notifyAgreedAt: store.notifyAgreed ? new Date().toISOString() : null,
     notifyRevokedAt: null,
+  };
+}
+
+/** 가짜 모드에서 세션을 교환한 횟수 (테스트가 "재사용했는가" 를 확인할 때) */
+export const fakeSessionStats = { exchanges: 0 };
+
+/**
+ * 가짜 `POST /api/session`. 서버 FakeTossUserClient 와 같은 규칙으로 코드를 검사한다 (`fake:` 로 시작, anonKey 가 비어 있지 않음).
+ * ReadingApi 밖에 두는 이유: 인증이 필요 없는 유일한 API 이고 api/session.ts 가 client.ts 를 거치지 않고 부른다.
+ */
+export async function fakeCreateSession(authCode: string): Promise<SessionResponse> {
+  await simulate();
+  const body = authCode.startsWith(FAKE_AUTH_CODE_PREFIX) ? authCode.slice(FAKE_AUTH_CODE_PREFIX.length) : '';
+  const anonKey = body.split('#')[0] ?? '';
+  if (!anonKey) {
+    throw new ApiError(401, { code: 'UNAUTHORIZED', message: '인증 코드가 올바르지 않습니다.' });
+  }
+  fakeSessionStats.exchanges += 1;
+  const now = new Date();
+  return {
+    token: `fake-token-${anonKey}-${now.getTime().toString(36)}`,
+    expiresAt: addDays(now, 30).toISOString(),
+    newUser: store.wiped || store.scenario.noRecentQuotes,
   };
 }
 

@@ -62,3 +62,12 @@
 - **바로잡은 실수**: 주석 오타("오른쇽") 수정. 테스트에 장난스러운 `'괜찾아요'.replace(...)`를 썼다가 평문으로 고침. D-I5d1의 "모두 지우기 → 홈 빈 상태" 테스트와 홈 "최근 문장 없음" 테스트는 새 진입 규칙에 맞게 고쳤다(각각 A1로 감 / 끝냄 표시 뒤 빈 상태)
 - **확인 못 한 것**: 토스 앱에서 A4 "받을게요"가 실제 동의 창을 띄우는지, 토스가 미니앱을 열 때 피처 주소가 항상 `/`인지(홈에서 A1로 가르는 전제), localStorage·sessionStorage가 토스 WebView에서 유지되는지(안 되면 매번 A1). B2 "직접 쓸게요" 뒤 B1 뒤로는 `from`이 사라져 홈→A1로 돌아간다(막다른 곳은 아님). 검증: build(ait 포함, 번들 1.29MB)·test 68개·lint·format:check 통과(컨테이너)
 - **인계**: D-I14(backend)는 B5 첫 생각 409 건. A2 체험 생각을 저장하려면 서버에 starter 생각 저장 결정이 필요(대표·디자이너 후보). 가짜 데이터로 A1을 보려면 설정 → 내 문장 모두 지우기(README). 리뷰 포인트: `HomeScreen`의 `firstVisit` 분기와 `useEffect` 순서, `lib/intro.ts`의 두 저장소 구분, `CaptureDoneScreen.goHome`의 A4 분기
+
+## 2026-11-26 12:00 · D-I5e
+
+- **목표**: 세션(anonKey 교환)을 `src/api/`에 넣고 가짜/실제 전환점을 유지하며, 번들 1.29MB 분할을 판단한다
+- **한 일과 결정**: 서버 `SessionController`(`POST /api/session` → `{token, expiresAt, newUser}`)와 `FakeTossUserClient` 규칙(`fake:<anonKey>#…`), SDK 3.11.0 `User.createAnonymousKeyAuthCode` 타입을 먼저 확인했다. `api/session.ts`(토큰 보관 localStorage·만료 1분 전 재사용·in-flight 공유), `sdk/session.ts`(SDK 어댑터), `fake/fakeSession.ts`(가짜 인증 코드), `fakeApi.fakeCreateSession`, `app/SessionGate.tsx`(여는 중·실패+다시 시도), `client.ts` 401 한 번 재발급·재시도, 탈퇴 뒤 `clearSession()`을 넣었다. 환경 변수 읽기를 `api/config.ts`로 빼고 `VITE_AUTH_CODE_SOURCE`(sdk/fake)를 추가해 Mac 브라우저+로컬 서버에서도 세션이 붙게 했다. **번들은 분할하지 않았다**: 벤더 분리로 재 보니 앱 코드 68kB / 라이브러리 1,217kB라 화면별 lazy import로는 줄지 않는다
+- **문제와 해결**: `session.ts`에서 가짜 모듈을 lazy import 했더니 `client.ts`가 이미 정적으로 끌어와 rolldown이 "효과 없음" 경고를 냈다 → 정적 import로 바꿨다. Prettier가 테스트 2파일을 지적해 `run format`으로 고쳤다
+- **바로잡은 실수**: 없음 (측정용으로 넣은 vite 벤더 분리 설정은 결과를 적고 되돌렸다)
+- **확인 못 한 것**: 토스 앱 안에서 인증 코드 발급이 실제로 되는지, 토스 WebView의 localStorage 유지, 서버 모드 끝까지 연결(하네스가 서버를 띄우지 않아 fetch 가짜로만 테스트), `.ait`를 토스 앱이 통째로 받는지. 토큰을 localStorage에 둔 것은 대표 확인 후보(MVP 수용, 추정)
+- **인계**: build·test 85개(새 17개: session 11, client 4, SessionGate 2)·lint·format:check 통과, 번들 1,286.63kB → 1,290.55kB(gzip 409.5 → 411.1kB). 리뷰는 `client.ts` 401 재시도 1회 제한과 `ensureSession` 동시 호출 공유를 중점으로. D-I5f(실기기 확인)에 "세션 교환·localStorage 유지" 항목 추가 권고

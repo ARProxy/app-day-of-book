@@ -3,10 +3,13 @@
 // ┌─ 가짜 ↔ 실제 서버를 바꾸는 지점 ─────────────────────────────────────────────┐
 // │ VITE_API_BASE_URL 이 비어 있거나 VITE_API_MODE=fake 이면 src/fake/ 의 가짜 데이터, │
 // │ 아니면 fetch 로 실제 서버(reading/server)를 부른다. 아래 `resolveApi()` 한 곳이다. │
+// │ 세션(anonKey 교환)의 전환점은 src/api/session.ts 의 defaultSessionDeps().          │
 // └──────────────────────────────────────────────────────────────────────────────┘
 
 import { fakeApi } from '../fake/fakeApi';
+import { apiBaseUrl, resolveApiMode } from './config';
 import { ApiError } from './errors';
+import { clearSession, ensureSession, getSessionToken, type SessionDeps } from './session';
 import type {
   ApiErrorBody,
   BookListResponse,
@@ -77,33 +80,44 @@ export interface ReadingApi {
 }
 
 export { ApiError, apiErrorCodes, isApiError } from './errors';
+export { resolveApiMode, type ApiMode } from './config';
 
-export type ApiMode = 'fake' | 'server';
+/** 서버가 세션을 모를 때(만료·탈퇴) 주는 오류 코드 (BearerAuthFilter) */
+const UNAUTHORIZED = 401;
 
-/** 빌드 환경 변수로 어느 쪽을 쓸지 정한다. 코드에 주소를 넣지 않는다 */
-export function resolveApiMode(env: ImportMetaEnv = import.meta.env): ApiMode {
-  if (env.VITE_API_MODE === 'fake') return 'fake';
-  if (env.VITE_API_MODE === 'server') return 'server';
-  return env.VITE_API_BASE_URL ? 'server' : 'fake';
-}
-
-// 세션 토큰(`POST /api/session`, anonKey 교환)은 D-I5e 에서 src/sdk/session.ts 가 넣는다.
-// 지금은 비어 있으면 Authorization 헤더를 보내지 않는다.
-let sessionToken: string | null = null;
-export function setSessionToken(token: string | null): void {
-  sessionToken = token;
-}
-
-function createServerApi(baseUrl: string): ReadingApi {
+/**
+ * 실제 서버 구현. 테스트가 `fetch` 와 세션 의존성을 바꿔 끼울 수 있게 내보낸다.
+ * 모든 요청은 (1) 세션 토큰이 없으면 먼저 받고 (2) `Authorization: Bearer` 를 붙여 보내고
+ * (3) 401 이면 토큰을 버리고 다시 받아 **한 번만** 다시 보낸다 (세션 만료·탈퇴 뒤 재진입, backend-design.md 3절).
+ * 두 번째도 401 이면 그대로 ApiError 를 던진다 (화면의 오류 상태).
+ */
+export function createServerApi(
+  baseUrl: string,
+  options: { fetch?: typeof fetch; sessionDeps?: SessionDeps } = {},
+): ReadingApi {
   const base = baseUrl.replace(/\/+$/, '');
+  const doFetch = options.fetch ?? ((input, init) => fetch(input, init));
+  const session = () => ensureSession(options.sessionDeps);
 
-  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  async function send(path: string, init: RequestInit | undefined): Promise<Response> {
     const headers = new Headers(init?.headers);
     headers.set('Accept', 'application/json');
     if (init?.body) headers.set('Content-Type', 'application/json');
-    if (sessionToken) headers.set('Authorization', `Bearer ${sessionToken}`);
+    const token = getSessionToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    return doFetch(`${base}${path}`, { ...init, headers });
+  }
 
-    const res = await fetch(`${base}${path}`, { ...init, headers });
+  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    if (!getSessionToken()) await session();
+
+    let res = await send(path, init);
+    if (res.status === UNAUTHORIZED) {
+      clearSession();
+      const outcome = await session();
+      if (outcome.status === 'ready') res = await send(path, init);
+    }
+
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
       throw new ApiError(res.status, body);
@@ -153,7 +167,7 @@ function createServerApi(baseUrl: string): ReadingApi {
 function resolveApi(): ReadingApi {
   const mode = resolveApiMode();
   if (mode === 'fake') return fakeApi;
-  return createServerApi(import.meta.env.VITE_API_BASE_URL);
+  return createServerApi(apiBaseUrl());
 }
 
 /** 앱 전체가 쓰는 API 구현. 모듈 로드 시점에 한 번 고른다 */

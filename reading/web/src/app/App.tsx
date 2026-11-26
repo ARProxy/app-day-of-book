@@ -20,6 +20,7 @@ import { WelcomeScreen } from '../screens/WelcomeScreen';
 import { WelcomeTimeScreen } from '../screens/WelcomeTimeScreen';
 import { Providers } from './Providers';
 import { routes } from './routes';
+import { SessionGate } from './SessionGate';
 
 /** 라우트 표. 피처 주소(딥링크)와 1:1 로 맞춘다 (운영 가이드의 `<Route>` 예시 형식) */
 export function AppRoutes() {
@@ -53,9 +54,12 @@ export function AppRoutes() {
 export function App() {
   return (
     <Providers>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
+      {/* 세션(anonKey 교환)이 준비된 뒤에만 화면을 연다. 테스트는 AppRoutes 를 바로 그린다 */}
+      <SessionGate>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </SessionGate>
     </Providers>
   );
 }

@@ -97,3 +97,9 @@
 - 한 일: PM 선정 → backend 구현 → Codex 리뷰 시도(종료 3, 로그인 전) → reviewer 대체 승인 → PM 정리 → 보고.
 - 결정: Codex 실패 시 절차대로 Claude 리뷰어 대체. 비평가는 구현 작업이라 쓰지 않음.
 - 기록: pm, backend, reviewer가 항목을 남김. critic은 호출하지 않음.
+
+
+## 2026-11-26 12:00 · D-I5e
+- PM이 D-I5e 선정 → frontend 구현 → Codex 로그인 전이라 reviewer 대체 승인 → PM 정리(다음 D-I20).
+- 에이전트 worklog 항목: pm, frontend, reviewer 남김. critic은 문서 작업이 없어 호출 안 함.
+- 문제: Codex 종료 코드 3(로그인 전). inbox에 안내 메모 남김.

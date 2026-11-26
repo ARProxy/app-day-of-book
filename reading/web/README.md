@@ -18,13 +18,18 @@
 ```
 apps-in-toss.config.ts   appName(임시), permissions(camera, photos), webBundleDir
 src/
-  app/        App(라우터), Providers(TDSMobileAITProvider + QueryClientProvider), routes
-  api/        client.ts — 서버를 부르는 유일한 파일. 가짜↔실제 전환 지점은 resolveApi()
+  app/        App(라우터), Providers(TDSMobileAITProvider + QueryClientProvider), routes,
+              SessionGate(세션이 준비될 때까지 "여는 중", 실패하면 "잠시 후 다시" + 다시 시도)
+  api/        client.ts — 서버를 부르는 유일한 파일. 가짜↔실제 전환 지점은 resolveApi(). 토큰 없으면 먼저 받고, 401 이면 한 번 재발급·재시도
+              session.ts — anonKey 교환(POST /api/session)·토큰 보관(localStorage). 가짜↔실제 전환 지점은 defaultSessionDeps()
+              config.ts — 환경 변수를 읽는 유일한 곳 (VITE_API_MODE, VITE_API_BASE_URL, VITE_AUTH_CODE_SOURCE)
               types.ts — 서버 응답 모양, queries.ts — TanStack Query 훅, errors.ts — ApiError·오류 코드
   fake/       서버 없이 쓰는 가짜 데이터 (fakeApi.ts). fakeState.reset({...}) 으로 시나리오(DONE/STARTER/NONE/실패) 전환.
+              fakeCreateSession — 가짜 POST /api/session. fakeSession.ts — 서버 FakeTossUserClient 규칙(`fake:<anonKey>#…`)의 가짜 인증 코드
               fakeNotification.ts — 가짜 모드에서 쓰는 알림 동의 창 대역(바로 동의)
   sdk/        앱인토스 SDK 어댑터. camera.ts (Device.openCamera, base64 접두사 정리),
-              notification.ts (Notification.requestAgreement, TERMS_DISAGREED_MEMBER 설정 경로 문구)
+              notification.ts (Notification.requestAgreement, TERMS_DISAGREED_MEMBER 설정 경로 문구),
+              session.ts (User.createAnonymousKeyAuthCode — 토스 앱 안에서만 된다)
   screens/    HomeScreen(D1), TodayScreen(C1), ReflectScreen(C2), TimelineScreen(C3), DoneScreen(C4),
               CaptureMethodScreen(B1), CapturePhotoScreen(B2 준비 중 안내), CaptureWriteScreen(B3m),
               CaptureBookScreen(B4, 여기서 POST /api/quotes), CaptureDoneScreen(B5),
@@ -43,6 +48,12 @@ src/
 ## 환경 변수
 
 `.env.example` 참고. `VITE_API_BASE_URL` 이 비어 있으면 가짜 데이터로 돈다.
+
+Mac 브라우저에서 **로컬 서버에 실제로 붙여** 보려면 `VITE_API_BASE_URL=http://localhost:8080`, `VITE_AUTH_CODE_SOURCE=fake` 로 두고
+서버를 `app.toss.user-client=fake`(기본)로 띄운다. 토스 앱 밖에서는 SDK 인증 코드를 받을 수 없어 가짜 코드로 세션을 만든다.
+토스 앱 안 빌드에서는 `VITE_AUTH_CODE_SOURCE` 를 비우거나 `sdk` 로 둔다.
+
+번들은 1.29 MB(gzip 411 KB) 한 청크다. 앱 코드는 68 KB 이고 나머지가 TDS·React·SDK 라 화면별 분할은 하지 않았다 (`../tech/frontend-stack.md` 15절).
 
 ## 가짜 데이터로 첫 사용자 흐름(A1~A4) 보기
 

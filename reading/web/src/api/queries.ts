@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
+import { clearSession } from './session';
 import type {
   NotificationSettingRequest,
   QuoteCreateRequest,
@@ -191,12 +192,16 @@ export function useUpdateNotificationMutation() {
   });
 }
 
-/** D4 내 문장 모두 지우기(탈퇴). 끝나면 캐시를 전부 비운다 — 다음 요청부터 새 사용자다 */
+/**
+ * D4 내 문장 모두 지우기(탈퇴). 끝나면 캐시를 전부 비운다 — 다음 요청부터 새 사용자다.
+ * 서버는 세션도 함께 지우므로(backend-design.md 3절) 들고 있던 토큰을 버린다 → 다음 요청이 같은 anonKey 로 새 세션을 받는다 (`newUser: true`)
+ */
 export function useDeleteMeMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => api.deleteMe(),
     onSuccess: () => {
+      clearSession();
       queryClient.clear();
     },
   });

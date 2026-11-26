@@ -208,6 +208,21 @@ export interface NotificationSettingResponse {
   notifyRevokedAt: IsoInstant | null;
 }
 
+/** `POST /api/session` 요청 (서버 SessionController.SessionRequest). `authCode` 는 SDK `User.createAnonymousKeyAuthCode()` 의 `code` */
+export interface SessionRequest {
+  authCode: string;
+}
+
+/**
+ * `POST /api/session` 응답 (201, 서버 SessionController.SessionResponse). 인증이 필요 없는 유일한 API.
+ * `token` 은 이후 모든 요청의 `Authorization: Bearer`, `expiresAt` 은 만료 시각(UTC, 기본 30일), `newUser` 는 처음 온 사용자
+ */
+export interface SessionResponse {
+  token: string;
+  expiresAt: IsoInstant;
+  newUser: boolean;
+}
+
 /** 서버 오류 본문 `{code, message}` (서버 설계 5.1절 ApiExceptionHandler) */
 export interface ApiErrorBody {
   code: string;
