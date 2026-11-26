@@ -358,6 +358,17 @@ reading-app/
 
 **이번 조각에서 확인 못한 것**: 토스 앱에서 `User.createAnonymousKeyAuthCode()` 가 실제로 코드를 주는지와 `expiresIn`(초) 값, 실제 anonKey 길이(서버 3절 ⚠️), 토스 WebView 의 localStorage 유지(세션·첫 화면 표시 둘 다 기댄다), 서버 모드 끝까지 연결(`VITE_API_BASE_URL` + 로컬 서버) — 하네스는 서버를 띄우지 않아 **테스트는 fetch 가짜로만** 했다. 보안 메모(대표 확인 후보): 토큰이 localStorage 에 있어 같은 WebView 안의 스크립트가 읽을 수 있다. 미니앱은 우리 코드만 돌고 iframe 금지라 MVP 에서는 수용(추정).
 
+## 16. 일곱 번째 조각(D-I21, 2026-11-27 00:00) 탈퇴(D4) → 세션 삭제 → 홈 → A1 통합 테스트
+
+흐름 자체는 D-I5d1·D-I5d2·D-I5e 에서 이미 있었고(설정 "내 문장 모두 지우기" → `DELETE /api/me` → `clearSession()` → 홈 → 홈이 "저장한 문장 없음 + 첫 화면 안 봄"을 보고 A1), 이 조각은 그것을 **세션 관문까지 포함해** 실제로 눌러 확인하는 테스트를 더하고 약한 곳 하나를 고쳤다.
+
+| 항목 | 전 | 후 | 이유 |
+| --- | --- | --- | --- |
+| 탈퇴 뒤 기기 정리 위치 | `SettingsScreen` 이 `mutate(…, { onSuccess })` 호출 지점 콜백에서 `clearIntro()`·`clearNotificationAsked()` 뒤 홈 이동 | **`useDeleteMeMutation.onSuccess`(훅 수준)** 가 `clearSession()`·`clearIntro()`·`clearNotificationAsked()`·`queryClient.clear()` 를 한 곳에서 한다. 화면은 `mutateAsync()` 를 기다린 뒤 홈으로만 이동 | TanStack Query 는 `mutate` 호출 지점 콜백을 **컴포넌트가 그 사이 언마운트되면 건너뛴다**. 같은 성공 경로의 `queryClient.clear()` 가 재렌더를 일으키므로, 기기 정리가 빠져 홈이 A1 대신 빈 홈을 보여 줄 수 있었다(테스트에서는 재현되지 않았고 코드 읽기로 찾은 약점). 훅 수준 `onSuccess` 는 항상 실행된다 |
+| 테스트 | `BrowseFlow.test.tsx` 1개: 라우트만 그려(세션 관문 없음) A1 도착·`hasFinishedIntro() === false` 확인 | **`src/app/WipeFlow.test.tsx` 2개 추가** (`App.tsx` 와 같은 구성 Providers → `SessionGate` → Router → `AppRoutes`, 세션은 실제 `api/session.ts` + 가짜 교환). (1) 설정 진입 때 교환 1번·토큰이 메모리와 localStorage 에 있음 → 모두 지우기 → **A1 도착, 토큰이 메모리·localStorage 모두에서 사라짐, 첫 화면·알림 표시 삭제, 지나간 주소가 정확히 `/settings → / → /welcome`**, A1 CTA 가 A2 로 감(막다른 곳 없음), `ensureSession()` 을 다시 부르면 **같은 anonKey 로 교환 2번째·`newUser: true`**. (2) 지우기 실패: 상자 안에 "지우지 못했어요", 토큰·표시 그대로, 취소 → 뒤로 ‹ → 홈 | 품질 기준 6(이동을 실제로 누른다)·2(막다른 곳 없음). 기존 BrowseFlow 테스트는 그대로 두었다(라우트 전용 구성의 회귀 확인) |
+
+**시안과 다른 점**: 없음 (D4 상자·문구는 13절 그대로). **확인 못한 것**: 실제 서버에서 `DELETE /api/me` 뒤 같은 anonKey 교환이 `newUser: true` 로 오는지는 서버 테스트(backend)와 가짜 규칙으로만 맞췄다(하네스가 서버를 띄우지 않음). 토스 WebView 에서 localStorage 삭제가 즉시 반영되는지는 D-I5f 실기기 항목과 같다.
+
 ## 9. 출처 (2026-11-23 확인. ★ 표시는 D-E1a에서 2026-11-24에, ☆ 표시는 D-E1b에서 2026-11-25에 다시 열어 원문 확인)
 
 - ☆ 외부 URL 열기 https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url (`openURL(url: string): Promise<any>`, web-framework import. 최소 버전 없음)

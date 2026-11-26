@@ -27,7 +27,7 @@
 2. (done) D-I12. D-I11은 대표·critic 확인 뒤
 3. (done) D-R4c
 4. (done) D-E1b
-5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20. **다음: D-I21(frontend, 삭제→A1 통합 테스트)** → D-I5f (출시 우선, 위 대표 결정). D-E6(designer)은 그 밖 차례 후보
+5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21. **다음: D-I5f(대표 실기기 확인 요청 정리, D-I23 주석 정리를 함께 끼운다)** (출시 우선, 위 대표 결정). D-E6(designer)은 그 밖 차례 후보
 6. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend, 직전이 그 밖이라 구현 차례, 첫 조각 1순위). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속). **첫 조각: 뼈대 + 홈(D1) + 가짜 데이터 모듈 + API 한 파일.** 카메라 어댑터(`src/sdk/camera.ts`)는 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있으므로 접두사 유무를 둘 다 처리하고 테스트 2건을 둔다 (frontend-stack.md S16)
 9. **D-I6** 로컬 실행·컨테이너 이미지·CI 파일 (devops)
 10. **D-E3** 인프라 구성과 비용 (devops)
@@ -36,6 +36,10 @@
 13. **C-R1**, **C-R2**, **D-R5** (후순위 리서치)
 
 ## PM 메모
+
+- 2026-11-27 00:00 (D-I21 완료, reviewer 대체 승인): 탈퇴→홈→A1 통합 테스트 추가, 테스트 93개 통과. 후속 D-I23(`clearNotificationAsked` 주석 "테스트용"을 운영 사용에 맞게 수정)은 별도 조각 없이 다음 프론트 조각(D-I5f)에 끼운다. 다음 작업: **D-I5f**. inbox 열린 질문은 3개(I-1, I-2, I-4) 그대로, 새 질문 없음.
+
+- 2026-11-27 00:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(템플릿·`.gitkeep`·README뿐). 대표의 "출시 우선, 구현만" 순서에 따라 D-I21(frontend, S)을 in_progress로 바꿨다. 이유: 선행(D-I5e, D-I20)이 끝났고, 탈퇴→첫 화면 복귀는 대표가 눌러 볼 때 막다른 곳이 될 수 있는 흐름(출시 품질 기준 2번)이다. 다음: D-I5f(대표 실기기 확인 요청 정리). 새 질문은 올리지 않았다.
 
 - 2026-11-26 14:00 (D-I20 완료, reviewer 대체 승인): 401 경로 보강, build·test 91개·lint 통과. 후속은 새로 만들지 않았다(수용한 한계 두 가지는 위 행에 기록, 실기기 확인은 D-I5f에 이미 있음). D-I5f에 "실제 WebView에서 동시 401 확인"을 한 줄 더할 수 있으나 D-I5f 선정 때 함께 본다. 다음 작업: **D-I21**(frontend, S). 대표 피드백이 아직 없어 구현 차례 유지. inbox 열린 질문은 3개(I-1, I-2, I-4) 그대로, 새 질문 없음.
 
@@ -192,7 +196,8 @@
 | D-I5e | 세션(anonKey 교환) 연결과 번들 점검 (`reading/web/`): `src/api/`에 anonKey 교환·세션 보관을 넣고(가짜/실제 전환점 유지), 번들 1.2MB 코드 분할(화면별 lazy import) 검토. 완료 조건: build·test 통과, 번들 크기 전후를 보고에 적는다 | frontend | S | D-I5d2, D-I14 | done (2026-11-26, Codex 로그인 전이라 reviewer 대체 승인, 테스트 85개 통과. 세션 연결은 `web/src/api/session.ts` 등. 번들 분할은 안 함: TDS가 1,217kB라 화면 lazy import로 줄일 몫이 작아 1,286→1,290kB. 후속: D-I20, D-I21, D-I22, D-I5f 확인 항목 추가) |
 | D-I5f | (후속 메모, 실기기 확인 전 작업 아님) D-I5c 리뷰 후속(+D-I5d2 추가 확인: A5 알림 동의 창이 실기기에서 뜨는지, 첫 화면 진입 주소, WebView 저장소 유지; +D-I5e 추가 확인: WebView에서 localStorage(세션 보관)가 앱을 껐다 켜도 유지되는지, `createAnonymousKeyAuthCode`가 토스 앱 안에서 실제로 동작하는지): (1) B4 하단 고정 버튼이 iOS 키보드에 가려지거나 겹치는지 실기기 확인 (2) B1 `ListRow`의 키보드(포커스) 접근 확인. 대표 실기기 확인 사항으로 보고에 적는다 | frontend | S | D-I5c | todo (대표 실기기 확인 후) |
 | D-I20 | 세션 401 경로 보강 (D-I5e 후속): 401을 받으면 `clearSession`이 진행 중인 교환(`inFlight`)을 끊는 약점을 고치고, 동시에 401이 여러 건 와도 교환이 한 번만 일어나는 테스트를 둔다. 완료 조건: 동시 401 테스트 추가, `web-npm.sh run build`·`test`·`run lint` 통과 | frontend | S | D-I5e | done (2026-11-26, Codex 로그인 전이라 reviewer 대체 승인, build·test 91개·lint 통과. `clearSession`은 탈퇴 전용, 401 경로는 토큰 비교형 `invalidateSession`으로 분리해 교환 중복과 늦게 온 401 문제를 막음. 수용한 한계: 탈퇴 직후 교환이 옛 토큰을 되살릴 수 있는 수 ms 창, 실제 WebView 동시 401은 가짜 fetch로만 재현) |
-| D-I21 | D4 삭제 → 홈 → A1 통합 테스트 (D-I5e 후속): 설정에서 탈퇴(삭제)하면 세션이 지워지고 홈을 거쳐 첫 화면(A1)으로 돌아오는 흐름을 실제로 눌러 확인한다. 완료 조건: 이동 테스트 1개 이상, build·test·lint 통과 | frontend | S | D-I5e, D-I20 | todo (다음 선정 대상) |
+| D-I21 | D4 삭제 → 홈 → A1 통합 테스트 (D-I5e 후속): 설정에서 탈퇴(삭제)하면 세션이 지워지고 홈을 거쳐 첫 화면(A1)으로 돌아오는 흐름을 실제로 눌러 확인한다. 완료 조건: 이동 테스트 1개 이상, build·test·lint 통과 | frontend | S | D-I5e, D-I20 | done (2026-11-27, Codex 로그인 전이라 reviewer 대체 승인, 테스트 93개 통과. 후속: D-I23) |
+| D-I23 | (작은 정리, D-I21 후속) `reading/web/src/lib/notificationAsk.ts`의 `clearNotificationAsked` 주석 "테스트용"이 실제로는 운영(탈퇴·초기화 흐름)에서도 쓰이므로 운영 사용에 맞게 고친다. 별도 조각으로 띄우지 않고 다음 프론트 조각에 끼워 넣는다. 완료 조건: 주석 수정, build·test·lint 통과 | frontend | S | D-I21 | todo (다음 프론트 조각에 포함) |
 | D-I22 | (후보) TDS Mobile 번들 축소 방법 조사: 번들 1,290kB 중 TDS가 1,217kB. 가져오는 컴포넌트 범위·트리 셰이킹·앱인토스 번들 크기 제한 여부를 확인한다. 완료 조건: 결과와 권고를 `reading/tech/frontend-stack.md`에 적는다 (코드 변경은 별도 작업) | frontend | S | D-I5e | todo (후순위, 출시 심사 전에 필요하면 올림) |
 | D-I14 | 저장 당일 첫 생각 허용 (D-I5c 후속): 서버 `ReflectionService`가 저장 당일 생각을 `409 QUOTE_NOT_DUE`로 막는데, 저장 직후 "첫 생각 남기기"를 허용해야 화면 흐름과 맞다. D-I5e(세션·실제 API 연결) 전에 필요. 완료 조건: 저장 당일 첫 생각이 201로 저장되는 테스트, 이후 단계 간격은 그대로인 테스트, `backend-design.md` 5절 반영, `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` 통과 | backend | S | D-I5c | done (2026-11-26, Codex 로그인 전이라 reviewer 대체 승인, 서버 테스트 86개 통과. 수용: 첫 생각 동시 요청 경합은 MVP에서 받아들임) |
 | D-E6 | (디자이너 확인 후보) B4 "직접 적기" 화면 UI 점검: 시안과 구현이 같은지, 하단 고정 버튼·글자 수·붙여넣기 안내가 TDS 기준에 맞는지 정한다. 완료 조건: 확인 결과와 고칠 점을 `reading/design/`에 짧게 남긴다 | designer | S | D-I5c | todo (후순위) |

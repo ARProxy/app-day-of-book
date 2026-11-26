@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { clearIntro } from '../lib/intro';
+import { clearNotificationAsked } from '../lib/notificationAsk';
 import { api } from './client';
 import { clearSession } from './session';
 import type {
@@ -193,8 +195,12 @@ export function useUpdateNotificationMutation() {
 }
 
 /**
- * D4 내 문장 모두 지우기(탈퇴). 끝나면 캐시를 전부 비운다 — 다음 요청부터 새 사용자다.
- * 서버는 세션도 함께 지우므로(backend-design.md 3절) 들고 있던 토큰을 버린다 → 다음 요청이 같은 anonKey 로 새 세션을 받는다 (`newUser: true`)
+ * D4 내 문장 모두 지우기(탈퇴). 끝나면 이 기기를 **새 사용자 상태**로 되돌린다 — 다음 요청부터 새 사용자다.
+ * - 서버는 세션도 함께 지우므로(backend-design.md 3절) 들고 있던 토큰을 버린다 → 다음 요청이 같은 anonKey 로 새 세션을 받는다 (`newUser: true`)
+ * - 첫 화면(A1~A4)을 끝낸 표시·알림을 물어본 표시도 지워 홈이 A1 부터 다시 보여 준다 (lib/intro.ts, lib/notificationAsk.ts)
+ * - 캐시를 전부 비운다
+ * 기기 정리를 화면(`mutate` 호출 지점 콜백)이 아니라 여기서 하는 이유: 호출 지점 콜백은 컴포넌트가 그 사이 언마운트되면 건너뛰지만
+ * 이 `onSuccess` 는 항상 실행된다 (D-I21). 화면 이동만 화면이 맡는다 (SettingsScreen).
  */
 export function useDeleteMeMutation() {
   const queryClient = useQueryClient();
@@ -202,6 +208,8 @@ export function useDeleteMeMutation() {
     mutationFn: () => api.deleteMe(),
     onSuccess: () => {
       clearSession();
+      clearIntro();
+      clearNotificationAsked();
       queryClient.clear();
     },
   });

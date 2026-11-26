@@ -80,3 +80,12 @@
 - **바로잡은 실수**: `tsc -b`가 `SessionOutcome` union에서 `.reused` 접근 3곳을 거부 → `toMatchObject({status:'ready', reused})`로 고침 (vitest는 통과했지만 build가 잡아냈다)
 - **확인 못 한 것**: 실제 토스 WebView에서 여러 쿼리가 동시에 401을 받는 상황은 fetch 가짜로만 재현했다. 탈퇴(`clearSession`) 직후 끝나는 교환이 옛 사용자 토큰을 되살릴 수 있는 창(수 ms)은 다음 401 재시도로 복구되므로 MVP에서 수용(추정)
 - **인계**: build·test(85→91개)·lint 통과. 리뷰는 `client.test.ts`의 "동시 401"·"늦게 도착한 401" 테스트와 `session.ts` `invalidateSession`을 중점으로. 다음 D-I21(D4 삭제 → 홈 → A1 통합 테스트)은 `clearSession` 의미가 바뀌지 않았으므로 그대로 진행 가능
+
+## 2026-11-27 00:00 · D-I21
+
+- **목표**: 설정(D4) "내 문장 모두 지우기"(탈퇴) → 세션 삭제 → 홈 → 첫 화면(A1) 흐름을 실제로 눌러 확인하는 이동 테스트를 1개 이상 추가하고, 흐름이 실제로 동작하는지 확인한다
+- **한 일과 결정**: `session.ts`·`queries.ts`·`client.ts`·`SettingsScreen`·`HomeScreen`·`SessionGate`·기존 테스트 4개·`frontend-stack.md` 13~15절·백로그 품질 기준 7개를 먼저 읽었다. 흐름은 이미 있었고 기존 `BrowseFlow` 테스트가 A1 도착은 보지만 **세션 관문 없이** 라우트만 그려 토큰 삭제·홈 경유·재교환은 확인하지 않았다. 새 파일 `reading/web/src/app/WipeFlow.test.tsx`(2개): `App.tsx` 와 같은 구성(Providers → SessionGate → Router → AppRoutes, 실제 `api/session.ts` + 가짜 교환)으로 (1) 교환 1번 → 모두 지우기 → A1, 토큰이 메모리·localStorage 에서 사라짐, 첫 화면·알림 표시 삭제, 지나간 주소 `/settings → / → /welcome`, A1 CTA → A2, `ensureSession()` 재호출 시 같은 anonKey 로 교환 2번째·`newUser: true` (2) 실패 시 상자 안 안내·세션 유지·취소 → 뒤로 → 홈. 고친 것: 기기 정리(`clearIntro`·`clearNotificationAsked`)를 `mutate` 호출 지점 콜백에서 **`useDeleteMeMutation.onSuccess`(훅 수준)** 로 옮기고 화면은 `mutateAsync` 를 기다려 이동 — 호출 지점 콜백은 컴포넌트가 언마운트되면 건너뛰는데 같은 경로의 `queryClient.clear()` 가 재렌더를 일으킨다(코드 읽기로 찾은 약점, 테스트에서는 재현 안 됨). `frontend-stack.md` 16절에 기록
+- **문제와 해결**: 없음 — 새 테스트 2개가 첫 실행에 통과했다(테스트 93개, build·lint·format:check 통과, 컨테이너)
+- **바로잡은 실수**: 없음
+- **확인 못 한 것**: 실제 서버에서 `DELETE /api/me` 뒤 같은 anonKey 교환이 `newUser: true` 로 오는지는 가짜 규칙과 서버 테스트로만 맞춤(하네스가 서버를 띄우지 않음). 토스 WebView 에서 localStorage 삭제 즉시 반영은 D-I5f 실기기 항목. 시안과 다른 점은 없음
+- **인계**: 리뷰는 `WipeFlow.test.tsx` 의 `LocationSpy`(주소 순서 확인)와 `queries.ts useDeleteMeMutation.onSuccess` 로 옮긴 기기 정리를 중점으로. 기존 `BrowseFlow` 의 모두 지우기 테스트는 라우트 전용 구성 회귀 확인용으로 남겼다

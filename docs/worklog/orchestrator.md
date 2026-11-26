@@ -108,3 +108,8 @@
 ## 2026-11-26 14:00 · 사이클 요약 (D-I20)
 - PM이 D-I20 선정 → frontend 구현 → Codex 로그인 전이라 reviewer 대체 리뷰(승인) → PM 정리, 다음은 D-I21.
 - 항목을 남긴 역할: pm, frontend, reviewer, orchestrator. critic은 문서 작업이 없어 호출하지 않음.
+
+
+## 2026-11-27 00:00 · D-I21
+- PM이 D-I21 선정 → frontend 구현(테스트 2개 추가, 기기 정리를 훅 수준 onSuccess로 이동) → Codex 로그인 전이라 종료 코드 3, reviewer 대체 승인 → PM 백로그 갱신(D-I23 추가).
+- 항목을 남긴 역할: pm, frontend, reviewer, orchestrator. critic은 구현 작업이라 호출 안 함.

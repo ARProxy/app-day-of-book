@@ -1,6 +1,6 @@
 {
   "cycles_per_day": 6,
-  "adjusted_for": "2026-11-26",
+  "adjusted_for": "2026-11-27",
   "history": [
     {
       "day": "2026-11-22",
@@ -31,6 +31,12 @@
       "from": 12,
       "to": 6,
       "reason": "어제 한도 초과"
+    },
+    {
+      "day": "2026-11-27",
+      "from": 6,
+      "to": 6,
+      "reason": "변경 없음"
     }
   ]
 }

@@ -13,8 +13,6 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { LoadingView, MessageView } from '../components/StatusView';
 import { ToggleSwitch } from '../components/ToggleSwitch';
 import { formatClock } from '../lib/dates';
-import { clearIntro } from '../lib/intro';
-import { clearNotificationAsked } from '../lib/notificationAsk';
 import { askNotificationAgreement, DEFAULT_NOTIFY_TIME } from '../lib/notificationFlow';
 import { routes } from '../app/routes';
 import { page, small } from './screenStyles';
@@ -110,16 +108,17 @@ function SettingsBody({ me, onWiped }: { me: MeResponse; onWiped: () => void }) 
     );
   };
 
-  const wipe = () => {
+  const wipe = async () => {
     if (busy) return;
-    deleteMe.mutate(undefined, {
-      onSuccess: () => {
-        // 탈퇴 = 새 사용자. 기기에 남긴 첫 화면·알림 질문 표시도 지워 홈이 A1 부터 다시 보여 준다
-        clearIntro();
-        clearNotificationAsked();
-        onWiped();
-      },
-    });
+    try {
+      // 세션·첫 화면 표시·캐시 정리는 useDeleteMeMutation.onSuccess 가 한다 (탈퇴 = 새 사용자).
+      // mutateAsync 로 기다리는 이유: mutate 의 호출 지점 콜백은 캐시 정리로 이 컴포넌트가 다시 그려지는 사이 건너뛸 수 있다 (D-I21)
+      await deleteMe.mutateAsync();
+    } catch {
+      return; // 상자 안에 "지우지 못했어요" 가 보인다 (deleteMe.isError). 취소·다시 누르기가 남아 있다
+    }
+    // 홈으로 → 홈이 "저장한 문장 없음 + 첫 화면 안 봄" 을 보고 A1 로 보낸다
+    onWiped();
   };
 
   return (
@@ -195,7 +194,13 @@ function SettingsBody({ me, onWiped }: { me: MeResponse; onWiped: () => void }) 
             >
               취소
             </Button>
-            <Button size="large" color="danger" disabled={busy} loading={deleteMe.isPending} onClick={wipe}>
+            <Button
+              size="large"
+              color="danger"
+              disabled={busy}
+              loading={deleteMe.isPending}
+              onClick={() => void wipe()}
+            >
               모두 지우기
             </Button>
           </div>

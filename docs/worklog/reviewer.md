@@ -102,3 +102,10 @@
 - 새 테스트 6개가 옛 코드에서 실패하도록 짜여 있음을 확인(약속 동일성, 교환 1회 단언). 새 의존성·비밀값·실제 외부 호출 없음.
 - 확인 못 한 것: 실제 WebView 동시 401, 탈퇴 직후 교환이 옛 세션을 되살리는 수 ms 창(MVP 수용).
 - 인계: Codex 로그인되면 이후 리뷰는 Codex로.
+
+
+## 2026-11-27 00:00 · D-I21 (Claude 대체 리뷰어)
+- Codex 로그인 전이라 reviewer 에이전트가 대신 검증. 판정: 승인.
+- build·test(93개)·lint 직접 실행해 모두 통과. 경로 순서 `/settings → / → /welcome`, 토큰·표시 삭제, 재교환 newUser:true 확인.
+- 인계: `notificationAsk.ts`의 `clearNotificationAsked` 주석("테스트용")을 운영 사용에 맞게 고칠 것(D-I23).
+- 못 한 것: 실제 서버 DELETE 후 재교환, 토스 WebView localStorage (D-I5f).
