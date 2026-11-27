@@ -27,7 +27,7 @@
 2. (done) D-I12. D-I11은 대표·critic 확인 뒤
 3. (done) D-R4c
 4. (done) D-E1b
-5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26, D-I27 done) **다음: D-I7을 S 조각으로 쪼개 첫 조각(backend; 예: 합성 이미지 생성 도우미 + 형광 영역 감지)** → 나머지 조각(밑줄, 단어 상자 겹침) → D-I8. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
+5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26, D-I27 done) (D-I27 done) (D-I7a done) **다음: D-I7b(밑줄 감지)** → D-I7b(밑줄) → D-I7c(단어 상자 겹침) → D-I8. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
 6. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend, 직전이 그 밖이라 구현 차례, 첫 조각 1순위). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속). **첫 조각: 뼈대 + 홈(D1) + 가짜 데이터 모듈 + API 한 파일.** 카메라 어댑터(`src/sdk/camera.ts`)는 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있으므로 접두사 유무를 둘 다 처리하고 테스트 2건을 둔다 (frontend-stack.md S16)
 9. (done) D-I6. 후속 D-I25(대표가 compose up 1회 실행)
 10. **D-E3** 인프라 구성과 비용 (devops)
@@ -36,6 +36,9 @@
 13. **C-R1**, **C-R2**, **D-R5** (후순위 리서치)
 
 ## PM 메모
+
+- 2026-11-28 00:00 (D-I7a 완료, reviewer 대체 승인): 합성 이미지 도우미와 `HighlightDetector`(JDK `java.awt.image`, OpenCV 안 씀) 추가, 서버 테스트 120개 통과. 비차단 메모 세 건은 D-I7b(미사용 `textColor`), D-I7c(디스크 미접촉 테스트 강화), D-I8(감지기 호출 전 장축 축소 필수)의 완료 조건에 넣었다. `backend-design.md` 6.2절의 OpenCV 서술은 D-I7b에서 감지 방식이 정해지면 함께 맞춘다. inbox는 열린 질문이 3개라 Codex 로그인 질문을 새로 올리지 않았고, 상단 참고 메모(로그인 명령 포함)가 이미 있다. 다음 작업: **D-I7b**(backend, 밑줄 감지) → D-I7c → D-I8.
+- 2026-11-28 00:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(템플릿·`.gitkeep`·README뿐). 대표의 "출시 우선, 구현만" 순서에 따라 D-I7a(backend, S)를 in_progress로 바꿨다. D-I7이 M이라 D-I7a(형광)·D-I7b(밑줄)·D-I7c(겹침)로 쪼갰다. 이유: 남은 구현 중 D-I8(사진 API)의 선행이고 외부 연결 없이 합성 이미지만으로 검증돼 무인 사이클에 맞다. 갈림길: OpenCV 바인딩이 ARM64 컨테이너에서 안 돌면 JDK 내장 이미지 처리로 대체(되돌리기 쉬워 inbox 질문은 올리지 않음). 새 질문은 올리지 않았다(열린 질문 3개).
 
 - 2026-11-27 10:00 (D-I27 완료, 비평가 승인): compose에 certs 볼륨과 real 설정 주석 예시 추가, `infra.md`·`toss-connect.md` 일치. 서버 코드 변경이 없어 Codex 리뷰는 생략했다. 미확인: fake/real 실제 기동(D-I25, 대표 실행 대기). 선택 후속: 주석의 `:?` 필수 치환. 새 질문은 올리지 않았다(열린 질문 3개). 다음: D-I7을 S 조각으로 쪼개 첫 조각 선정 → D-I8. 대표 실기기 피드백이 들어오면 그것이 먼저.
 - 2026-11-27 10:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(템플릿·README뿐). 대표의 "출시 우선, 구현만" 순서에 따라 D-I27(devops, S)을 in_progress로 바꿨다. 이유: 선행(D-I24, D-I26)이 끝났고 real 설정으로 토스에 연결하려면 compose가 인증서 볼륨을 마운트해야 한다(실기기 확인 7·8번 선행). 다음: D-I7을 S 조각으로 쪼개 선정(M이라 그대로 못 고름). 새 질문은 올리지 않았다.
@@ -231,8 +234,11 @@
 | D-I13 | (후보, 선행 없음) `GET /api/home`의 notification에 `notifyRevokedAt`과 "물어본 적 있음" 값을 넣을지 검토: 알림 배너·북마크 안내 조건을 서버 값으로 판단하기 위함. 완료 조건: 필드 추가 여부와 이유를 `backend-design.md`에 적고, 추가하면 API 테스트와 `server-gradle.sh test` 통과 | backend | S | D-I5d | todo (D-I5b 후속, 후순위) |
 | D-I6 | 로컬 실행·컨테이너 이미지·CI 파일: `reading/infra/docker-compose.yml`(MySQL 9.7 + 서버), `reading/server/Dockerfile`(빌드 단계와 실행 단계를 나눈 JDK 25 이미지), `.github/workflows/server-ci.yml`(서버 테스트, 푸시는 하지 않음), 실행 방법을 `reading/tech/infra.md`에. 완료 조건: 리뷰어가 파일을 읽어 확인, 서버 검증 명령이 여전히 통과 | devops | S | D-I1 | done (2026-11-27, Codex 로그인 전이라 reviewer 대체 승인, 서버 테스트 86개 통과. 미확인: docker build·compose up은 실행 안 함 → D-I25) |
 | D-I25 | (대표 1회 실행) `docker compose -f reading/infra/docker-compose.yml up --build`로 이미지 빌드와 서버 기동을 실제로 확인한다. 에이전트는 허용목록 밖이라 못 돈다. 완료 조건: 대표가 결과(성공/오류 메시지)를 알려주면 devops가 오류를 고친다. 허용목록 추가는 대표가 승인하면 가능 | devops | S | D-I6 | todo (대표 실행 대기, 구현 진행을 막지 않음) |
-| D-I7 | 밑줄·형광펜 감지 모듈 (`backend-design.md` 6.2절): OpenCV Java 바인딩(JavaCV 또는 OpenPNP 중 컨테이너 리눅스 ARM64에서 도는 것, 선택 이유를 보고에)으로 ① 채도 높은 색 영역 ② 글자 줄 아래 가로선을 찾고, 단어 상자 목록과 겹쳐 "표시된 단어"를 돌려주는 모듈. 완료 조건: **코드로 그린 합성 이미지**(글자 줄 + 형광 상자, 글자 줄 + 밑줄, 표시 없음) 테스트, 검증 명령 통과 | backend | M | D-I1 | todo |
-| D-I8 | 글귀 사진 API `POST /api/captures`: `OcrClient` 인터페이스 + 가짜, D-I7 모듈로 표시 구간 묶기, 원본 이미지·전체 글을 저장하지 않음(`captures`에는 통계만), 크기·횟수 제한. 완료 조건: 가짜 OCR + 합성 이미지로 구간 후보가 나오는 테스트, 이미지가 디스크·DB에 남지 않는지 테스트, 검증 명령 통과 | backend | S | D-I7 | todo |
+| D-I7 | (쪼갬, 2026-11-28) D-I7a → D-I7b → D-I7c 세 조각으로 진행. 원래 범위: 밑줄·형광펜 감지 모듈 (`backend-design.md` 6.2절). OpenCV Java 바인딩으로 ① 채도 높은 색 영역 ② 글자 줄 아래 가로선을 찾고, 단어 상자 목록과 겹쳐 "표시된 단어"를 돌려주는 모듈 | backend | M | D-I1 | split |
+| D-I7a | 첫 조각: 합성 이미지 도우미 + 형광 영역 감지. `src/test`에 코드로 그린 합성 이미지 생성 도우미(흰 바탕, 글자 줄 모양 검은 상자, 형광 노랑·분홍 사각형 오버레이 옵션), 이미지 바이트에서 채도 높은 영역의 사각형 목록을 돌려주는 `HighlightDetector`. OpenCV 바인딩(JavaCV 또는 OpenPNP 중 컨테이너 리눅스 ARM64에서 실제로 도는 것)을 고르고 이유·크기를 보고에 적고 `backend-design.md` 6.2절에 반영한다. 바인딩이 ARM64에서 안 돌면 JDK 내장 `java.awt.image`(HSV 변환 직접 구현)로 대체하고 그 이유를 적는다(갈림길이면 inbox 선택지). 완료 조건: (1) 형광 상자 1개·2개·없음 합성 이미지 테스트 3개 이상, 각 영역 좌표가 허용 오차 안 (2) 연한 갈색 종이색 배경 합성 이미지에서 종이색이 오탐되지 않는 테스트 (3) 이미지 원본을 디스크에 쓰지 않음 (4) `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` 통과 | backend | S | D-I1 | done (2026-11-28, Codex 로그인 전이라 reviewer 대체 승인, 서버 테스트 120개 통과. OpenCV 대신 JDK 내장 `java.awt.image` 사용(HSV 직접 구현). 비차단 메모: (1) 디스크 미접촉 테스트 강화 → D-I7c에서 함께 (2) 장축 축소를 감지기 호출 전에 반드시 하기 → D-I8 완료 조건 (3) 미사용 `SyntheticPage.textColor` 정리 → D-I7b에서 함께) |
+| D-I7b | 밑줄 감지: 합성 이미지(글자 줄 + 글자 줄 아래 가로선)에서 가로선 사각형을 찾는 `UnderlineDetector`. 글자 획이 가로선으로 오탐되지 않아야 한다. 완료 조건: 밑줄 있음·없음·글자만 있는 합성 이미지 테스트 3개 이상, 미사용 `SyntheticPage.textColor` 정리(D-I7a 메모), `server-gradle.sh test` 통과. 감지는 D-I7a처럼 `java.awt.image`로 한다(OpenCV 안 씀) | backend | S | D-I7a | todo |
+| D-I7c | 단어 상자 겹침: 단어 상자 목록(`WordBox`)과 D-I7a·b 영역을 겹쳐 "표시된 단어" 목록을 돌려주는 `MarkedWordFinder`. 겹침 비율 기준은 설정값. 완료 조건: 겹침 임계값 경계 테스트, 형광·밑줄 둘 다 있는 합성 이미지 종합 테스트 1개, 감지기가 이미지를 디스크에 쓰지 않음을 더 강하게 확인하는 테스트(D-I7a 메모), `server-gradle.sh test` 통과 | backend | S | D-I7b | todo |
+| D-I8 | 글귀 사진 API `POST /api/captures`: `OcrClient` 인터페이스 + 가짜, D-I7 모듈로 표시 구간 묶기, 원본 이미지·전체 글을 저장하지 않음(`captures`에는 통계만), 크기·횟수 제한. 완료 조건: 가짜 OCR + 합성 이미지로 구간 후보가 나오는 테스트, 이미지가 디스크·DB에 남지 않는지 테스트, **감지기(D-I7a·b)를 호출하기 전에 이미지 장축을 줄이는 단계를 반드시 거치는 테스트**(D-I7a 메모: 큰 사진이 감지기에 그대로 들어가면 메모리·시간 위험), 검증 명령 통과 | backend | S | D-I7 | todo |
 
 ## 단계 2 이후 (지금은 고르지 않는다)
 

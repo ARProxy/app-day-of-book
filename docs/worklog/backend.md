@@ -80,3 +80,12 @@
 - **바로잡은 실수**: (1) `HexFormat`을 `java.security`로 import해 컴파일 실패 → `java.util`로 고침. (2) 실패 테스트가 "예외 없음"으로 2개 틀렸다. 원인은 `SpringApplicationBuilder.properties()`가 기본값(최저 우선순위)이어서 `application.properties`의 `user-client=fake`에 덮여 서버가 fake로 멀쩡히 뜬 것. 명령줄 인자(`--app.toss.user-client=real`)로 바꿔 해결
 - **확인 못 한 것**: 실제 토스 서버와의 TLS 핸드셰이크(인증서 발급 뒤 실기기 확인 7·8번). 기동 실패 테스트는 매번 DB 연결·Flyway까지 도는 전체 기동 2회라 느려지면 `ApplicationContextRunner`로 줄일 수 있다 (지금 전체 스위트 11초, 문제 없음)
 - **인계**: 서버 테스트 109개 통과(`server-gradle.sh test`). D-I27(devops)은 compose에 `./certs:/certs:ro` 볼륨을 붙이면 되고, `.gitignore`는 이미 `reading/infra/certs/`를 막는다. 저장소에 키 파일은 없다
+
+## 2026-11-28 00:00 · D-I7a
+
+- **목표**: 합성 책 페이지 이미지 도우미(`src/test`)와 채도 높은 영역의 사각형을 돌려주는 `HighlightDetector`. OpenCV 바인딩(JavaCV/OpenPNP) 중 ARM64 컨테이너에서 도는 것을 고르거나, JDK 내장 `java.awt.image`로 대체
+- **한 일과 결정**: 백로그 D-I7a 행, 설계 6절, r4 6절, `capture` 패키지, 기존 단위 테스트 스타일을 먼저 읽었다. Maven Central에서 두 바인딩을 확인: OpenPNP `org.openpnp:opencv`는 4.9.0-0(2023-12-28)이 마지막이고 단일 jar 109.6MB, JavaCV `org.bytedeco:opencv` 4.14.0-1.5.14(2026-08-07)는 본체 2.0MB + linux-arm64 28.4MB + openblas 네이티브. 이 조각의 연산(HSV 임계값 + 4방향 연결 성분 + 사각형 합치기)은 순수 Java 150줄이면 되므로 **바인딩 없이 `java.awt.image`로 구현**했다(작업 지시의 "단순함 우선" 허용). 버린 안: 두 바인딩 모두 — 수십~백 MB 네이티브와 ARM64 로딩 위험을 질 이유가 없음. 전처리(원근·기울기 보정)가 필요해지면 JavaCV linux-arm64를 1순위로 재검토. 새 파일: `capture/detect/{PixelRect,ImageBytes,HighlightDetector}.java`, 테스트 `SyntheticPage`(바탕→형광→검은 단어 상자 순, PNG·JPEG 바이트)·`HighlightDetectorTests` 11개. 설계 6.2절 구현 메모·6.4절 갱신. 새 의존성 없음
+- **문제와 해결**: (1) JDK `ImageIO.read(InputStream)`는 기본으로 임시 폴더에 `imageio*.tmp` 캐시 파일을 쓴다 → 전역 설정 대신 `MemoryCacheImageInputStream`으로 직접 디코딩하고, 테스트가 임시 폴더에 새 캐시 파일이 없음을 확인한다. (2) 글자가 줄 전체를 덮으면 형광 띠가 위아래 두 조각으로 갈린다 → `mergeGap`으로 합치고, 단어 사이 틈이 없는 최악 조건(`solidLines`)을 테스트로 고정했다(기본 8px면 2개, 글자 높이 이상이면 1개). (3) JPEG가 글자 테두리에 만드는 1~2px 색 띠 오탐 가능성 → `minThickness`(기본 6px) 추가
+- **바로잡은 실수**: 첫 "끊긴 띠 합치기" 테스트가 단어 틈으로 이미 이어지는 이미지를 써서 합치기를 실제로 검증하지 못했다 → `solidLines` 옵션을 더해 고쳤다(컴파일 전). 컴파일·테스트는 1회 통과
+- **확인 못 한 것**: 두 OpenCV 바인딩을 컨테이너에서 **실제로 돌려 보지는 않았다**(크기·날짜·플랫폼 목록만 확인). 임계값(S≥0.35, V≥0.45, 100px, 8px, 6px)은 합성 이미지 기준 가설 — 파스텔 하이라이트(S<0.35) 미탐, 어두운 크라프트지 오탐은 8절 실물 시험에서 조정. 합치기가 O(n²)라 잡티가 수천 개인 사진에서 느릴 수 있음(측정 안 함). inbox는 열린 질문 3개라 올리지 않았다(갈림길은 되돌리기 쉬운 쪽을 택함)
+- **인계**: `server-gradle.sh test` 통과(BUILD SUCCESSFUL 11초), 테스트 120개(109 + 11). D-I7b는 `SyntheticPage`에 밑줄 그리기 옵션을 더하고 `ImageBytes.decode`를 그대로 쓰면 된다. 리뷰 포인트: `ImageBytes`가 정말 디스크를 안 건드리는지, `mergeNearby`의 재시작 루프 종료 조건, `PixelRect.expand`가 음수 좌표를 허용하는 점

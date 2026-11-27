@@ -146,3 +146,9 @@
 - PM이 D-I27(compose 인증서 볼륨) 선정 → devops 구현 → critic 승인. 서버 코드 변경이 없어 Codex 리뷰는 생략(보고서에 사유 기록)
 - 비평의 비차단 지적(compose 54행 주석)은 직접 고침. PM이 백로그 갱신
 - 항목을 남긴 역할: pm, devops, critic, orchestrator. reviewer는 호출하지 않아 항목 없음
+
+
+## 2026-11-28 00:00 · D-I7a
+
+- PM이 D-I7을 a~c로 쪼개 D-I7a 선정 → backend 구현(java.awt.image, OpenCV 미사용, 테스트 120개) → Codex 로그인 전이라 종료 코드 3, reviewer가 대체해 승인 → PM이 백로그 갱신(다음 D-I7b)
+- 항목을 남긴 역할: pm, backend, reviewer, orchestrator. critic은 문서 작업이 아니라 호출 안 함

@@ -197,6 +197,17 @@ flowchart TB
 | 둘 다 없음 | | | 후보 없이 전체 글을 보여 주고 사용자가 고른다 (지금 시안 그대로) |
 
 - 판정 기준 숫자(겹침 50%, 덮음 60% 등)는 대표의 실제 책 사진·스크린샷으로 시험해서 정한다 (8절).
+
+**구현 메모 — 형광 감지 (D-I7a, 2026-11-28, `reading/server/src/main/java/com/fold8/reading/capture/detect/`)**
+
+- **OpenCV 바인딩을 쓰지 않고 JDK 내장 `java.awt.image`로 구현했다.** 이 조각이 필요한 연산은 픽셀별 HSV 계산 + 4방향 연결 성분 + 사각형 합치기뿐이라 순수 Java 약 150줄로 끝난다. 두 바인딩을 2026-11-28 Maven Central에서 확인한 결과(둘 다 **컨테이너에서 실제로 돌려 보지는 않았다**):
+  - OpenPNP `org.openpnp:opencv` — 최신 4.9.0-0(2023-12-28), 그 뒤 약 3년 릴리스 없음. 단일 jar **109.6MB**(모든 플랫폼 네이티브 내장, README가 Linux ARM64 지원을 밝힘). 네이티브를 임시 폴더에 풀어서 로드한다. https://repo1.maven.org/maven2/org/openpnp/opencv/ , https://github.com/openpnp/opencv
+  - JavaCV `org.bytedeco:opencv` — 최신 4.14.0-1.5.14(2026-08-07). 본체 2.0MB + `linux-arm64` 네이티브 **28.4MB** + 필수 의존 `openblas`(별도 네이티브) + `javacpp`. 플랫폼 분류자를 빌드에 지정해야 한다. https://repo1.maven.org/maven2/org/bytedeco/opencv/4.14.0-1.5.14/
+  - 버린 이유: 수십~백 MB 네이티브 의존과 ARM64 로딩 실패 가능성을 지는 대가로 얻는 것이 이 단계에는 없다. 컨테이너 이미지 크기·기동 시간·네이티브 크래시 위험이 모두 줄어든다. 밑줄 감지(D-I7b, 이진화 + 가로 커널 열기)도 같은 방식으로 가능하다. **원근 보정·기울기 보정 같은 전처리가 필요해지면** 그때 JavaCV `linux-arm64`를 1순위로 다시 본다(활발히 유지되고 플랫폼별 jar가 작다).
+- `HighlightDetector.detect(byte[])` → `List<PixelRect>`(위→아래, 왼→오른 순). 규칙: 픽셀의 HSV `S ≥ 0.35`이고 `V ≥ 0.45`면 "색 있는 밝은 픽셀" → 4방향 연결 성분 → 사각형을 `mergeGap`(기본 8px) 넓혀 맞닿는 것끼리 합침(글자가 형광 띠를 위아래로 가르는 경우) → 픽셀 수 100 미만 또는 폭·높이 중 작은 쪽이 6px 미만이면 버림(JPEG 잡티·글자 테두리 링잉). 숫자는 모두 `HighlightDetector.Options`로 바꿀 수 있고, 기본값은 합성 이미지 기준 **가설**이다: 연한 갈색 종이(wheat `#F5DEB3`, S≈0.27)는 빠지고 전자책 노랑(`#FFEB3B`, S≈0.77)·연분홍(`#FF80AB`, S≈0.50)은 잡힌다. 한계(추정): S<0.35인 파스텔 하이라이트(예: `#FFF59D` S≈0.38 경계)는 놓칠 수 있고, 어두운 크라프트지(S≥0.35)는 오탐한다 → 8절 실물 시험에서 조정.
+- 좌표는 입력 픽셀 좌표 그대로다. 6.1절의 "장축 2,000px 축소"는 D-I8(`POST /api/captures`)에서 하고 감지기는 받은 이미지를 그대로 본다.
+- **디스크에 쓰지 않는다.** JDK `ImageIO.read(InputStream)`는 기본으로 임시 폴더에 캐시 파일(`imageio*.tmp`)을 만들므로 `MemoryCacheImageInputStream`으로 직접 디코딩한다(`ImageBytes`). 테스트가 임시 폴더에 새 캐시 파일이 생기지 않음을 확인한다.
+- 테스트 도우미 `src/test/.../capture/detect/SyntheticPage`: 바탕색 → 형광 사각형 → 검은 단어 상자 순으로 그린 합성 페이지를 PNG·JPEG 바이트로 돌려준다(역시 메모리만). D-I7b·D-I7c도 이 도우미에 밑줄 옵션을 더해 쓰면 된다.
 - 구간 묶기: 표시된 단어가 줄을 넘어 이어지면 하나로 묶는다. 앞뒤 문장 끝(마침표)까지 넓히는 것은 "넓혀서 고르기" 버튼으로 사용자에게 맡긴다 (가설).
 - 규칙 기반 정확도가 낮으면 2단계 대안: **OCR이 읽은 줄 목록 + 이미지**를 비전 LLM에 보내 "표시된 줄 번호만" 답하게 한다. 글자는 OCR 것을 쓰므로 LLM이 문장을 지어낼 위험이 없다. 비용이 늘어서 1단계 결과를 보고 정한다.
 
@@ -215,7 +226,7 @@ flowchart TB
 
 ### 6.4 구현 메모
 
-- OpenCV는 Java 바인딩(JavaCV 또는 OpenPNP OpenCV)으로 서버 안에서 돌린다. ⚠️ EC2를 ARM(Graviton)으로 하면 해당 라이브러리의 ARM 지원을 확인한다.
+- ~~OpenCV는 Java 바인딩(JavaCV 또는 OpenPNP OpenCV)으로 서버 안에서 돌린다.~~ → **표시 감지는 JDK 내장 `java.awt.image`로 구현한다(D-I7a, 2026-11-28, 6.2절 구현 메모).** 네이티브 의존이 없어 ARM(Graviton)·컨테이너 이미지 크기 걱정이 사라진다. 원근·기울기 보정이 필요해지면 JavaCV `linux-arm64`를 다시 검토한다.
 - `POST /api/captures`는 동기 호출로 시작한다 (OCR 1~3초 예상, 제한 시간 10초). 느리면 작업 큐로 바꾼다.
 - 업로드 크기 상한 10MB, 사용자당 하루 50장 제한 (비용 보호, 가설).
 
