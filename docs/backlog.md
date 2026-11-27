@@ -27,7 +27,7 @@
 2. (done) D-I12. D-I11은 대표·critic 확인 뒤
 3. (done) D-R4c
 4. (done) D-E1b
-5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26, D-I27 done) (D-I27 done) (D-I7a, D-I7b, D-I7c done) **다음: D-I8(글귀 사진 API)**. 비차단 후속 D-I28, 대표 자료 대기 D-I29. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
+5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26, D-I27 done) (D-I27 done) (D-I7a, D-I7b, D-I7c, D-I8 done) **다음: D-I32(미니앱 사진 입력 연결)**. 비차단 후속 D-I28, D-I30, D-I31, 대표 자료 대기 D-I29. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
 6. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend, 직전이 그 밖이라 구현 차례, 첫 조각 1순위). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속). **첫 조각: 뼈대 + 홈(D1) + 가짜 데이터 모듈 + API 한 파일.** 카메라 어댑터(`src/sdk/camera.ts`)는 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있으므로 접두사 유무를 둘 다 처리하고 테스트 2건을 둔다 (frontend-stack.md S16)
 9. (done) D-I6. 후속 D-I25(대표가 compose up 1회 실행)
 10. **D-E3** 인프라 구성과 비용 (devops)
@@ -36,6 +36,10 @@
 13. **C-R1**, **C-R2**, **D-R5** (후순위 리서치)
 
 ## PM 메모
+
+- 2026-11-28 06:00 (D-I8 완료, reviewer 대체 승인): 서버 테스트 184개 통과. 리뷰 후속 네 건을 비차단 D-I30(픽셀 상한 하향 검토, 413 메시지 하드코딩 제거), D-I31(Capture.createdAt Clock, EXIF 회전 확인)으로 올렸다. 다음 작업: **D-I32**(frontend, 사진 입력을 API에 연결). 이유: 서버 API가 끝나 대표가 눈으로 볼 수 있는 가치(사진으로 글귀 저장)가 이어지고, 출시 우선 순서에 맞다. 비차단 D-I28·D-I30·D-I31은 사이클 사이에 끼울 수 있다. 새 질문은 올리지 않았다(열린 질문 3개).
+
+- 2026-11-28 06:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(템플릿·`.gitkeep`·README뿐). 대표의 "출시 우선, 구현만" 순서에 따라 D-I8(backend, S)을 in_progress로 바꿨다. 이유: 선행 D-I7a·b·c가 모두 done이고, 사진·스크린샷 입력(D-I5c의 "준비 중")을 실제로 잇는 서버 API다. 화면 작업이 아니라 출시 품질 기준 7개는 적용하지 않는다. D-I28(비차단)은 같은 사이클에 끼워도 된다. 새 질문은 올리지 않았다.
 
 - 2026-11-28 04:00 (D-I7c 완료, reviewer 대체 승인): `MarkedWordFinder` 추가, 1차 반려(디스크 미접촉 테스트가 결함을 못 잡음) 후 수정·재심 승인, 서버 테스트 160개 통과. 후속 D-I28(기존 감지기 테스트의 imageio 임시파일 검사 강화, 비차단), D-I29(임계값을 실물 OCR 상자로 재조정, 대표 자료 대기). D-I8의 완료 조건(장축 축소 단계)은 그대로. inbox는 열린 질문 3개라 새 질문을 올리지 않았고, Codex 로그인 안내는 상단 참고 메모에 이미 있다. 다음 작업: **D-I8**(backend). 대표 실기기 피드백이 들어오면 그것이 먼저.
 - 2026-11-28 04:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(템플릿·`.gitkeep`뿐). 대표의 "출시 우선, 구현만" 순서에 따라 D-I7c(backend, S)를 in_progress로 바꿨다. 이유: D-I7a·b의 후속이고 D-I8(사진 API)의 선행이다. 화면 작업이 아니라 출시 품질 기준 7개는 적용하지 않는다. 새 질문은 올리지 않았다. 다음: D-I8.
@@ -245,7 +249,10 @@
 | D-I7c | 단어 상자 겹침: 단어 상자 목록(`WordBox`)과 D-I7a·b 영역을 겹쳐 "표시된 단어" 목록을 돌려주는 `MarkedWordFinder`. 겹침 비율 기준은 설정값. 완료 조건: 겹침 임계값 경계 테스트, (D-I7b 메모) 급경사 밑줄이 끊기는 한계를 테스트나 주석으로 명시, 형광·밑줄 둘 다 있는 합성 이미지 종합 테스트 1개, 감지기가 이미지를 디스크에 쓰지 않음을 더 강하게 확인하는 테스트(D-I7a 메모), `server-gradle.sh test` 통과 | backend | S | D-I7b | done (2026-11-28, Codex 로그인 전이라 reviewer 대체. 1차 반려: 디스크 미접촉 테스트가 결함을 못 잡음 → 수정 후 재심 승인, 서버 테스트 160개 통과). 후속: D-I28, D-I29 |
 | D-I28 | 기존 `HighlightDetectorTests`·`UnderlineDetectorTests`의 `imageio*.tmp` 사후 검사 강화 (D-I7c에서 고친 방식과 같게: 감지 전후 임시 폴더 비교가 실제로 쓰기를 잡는지 확인). 완료 조건: 일부러 디스크에 쓰는 가짜 감지기로 테스트가 실패함을 보이는 확인, `server-gradle.sh test` 통과 | backend | S | D-I7c | todo (비차단, D-I8과 같은 사이클에 끼우거나 뒤로 미뤄도 됨) |
 | D-I29 | 겹침·감지 임계값을 실물 OCR 상자와 사진으로 재조정 (`backend-design.md` 8절). 합성 이미지 기준값이라 실물에서 틀릴 수 있다. 완료 조건: 대표 사진·실제 OCR 연결(D-I25 이후, 대표와 함께) 뒤 임계값 후보와 근거를 표로 남김 | backend | S | D-I8, 대표 실기기·OCR 연결 | todo (대표 자료 대기, 지금은 고르지 않음) |
-| D-I8 | 글귀 사진 API `POST /api/captures`: `OcrClient` 인터페이스 + 가짜, D-I7 모듈로 표시 구간 묶기, 원본 이미지·전체 글을 저장하지 않음(`captures`에는 통계만), 크기·횟수 제한. 완료 조건: 가짜 OCR + 합성 이미지로 구간 후보가 나오는 테스트, 이미지가 디스크·DB에 남지 않는지 테스트, **감지기(D-I7a·b)를 호출하기 전에 이미지 장축을 줄이는 단계를 반드시 거치는 테스트**(D-I7a 메모: 큰 사진이 감지기에 그대로 들어가면 메모리·시간 위험), 검증 명령 통과 | backend | S | D-I7 | todo |
+| D-I8 | 글귀 사진 API `POST /api/captures`: `OcrClient` 인터페이스 + 가짜, D-I7 모듈로 표시 구간 묶기, 원본 이미지·전체 글을 저장하지 않음(`captures`에는 통계만), 크기·횟수 제한. 완료 조건: 가짜 OCR + 합성 이미지로 구간 후보가 나오는 테스트, 이미지가 디스크·DB에 남지 않는지 테스트, **감지기(D-I7a·b)를 호출하기 전에 이미지 장축을 줄이는 단계를 반드시 거치는 테스트**(D-I7a 메모: 큰 사진이 감지기에 그대로 들어가면 메모리·시간 위험), 검증 명령 통과 | backend | S | D-I7 | done (2026-11-28, reviewer 대체 승인, 서버 테스트 184개 통과. 후속: D-I30~D-I32) |
+| D-I30 | 사진 API 비차단 후속 1: (1) 픽셀 상한 5천만 → 2~3천만 하향 검토(메모리 근거와 함께 값 결정, 안 바꾸면 이유를 문서에) (2) 413 오류 메시지의 "10MB" 하드코딩을 `CaptureProperties` 값에서 만들기. 완료 조건: 설정을 바꾸면 메시지가 따라가는 테스트, `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` 통과 | backend | S | D-I8 | todo (비차단) |
+| D-I31 | 사진 API 비차단 후속 2: (1) `Capture.createdAt`을 `Clock`에서 받게 해 시간 고정 테스트 가능하게 (2) EXIF 회전(세로 사진이 눕는지) 처리 여부 확인: JDK `ImageIO`가 EXIF를 무시하면 OCR 전에 회전 보정이 필요한지 합성 JPEG로 확인하고 결과를 `backend-design.md`에 기록. 완료 조건: Clock 고정 테스트, EXIF 확인 결과 문서화(필요하면 보정 구현 또는 후속 분리), 검증 명령 통과 | backend | S | D-I8 | todo (비차단, EXIF는 실물 사진 확인이 필요하면 D-I29에 합친다) |
+| D-I32 | 미니앱 사진 입력 연결: D-I5c의 "준비 중" 입력 방법(스크린샷·사진)을 `POST /api/captures`에 잇는다. 시안 B 화면의 글귀 후보 고르기까지, 서버 응답은 가짜 서버·MSW 없이 `src/api/` 어댑터 + 테스트용 가짜. 완료 조건: 출시 품질 기준 7개 적용, 사진 선택→후보 고르기→책 붙이기→저장 컴포넌트 테스트, `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh run build`·`test`·`run lint` 통과 | frontend | S | D-I8 | todo (착수 전 `CaptureResponse` 형태와 시안 B 화면을 대조해 어긋나면 inbox 선택지) |
 
 ## 단계 2 이후 (지금은 고르지 않는다)
 

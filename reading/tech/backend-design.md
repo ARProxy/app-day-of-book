@@ -139,7 +139,7 @@ erDiagram
 | 진입·D4 | `GET /api/me` | 내 상태: 알림 시각, 동의·온보딩 여부, 가입일 (D-I2에서 추가. anonKey는 내보내지 않음) |
 | D1 홈 | `GET /api/home` | 오늘의 문장(있으면), 최근 문장 5개, 알림 상태. D-I4b 구현: `{today, recentQuotes[], notification}` — `today`는 `GET /api/today`와 같은 값, `recentQuotes`는 새것부터 5개 `{id, text, book, reflectionCount, nextReviewAt, createdAt}`, `notification`은 `{notifyTime, notifyAgreed}`(찜하기 배너 분기) |
 | A1·A2 | `GET /api/starter` | 첫 체험용 고전 문장 1개와 질문. D-I4b 구현: `{date, starter}` — `starter`는 `/api/today`의 `STARTER`와 같은 문장(같은 사용자·같은 날 결정적), 묶음이 비어 있으면 null |
-| B1~B3 | `POST /api/captures` | 이미지 1장(멀티파트) → OCR + 표시 감지 → 전체 글과 **표시된 구간 후보** 반환 (6절) |
+| B1~B3 | `POST /api/captures` | 이미지 1장(멀티파트) → OCR + 표시 감지 → 전체 글과 **표시된 구간 후보** 반환 (6절). D-I8 구현: `multipart/form-data`의 `image` 파트 1개, 응답 `200 {captureId, text, spans[]: {text, start, end, firstWordIndex, lastWordIndex, marks[]}}` — `text`는 줄을 `\n`, 단어를 공백으로 이은 전체 글, `spans[i].text == text.substring(start, end)`, `marks`는 `HIGHLIGHT`/`UNDERLINE`. 오류: `413 IMAGE_TOO_LARGE`(10MB 또는 5천만 픽셀 초과), `429 CAPTURE_LIMIT_EXCEEDED`(하루 50장), `400 IMAGE_UNREADABLE`(빈 파일·지원하지 않는 형식·깨진 파일), `400 BAD_REQUEST`(`image` 파트 없음), `415 UNSUPPORTED_MEDIA_TYPE`(멀티파트 아님), `502 UPSTREAM_ERROR`(OCR 실패). 6.4절 구현 메모 |
 | B4 | `GET /api/books?query=` · `GET /api/books/recent` | 책 검색(외부 API 프록시 + 캐시), 최근 책. D-I4b 구현: 검색은 `{books[]: {id, title, author, publisher, coverUrl, source}}`(결과를 `books`에 캐시해 id를 붙임, 최대 10개), `query` 없음·공백·100자 초과는 `400 BAD_REQUEST`. 최근 책은 내 글귀가 최근에 붙은 순 5권 `{books[]: {id, title, author, publisher, coverUrl, quoteCount, lastQuoteAt}}` |
 | B5 | `POST /api/quotes` | 글귀 저장 (text, bookId, page, inputType, 첫 생각 선택) → review_stage 0, 내일 돌아오게. D-I4b 구현: 요청 `{text(필수, ≤2,000자), inputType(필수), bookId 또는 book{title, author}(직접 입력), page(≥1), firstReflection(≤1,000자)}`, 응답 `201 {quote, firstReflection}`. 없는 책 id `400 BOOK_NOT_FOUND`, bookId와 book 동시 `400 BOOK_CONFLICT` |
 | C1 | `GET /api/today` | 오늘 돌아올 문장 1개 (+ 몇 번째, 저장일). D-I3 구현: `{date, kind, quote, starter}`, `kind`는 `QUOTE`(돌아온 내 글귀) / `DONE`(오늘 이미 마침, `quote`는 마친 글귀) / `STARTER`(시작 묶음 문장 + 질문) / `NONE`(시작 묶음도 비어 있음). `quote.reviewCount + 1`이 "N번째로 돌아온 문장" |
@@ -245,6 +245,17 @@ flowchart TB
 - ~~OpenCV는 Java 바인딩(JavaCV 또는 OpenPNP OpenCV)으로 서버 안에서 돌린다.~~ → **표시 감지(형광·밑줄)는 JDK 내장 `java.awt.image`로 구현했다(D-I7a·D-I7b, 2026-11-28, 6.2절 구현 메모).** 네이티브 의존이 없어 ARM(Graviton)·컨테이너 이미지 크기 걱정이 사라진다. 원근·기울기 보정이 필요해지면 JavaCV `linux-arm64`를 다시 검토한다.
 - `POST /api/captures`는 동기 호출로 시작한다 (OCR 1~3초 예상, 제한 시간 10초). 느리면 작업 큐로 바꾼다.
 - 업로드 크기 상한 10MB, 사용자당 하루 50장 제한 (비용 보호, 가설).
+
+**구현 메모 — 글귀 사진 API (D-I8, 2026-11-28, `reading/server/src/main/java/com/fold8/reading/capture/`)**
+
+- **처리 순서**(`CaptureService.capture`): 바이트 상한(`app.capture.max-image-bytes`, 10MB) → 하루 한도(`captures` 행 수, KST 0시 기준, `app.capture.daily-limit` 50) → 전처리 `ImagePreparer`(헤더만 읽어 픽셀 수 상한 `max-pixels` 5천만 확인 → 메모리 디코딩 → 장축이 `max-long-side` 2,000px를 넘으면 비율대로 축소, 알파는 흰 바탕에 얹어 RGB) → OCR(`OcrClient`) → 표시 감지·겹침(`MarkFinder`, D-I7a·b·c 묶음) → 구간 묶기(`CaptureText`) → 통계 행 저장. **감지기와 OCR은 전처리 결과만 받는다.** 테스트 `CaptureApiTests.큰_사진은_…`이 4,000×3,000 업로드가 감지기에 2,000×1,500으로 들어가는 것을 감지기 앞 스파이(`RecordingMarkFinder`)로 확인한다.
+- **좌표계 맞추기**(D-I7c 메모의 미해결 항목): OCR에도 **줄인 이미지**를 보내므로 OCR 단어 좌표와 감지기 좌표가 같은 이미지 기준이 되어 비율 변환이 필요 없다. 축소한 경우 OCR 전송 바이트는 JPEG 품질 0.9로 재인코딩한 것이고, 축소가 없으면 원본 바이트를 그대로 보낸다(손실 없음). 버린 안: 원본을 OCR에 보내고 좌표를 나누기 — OCR 요금·전송량이 커지고 CLOVA 권장 1,960px(r4 5절)도 넘기므로.
+- **`OcrClient` 인터페이스**: `provider()`와 `recognize(OcrImage{bytes, mediaType, width, height}) → OcrResult{lines[]: {words[]: WordBox}}`. 구현은 `FakeOcrClient`(기본, `app.capture.ocr-client=fake`: 윤동주 「새로운 길」 네 줄을 이미지 크기에 맞춰 배치 — 미니앱이 응답 모양을 볼 수 있게)와 테스트용 `ScriptedOcrClient`(`src/test`, 결과를 미리 심고 받은 이미지를 기록). 실제 구현은 8절 시험으로 서비스를 정하고 키가 나오면 `real`로 붙인다(RestClient). OCR이 예외를 던지면 `FAILED` 통계 행을 남기고 502 — 실패한 호출도 비용이 들었으므로 하루 한도에 센다.
+- **구간 묶기**: 표시된 단어의 평탄 인덱스(`MarkedWord.index`)가 연속이면 한 구간. 줄 끝 단어와 다음 줄 첫 단어도 연속이라 줄을 넘어 이어진다(설계 6.1절). 한 단어만 표시돼도 구간. 구간의 `marks`는 안의 단어 표시 합집합. 문장 끝까지 넓히는 것은 사용자 몫(시안 B3, 가설).
+- **저장하지 않는 것**(9절 표): 원본·축소 이미지, OCR 전체 글, 단어 좌표. `captures`에는 `status, provider, ocr_ms, marked_spans_count`만. 테스트가 `captures` 행의 칸 집합, `information_schema`에 BLOB/BINARY 칸이 없음, `quotes.text`에 OCR 글이 없음을 확인한다.
+- **디스크 미접촉**: (1) 디코딩·인코딩은 `ImageBytes`의 메모리 스트림만 쓴다(D-I7a). (2) **서블릿 멀티파트**: Spring Boot 기본값 `spring.servlet.multipart.file-size-threshold=0B`는 업로드 전체를 임시 파일로 쓴다 — 원본 이미지가 디스크에 남는 9절 위반이라 `11MB`(상한보다 크게)로 올려 메모리에만 두었다. MockMvc는 서블릿 멀티파트 파싱을 거치지 않아 못 보므로 `CaptureUploadDiskTests`가 실제 Tomcat을 띄워 **요청 처리 중**(OCR 가짜 호출 시점) 임시 폴더를 들여다본다. 사후 검사는 Tomcat이 요청 끝에 파일을 지워 늘 통과하는 가짜 검사이므로(D-I7c 반려와 같은 이유) 쓰지 않았고, 같은 검사를 기본값 `0B`로 돌리면 파일이 **실제로 보인다**는 유효성 테스트를 함께 둔다.
+- **압축 폭탄**: 작은 파일이 거대한 크기를 주장하면(예: 20,000×20,000 PNG 헤더만) 디코딩 전에 `ImageReader.getWidth/getHeight`로 거른다(`413 IMAGE_TOO_LARGE`). 상한 5천만 픽셀은 폰 카메라 최대치(약 1,200만~5,000만)를 넘지 않게 잡은 가설.
+- **한계·확인 못 한 것**: EXIF 회전 보정은 안 한다(OCR과 감지기는 같은 이미지라 서로 맞지만 사용자가 보는 방향과 다를 수 있음 → 8절 실물 시험). 하루 한도 검사와 행 저장 사이는 원자적이지 않아 동시 요청이 한두 장 넘길 수 있다(서버 1대·비용 보호 목적이라 감수). 모든 상한 숫자는 가설이며 `app.capture.*`로 바꿀 수 있다. `MarkFinder`의 임계값은 D-I7 기본값 그대로(D-I29에서 실물로 조정). 응답 크기: 단어 좌표는 내보내지 않고 글과 구간만 — 시안 B3가 이미지 위에 상자를 그리지 않기 때문(필요해지면 추가).
 
 ## 7. 문장이 돌아오는 구조
 

@@ -163,3 +163,8 @@
 - PM이 D-I7c 선정 → backend 구현(MarkedWordFinder, 테스트 22개) → Codex 로그인 전이라 exit 3, reviewer로 대체.
 - 1차 반려(디스크 미접촉 테스트 무력) → backend 수정 → 재심 승인 → PM이 백로그 done, 후속 D-I28·D-I29 추가.
 - 항목을 남긴 역할: pm, backend, reviewer, orchestrator. critic은 구현 작업이라 호출하지 않음.
+
+
+## 2026-11-28 06:00 · D-I8 사이클 요약
+- PM이 D-I8 선정 → backend 구현(테스트 184개 통과) → Codex 로그인 전이라 reviewer 대체 승인 → PM이 백로그 갱신(D-I30·31 추가, 다음 D-I32).
+- 비평가는 호출하지 않음(구현 작업). 모든 호출 에이전트(pm, backend, reviewer)가 항목을 남김.

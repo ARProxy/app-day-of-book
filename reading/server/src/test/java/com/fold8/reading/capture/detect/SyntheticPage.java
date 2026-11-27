@@ -28,27 +28,27 @@ import java.util.List;
  * byte[] png = SyntheticPage.builder(800, 600).highlight(1, 60, 420, SyntheticPage.YELLOW).underline(3, 60, 420).png();
  * </pre>
  */
-final class SyntheticPage {
+public final class SyntheticPage {
 
 	/** 전자책 앱의 노란 하이라이트에 가까운 색 (HSV S≈0.77). */
-	static final Color YELLOW = new Color(255, 235, 59);
+	public static final Color YELLOW = new Color(255, 235, 59);
 	/** 연분홍 하이라이트 (S≈0.50). */
-	static final Color PINK = new Color(255, 128, 171);
+	public static final Color PINK = new Color(255, 128, 171);
 	/** 연한 갈색 종이색 (wheat, S≈0.27). 형광으로 잡히면 안 된다. */
-	static final Color PAPER = new Color(245, 222, 179);
+	public static final Color PAPER = new Color(245, 222, 179);
 	/** 전자책 앱의 빨간 밑줄 색 (밝기 ≈0.37). */
-	static final Color RED_INK = new Color(229, 57, 53);
+	public static final Color RED_INK = new Color(229, 57, 53);
 
-	static final int MARGIN = 40;
-	static final int LINE_HEIGHT = 40;
+	public static final int MARGIN = 40;
+	public static final int LINE_HEIGHT = 40;
 	/** 글자 상자는 줄 안에서 위 11px부터 18px 높이. */
-	static final int TEXT_TOP_OFFSET = 11;
-	static final int TEXT_HEIGHT = 18;
+	public static final int TEXT_TOP_OFFSET = 11;
+	public static final int TEXT_HEIGHT = 18;
 	/** 형광은 줄 위아래 4px를 남기고 32px 높이. */
-	static final int HIGHLIGHT_INSET = 4;
+	public static final int HIGHLIGHT_INSET = 4;
 	/** 기본 밑줄: 글자 바닥에서 3px 아래, 3px 두께. 다음 줄 글자 위까지 11px가 남는다. */
-	static final int UNDERLINE_GAP = 3;
-	static final int UNDERLINE_THICKNESS = 3;
+	public static final int UNDERLINE_GAP = 3;
+	public static final int UNDERLINE_THICKNESS = 3;
 	/** 획 글자 모드: 글자 칸 폭 13px + 칸 사이 5px, 획 두께 2px. 칸 사이 5px는 UnderlineDetector 기본 closeGap(3)보다 커야 한다. */
 	static final int GLYPH_WIDTH = 13;
 	static final int GLYPH_GAP = 5;
@@ -68,7 +68,7 @@ final class SyntheticPage {
 	 * @param thickness 선 두께(픽셀)
 	 * @param drop      왼쪽 끝에서 오른쪽 끝까지 내려가는 픽셀 수(기울어진 손 밑줄). 0이면 수평
 	 */
-	record Underline(int line, int fromX, int toX, Color color, int gap, int thickness, int drop) {
+	public record Underline(int line, int fromX, int toX, Color color, int gap, int thickness, int drop) {
 		int top() {
 			return textBottom(line) + gap;
 		}
@@ -89,11 +89,11 @@ final class SyntheticPage {
 		return lineTop(line) + TEXT_TOP_OFFSET + TEXT_HEIGHT;
 	}
 
-	static Builder builder(int width, int height) {
+	public static Builder builder(int width, int height) {
 		return new Builder(width, height);
 	}
 
-	static final class Builder {
+	public static final class Builder {
 		private final int width;
 		private final int height;
 		private Color background = Color.WHITE;
@@ -108,7 +108,7 @@ final class SyntheticPage {
 			this.height = height;
 		}
 
-		Builder background(Color color) {
+		public Builder background(Color color) {
 			this.background = color;
 			return this;
 		}
@@ -125,23 +125,23 @@ final class SyntheticPage {
 		}
 
 		/** 단어를 꽉 찬 상자 대신 글자 칸마다 세로 획 1개·가로 획 2개로 그린다. */
-		Builder strokeText() {
+		public Builder strokeText() {
 			this.strokeText = true;
 			return this;
 		}
 
 		/** line번째 줄(0부터)의 x 구간 [fromX, toX)에 형광을 얹는다. */
-		Builder highlight(int line, int fromX, int toX, Color color) {
+		public Builder highlight(int line, int fromX, int toX, Color color) {
 			highlights.add(new Highlight(line, fromX, toX, color));
 			return this;
 		}
 
 		/** line번째 줄 글자 아래에 기본 검은 밑줄(3px 아래, 3px 두께, 수평)을 그린다. */
-		Builder underline(int line, int fromX, int toX) {
+		public Builder underline(int line, int fromX, int toX) {
 			return underline(new Underline(line, fromX, toX, Color.BLACK, UNDERLINE_GAP, UNDERLINE_THICKNESS, 0));
 		}
 
-		Builder underline(Underline underline) {
+		public Builder underline(Underline underline) {
 			underlines.add(underline);
 			return this;
 		}
@@ -202,7 +202,7 @@ final class SyntheticPage {
 		 * 그려지는 단어 상자 목록, 읽는 순서(위 줄부터, 왼쪽부터). OCR이 돌려줄 단어 좌표의 대역이다.
 		 * 글자 텍스트는 {@code "w<줄>-<줄 안 순서>"}. {@link #solidLines()}면 줄마다 상자 하나.
 		 */
-		List<WordBox> wordBoxes() {
+		public List<WordBox> wordBoxes() {
 			List<WordBox> words = new ArrayList<>();
 			int line = 0;
 			for (int top = lineTop(0); top + LINE_HEIGHT <= height - MARGIN; top += LINE_HEIGHT, line++) {
@@ -229,7 +229,7 @@ final class SyntheticPage {
 		}
 
 		/** line번째 줄의 단어 상자만. */
-		List<WordBox> wordsOnLine(int line) {
+		public List<WordBox> wordsOnLine(int line) {
 			String prefix = "w" + line + "-";
 			return wordBoxes().stream().filter(w -> w.text().startsWith(prefix)).toList();
 		}
@@ -243,7 +243,7 @@ final class SyntheticPage {
 			}
 		}
 
-		List<PixelRect> highlightRects() {
+		public List<PixelRect> highlightRects() {
 			return highlights.stream().map(Highlight::rect).toList();
 		}
 
@@ -251,17 +251,17 @@ final class SyntheticPage {
 			return underlines.stream().map(Underline::rect).toList();
 		}
 
-		byte[] png() {
+		public byte[] png() {
 			return encode(render(), "png", null);
 		}
 
-		byte[] jpeg(float quality) {
+		public byte[] jpeg(float quality) {
 			return encode(render(), "jpeg", quality);
 		}
 	}
 
 	/** ImageIO.write는 기본으로 임시 파일 캐시를 쓰므로 메모리 스트림으로 직접 인코딩한다. */
-	static byte[] encode(BufferedImage image, String format, Float jpegQuality) {
+	public static byte[] encode(BufferedImage image, String format, Float jpegQuality) {
 		ImageWriter writer = ImageIO.getImageWritersByFormatName(format).next();
 		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
 		try (MemoryCacheImageOutputStream out = new MemoryCacheImageOutputStream(bytes)) {
