@@ -157,3 +157,9 @@
 ## 2026-11-28 02:00 · D-I7b
 - PM 선정(D-I7b) → backend 구현(138개 테스트 통과) → Codex 로그인 전(종료 코드 3)이라 reviewer로 대체, 승인 → PM 백로그 갱신.
 - 기록을 남긴 역할: pm, backend, reviewer, orchestrator. 비평가·리서처·디자이너·프론트는 이번에 호출 안 함.
+
+
+## 2026-11-28 04:00 · D-I7c
+- PM이 D-I7c 선정 → backend 구현(MarkedWordFinder, 테스트 22개) → Codex 로그인 전이라 exit 3, reviewer로 대체.
+- 1차 반려(디스크 미접촉 테스트 무력) → backend 수정 → 재심 승인 → PM이 백로그 done, 후속 D-I28·D-I29 추가.
+- 항목을 남긴 역할: pm, backend, reviewer, orchestrator. critic은 구현 작업이라 호출하지 않음.

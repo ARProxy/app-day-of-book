@@ -187,30 +187,51 @@ final class SyntheticPage {
 
 		private void drawText(Graphics2D g) {
 			g.setColor(Color.BLACK);
+			for (WordBox word : wordBoxes()) {
+				PixelRect r = word.rect();
+				if (strokeText && !solidLines) {
+					drawStrokeWord(g, r.x(), r.y(), r.width());
+				}
+				else {
+					g.fillRect(r.x(), r.y(), r.width(), r.height());
+				}
+			}
+		}
+
+		/**
+		 * 그려지는 단어 상자 목록, 읽는 순서(위 줄부터, 왼쪽부터). OCR이 돌려줄 단어 좌표의 대역이다.
+		 * 글자 텍스트는 {@code "w<줄>-<줄 안 순서>"}. {@link #solidLines()}면 줄마다 상자 하나.
+		 */
+		List<WordBox> wordBoxes() {
+			List<WordBox> words = new ArrayList<>();
 			int line = 0;
 			for (int top = lineTop(0); top + LINE_HEIGHT <= height - MARGIN; top += LINE_HEIGHT, line++) {
 				int textTop = top + TEXT_TOP_OFFSET;
 				if (solidLines) {
-					g.fillRect(MARGIN, textTop, width - 2 * MARGIN, TEXT_HEIGHT);
+					words.add(new WordBox("w" + line + "-0", new PixelRect(MARGIN, textTop, width - 2 * MARGIN, TEXT_HEIGHT)));
 					continue;
 				}
 				int x = MARGIN;
 				int wordIndex = line; // 줄마다 단어 폭 패턴을 어긋나게
+				int i = 0;
 				while (true) {
 					int w = WORD_WIDTHS[wordIndex % WORD_WIDTHS.length];
 					if (x + w > width - MARGIN) {
 						break;
 					}
-					if (strokeText) {
-						drawStrokeWord(g, x, textTop, w);
-					}
-					else {
-						g.fillRect(x, textTop, w, TEXT_HEIGHT);
-					}
+					words.add(new WordBox("w" + line + "-" + i, new PixelRect(x, textTop, w, TEXT_HEIGHT)));
 					x += w + WORD_GAP;
 					wordIndex++;
+					i++;
 				}
 			}
+			return words;
+		}
+
+		/** line번째 줄의 단어 상자만. */
+		List<WordBox> wordsOnLine(int line) {
+			String prefix = "w" + line + "-";
+			return wordBoxes().stream().filter(w -> w.text().startsWith(prefix)).toList();
 		}
 
 		/** 단어 폭 안에 글자 칸을 늘어놓고, 칸마다 왼쪽 세로 획·가운데 가로 획·바닥 가로 획을 그린다. */

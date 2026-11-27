@@ -98,3 +98,21 @@
 - **바로잡은 실수**: `closeGap 0` 테스트의 첫 단언이 `hasSizeLessThan(n+1)`로 무의미했다 → 획 간격(18px)과 단어 틈(10px)으로 조각 최대 ≈32px < 40px임을 계산해 `isEmpty()`로 바꿨다(컴파일 전)
 - **확인 못 한 것**: 임계값(0.55, 8px, 40px, 3px)은 합성 이미지 기준 가설. 한계(추정): 10px 넘는 굵은 마커 밑줄 미탐, 글자 몸통에 긴 구간이 닿은 선은 끊김(꽉 찬 상자 + `gap 0`은 못 찾음, 실제 글자는 꼬리 몇 점만 닿는다는 가정), 연한 연필 선(밝기 > 0.55) 미탐, 페이지 구분선·표 테두리 오탐(D-I7c가 단어 상자로 걸러야 함). 실물 사진 검증은 8절 시험 대기
 - **인계**: `server-gradle.sh test` 통과(BUILD SUCCESSFUL 11초), 테스트 138개(120 + 18). D-I7c는 `HighlightDetector`·`UnderlineDetector` 결과를 `WordBox`와 겹치면 되고, 밑줄은 "단어 상자 바로 아래 0~50%, 폭 60% 이상"을 거기서 판정. 리뷰 포인트: `thinMask`의 세로 길이 기준이 기울어진 선에 맞는지, `closeHorizontally` 제자리 수정 루프의 인덱스(x를 안쪽 while로 전진), 획 글자의 바닥 획이 `closeGap`보다 넓은 틈(5px)에만 의존하는 점
+
+## 2026-11-28 04:00 · D-I7c
+
+- **목표**: OCR 단어 상자(`WordBox`)와 D-I7a·b의 형광·밑줄 사각형을 겹쳐 "표시된 단어"를 돌려주는 `MarkedWordFinder`. 겹침 기준은 설정값, 급경사 밑줄 한계 명시, 종합 테스트, 디스크 미접촉 테스트 강화
+- **한 일과 결정**: 백로그 D-I7c 행, 설계 6.1·6.2절, `HighlightDetector`·`UnderlineDetector`·`PixelRect`·`SyntheticPage`와 기존 테스트를 먼저 읽었다. 새 파일 `capture/detect/{WordBox,MarkType,MarkedWord,MarkedWordFinder}.java`. 규칙은 설계 숫자 그대로: 형광은 겹친 넓이 합 ÷ 단어 넓이 ≥ 0.5, 밑줄은 세로 중심이 "바닥 ~ 바닥 + 글자 높이 × 0.5" 띠 안인 가로선들의 **x 구간을 합친** 길이 ÷ 단어 폭 ≥ 0.6(겹치는 조각은 한 번만 셈). 세 숫자는 `Options`. 출력은 표시 있는 단어만 입력 순서로, `index`(입력 위치)를 붙여 D-I8 구간 묶기가 쓰게 했다. `find(byte[], words)`는 이미지를 한 번 디코딩해 두 감지기에 `BufferedImage`로 넘긴다. 버린 안: 단어·밑줄 `intersects`만 보기(다음 줄 밑줄·구분선 못 가름), 띠를 상자 안쪽까지 넓히기(OCR 상자의 디센더 포함 여부를 모름). `SyntheticPage`에 `wordBoxes()`·`wordsOnLine()`을 더하고 `drawText`가 같은 배치를 쓰게 고쳤다. 급경사 한계는 `UnderlineDetector` javadoc·설계 6.2에 수치로 적었다: 기울기 > 두께 ÷ minLength(3/40 ≈ 열 13개당 1px)면 행별 열기에서 선 전체가 사라져 **빈 목록**(조각이 아님). 테스트 22개(경계 12, 순서·빈 입력·옵션 4, 합성 종합 3 — 형광+밑줄+둘 다+구분선 PNG, JPEG, 표시 없음 —, 급경사 1, 디스크 1, 입력 1). 디스크 테스트는 `ImageIO.setUseCache(true)` + `setCacheDirectory(@TempDir)`로 파일 캐시를 강제해 캐시 폴더에 파일이 하나도 안 생김을 본다(기존 `imageio*.tmp` 검사도 유지). 설계 6.2절에 D-I7c 구현 메모 추가. 새 의존성 없음
+- **문제와 해결**: 없음(컴파일·테스트 1회 통과, BUILD SUCCESSFUL 13초)
+- **바로잡은 실수**: 없음
+- **확인 못 한 것**: 임계값(0.5, 0.6, 0.5)은 설계 가설 그대로 — 실제 OCR 상자가 디센더·밑줄까지 포함하면 `underlineBandRatio`를 조정해야 한다(8절 실물 시험). 기울어진 밑줄은 사각형 하나의 세로 중심을 모든 단어에 같이 쓰므로 띠 높이를 넘는 경사면 양 끝 단어가 빠질 수 있다(추정, 합성 6px 경사는 통과). 겹치는 형광 조각의 넓이 과대 계산은 감지기가 합쳐 두므로 드물다고 봄(추정). OCR 원본 좌표와 축소 이미지의 비율 맞추기는 D-I8 몫
+- **인계**: `server-gradle.sh test` 통과, 테스트 160개(138 + 22). D-I8은 `MarkedWordFinder.find(imageBytes, words)`를 부르고 `MarkedWord.index`가 연속인 것들을 한 구간으로 묶으면 된다. 리뷰 포인트: `underlineCoverage`의 띠 경계 비교(≥ 바닥, ≤ 바닥+띠)와 `mergedLength`의 구간 합치기, 디스크 테스트가 `ImageIO` 전역 설정을 `finally`에서 되돌리는지, `SyntheticPage.drawText` 리팩터링이 기존 29개 감지기 테스트 결과를 바꾸지 않았는지(모두 통과)
+
+## 2026-11-28 04:00 · D-I7c (수정)
+
+- **목표**: 리뷰 반려(조건 4) 반영 — 디스크 미접촉 테스트가 결함을 실제로 잡게 고친다
+- **한 일과 결정**: `MarkedWordFinderTests`의 ImageIO 캐시 테스트 1개만 고쳤다. 기존 "캐시 폴더가 비어 있음" 검사는 JDK가 디코딩 종료 시 캐시 파일을 지우므로 늘 통과하는 가짜 검사였다(리뷰어 지적이 맞다). 이제 `setUseCache(true)` + `setCacheDirectory(폴더)` 뒤 **그 폴더를 지운다** — 어디서든 파일 캐시(`FileCacheImageInputStream` → `createTempFile`)를 쓰면 `NoSuchFileException`으로 디코딩이 실패하므로, `find`가 정상 결과를 돌려주는 것이 파일 캐시 미사용의 증명. `setCacheDirectory`가 호출 시점에 폴더 존재를 요구하고 JUnit `@TempDir` 정리와 섞이지 않게 `Files.createTempDirectory`로 직접 만들고 `finally`에서 전역 설정 복원 + `deleteIfExists`. 쓰지 않게 된 `imageioTempFiles` 도우미와 import를 지웠다
+- **문제와 해결**: 없음(`cleanTest test` 1회 통과, BUILD SUCCESSFUL 12초)
+- **바로잡은 실수**: 첫 제출의 디스크 테스트가 "강화"라는 이름과 달리 아무것도 증명하지 못했다. 사후 상태 검사 대신 실패 조건을 강제하는 쪽으로 고쳤다
+- **확인 못 한 것**: 이 테스트가 `ImageIO` 전역 상태를 바꾸므로 테스트를 병렬로 돌리게 바꾸면 다른 클래스의 디코딩과 섞일 수 있다(지금 Gradle 기본 순차 실행)
+- **인계**: 테스트 160개(변동 없음) 통과. 기존 `HighlightDetectorTests`·`UnderlineDetectorTests`의 `imageio*.tmp` 검사도 같은 이유로 약하지만 이번 지시 범위(테스트 1개) 밖이라 두었다 — 후속 정리 후보
