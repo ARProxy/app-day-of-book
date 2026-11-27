@@ -109,3 +109,13 @@
 - **바로잡은 실수**: 위 2건. 홈 쿼리 구성을 코드로 다시 확인하지 않고 기억으로 적었던 것이 원인 — "(확인)" 표기는 그 자리에서 파일을 연 것에만 붙여야 한다
 - **확인 못 한 것**: 실기기 미실행은 그대로. 코드 변경이 없어 build·test·lint는 재실행하지 않았다(리뷰 지시)
 - **인계**: 동시 401 실기기 항목은 한 화면에서 쿼리를 둘 이상 켜는 조각이 생길 때 다시 올린다
+
+
+## 2026-11-28 08:00 · D-I32
+
+- **목표**: D-I5c 의 "준비 중" 사진·스크린샷 입력을 `POST /api/captures` 에 잇고, 시안 B2(글자 추출)·B3(문장 고르기)를 만들어 사진 선택 → 후보 고르기 → 책 붙이기 → 저장이 끝까지 눌리게 한다
+- **한 일과 결정**: 백로그 D-I32 행·품질 기준 7개, `backend-design.md` 5절·6.4절 구현 메모, 서버 `CaptureResponse.java`·`CaptureController.java`·`FakeOcrClient.java`, 시안 B2·B3, 기존 B1~B5 코드·테스트, SDK 3.11.0 `.d.ts`(앨범 함수)를 먼저 읽었다. 대조 결과 서버 구간(span)은 "표시된 단어 묶음"이라 시안의 문장 단위와 다를 수 있어, `lib/captureSegments.ts` 가 문장 끝·줄바꿈·구간 경계에서 조각을 잘라 구간 안 조각만 처음부터 골라 두는 안을 택했다(버린 안: 서버에 문장 단위 응답 요청 — 서버 변경·대표 결정 필요). 끌어서 범위 정하기·B3 안 글자 고치기는 만들지 않음(저장 뒤 D2 고치기로 가능). 새 파일: `sdk/album.ts`(`Device.getAlbumItems`), `fake/fakeImage.ts`, `lib/imageFlow.ts`, `lib/captureSegments.ts`, `screens/CaptureSelectScreen.tsx`, 테스트 4개. 고친 파일: `CapturePhotoScreen`(준비 중 → 실제 흐름), `client.ts`(멀티파트는 Content-Type 안 넣음, 10초 `AbortSignal.timeout` → `CLIENT_TIMEOUT`), `types.ts`·`errors.ts`·`queries.ts`·`fakeApi.ts`·`routes.ts`·`App.tsx`·`CaptureBookScreen`(뒤로 ‹ 가 B3 로). `frontend-stack.md` 17절에 표로 기록
+- **문제와 해결**: (1) 첫 테스트 실행에서 2개 실패 — 홈 줄이 글귀를 다른 글자와 함께 그려 정확 일치 `getByText` 가 못 찾음 → 정규식으로. `WelcomeFlow` 의 "준비 중" 단정은 B3 도착으로 바꿈. (2) `tsc -b`(build)가 `noUncheckedIndexedAccess` 로 배열 인덱스 7곳을 거부 — vitest 는 통과했는데 build 만 실패해 뒤늦게 발견, 상수·`??` 로 고침. (3) Prettier 9개 파일 → `run format`
+- **바로잡은 실수**: B2 에 `FixedBottomCTA variant="weak"` 를 썼다가 TDS 가 그 prop 을 받는지 확인하지 못해 B4 와 같은 아래 고정 `Button(weak·dark)` 으로 바꿨다. 시안 B3 안내 뒷문장("손가락으로 끌어서…글자를 고칠 수 있어요")은 미구현 기능 서술이라 그대로 두면 거짓 문구가 되어 상태별 문구로 바꿨다(시안과 다른 점으로 보고)
+- **확인 못 한 것**: 토스 앱 실기기 — 앨범 권한 거부가 `PermissionError` 인지 `code: NOT_ALLOWED` 인지(둘 다 처리), `dataUri` 접두사(S16), 실제 OCR 10초 안 응답, 인라인 button 조각의 터치·긴 글 성능, keyframes 애니메이션. `device-check.md` 에는 아직 더하지 않았다. 번들 1,290 → 1,303kB
+- **인계**: 검증(컨테이너) build·test 118개·lint·format:check 통과. 리뷰는 `client.ts send()` 의 FormData 분기, `captureSegments.ts` 의 자르는 자리(구간 경계·줄바꿈), `CapturePhotoScreen` 의 `started` ref(카메라 한 번만 열기)와 오류별 "다시 시도" 유무를 중점으로. 디자이너 확인 후보: B3 안내 문구, 권한 창 전 "사진은 저장하지 않아요" 1줄, B2 "사진을 고르고 있어요" 중간 상태

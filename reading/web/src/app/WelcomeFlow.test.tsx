@@ -168,13 +168,13 @@ describe('첫 사용자 흐름 A1 → A2 → A3 → A4 → (A5) → D1 (시안 p
     expect(isIntroSaveInProgress()).toBe(false);
   });
 
-  it('A3 "사진으로 찍기"는 B2(준비 중 안내)로 간다', async () => {
+  it('A3 "사진으로 찍기"는 B2(글자 추출)를 거쳐 B3(문장 고르기)로 간다', async () => {
     const user = userEvent.setup();
     renderApp('/welcome/save', { noRecentQuotes: true });
 
     await user.click(await screen.findByText('사진으로 찍기'));
-    expect(await screen.findByRole('heading', { name: '사진으로 넣기는 준비 중이에요' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '직접 쓸게요' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /남길 문장을\s*눌러 주세요/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '다음' })).toBeInTheDocument();
   });
 
   it('첫 화면을 끝낸 사용자와 문장이 있는 사용자는 홈이 A1 로 보내지 않는다', async () => {

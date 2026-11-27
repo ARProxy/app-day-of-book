@@ -137,21 +137,7 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
     expect(screen.queryByText(/아직 저장한 문장이 없어요/)).not.toBeInTheDocument();
   });
 
-  it('사진·앨범은 준비 중 안내를 보여 주고 직접 쓰기로 이어진다', async () => {
-    const user = userEvent.setup();
-    renderApp('/capture');
-
-    await user.click(await screen.findByText('사진으로 찍기'));
-    expect(await screen.findByRole('heading', { name: '사진으로 넣기는 준비 중이에요' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '뒤로' }));
-
-    await user.click(await screen.findByText('앨범에서 고르기'));
-    expect(
-      await screen.findByRole('heading', { name: '스크린샷으로 넣기는 준비 중이에요' }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '직접 쓸게요' }));
-    expect(await screen.findByRole('heading', { name: '문장을 적어 주세요' })).toBeInTheDocument();
-  });
+  // 사진·앨범 → 글자 추출 → 문장 고르기 흐름은 CapturePhotoFlow.test.tsx 에 있다
 
   it('B4 뒤로 ‹ 는 적던 문장을 유지한 B3m 으로, B3m 뒤로 ‹ 는 B1, B1 뒤로 ‹ 는 홈으로 간다', async () => {
     const user = userEvent.setup();

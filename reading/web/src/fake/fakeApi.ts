@@ -8,6 +8,8 @@ import type {
   BookQuotesResponse,
   BookResponse,
   BookSummary,
+  CaptureResponse,
+  CaptureSpan,
   HomeResponse,
   MeResponse,
   MyBooksResponse,
@@ -84,6 +86,13 @@ export interface FakeScenario {
   notifyAgreed: boolean;
   /** true 면 모든 요청이 실패한다 (오류 상태 화면 확인용) */
   failAll: boolean;
+  /**
+   * 가짜 글자 추출(`POST /api/captures`)의 결과.
+   * `marked`(기본): 서버 `FakeOcrClient`와 같은 네 줄 + 둘째 줄이 형광펜으로 표시된 구간 1개 ·
+   * `unmarked`: 같은 글, 표시 없음(B3 빈 후보 상태) · `empty`: 글자를 하나도 못 읽음 ·
+   * 오류 코드 문자열: 그 코드로 실패 (`IMAGE_TOO_LARGE`, `CAPTURE_LIMIT_EXCEEDED`, `IMAGE_UNREADABLE`, `UPSTREAM_ERROR`)
+   */
+  capture: 'marked' | 'unmarked' | 'empty' | string;
 }
 
 /** 글귀 1개와 그 생각들 (미리 들어 있는 것과 이번 실행에서 저장한 것 모두 이 모양) */
@@ -129,7 +138,51 @@ const defaultScenario: FakeScenario = {
   noRecentQuotes: false,
   notifyAgreed: false,
   failAll: false,
+  capture: 'marked',
 };
+
+/**
+ * 서버 `FakeOcrClient.LINES`(윤동주 「새로운 길」 앞 네 줄, 저작권 만료)와 같은 글. 서버 응답처럼 줄은 `\n`, 단어는 공백.
+ * 표시 구간은 둘째 줄 전체(형광펜) — 미니앱이 "표시된 부분이 먼저 골라져 있는" B3 를 볼 수 있게
+ */
+const CAPTURE_LINE_1 = '내를 건너서 숲으로';
+const CAPTURE_LINE_2 = '고개를 넘어서 마을로';
+const CAPTURE_LINES = [CAPTURE_LINE_1, CAPTURE_LINE_2, '어제도 가고 오늘도 갈', '나의 길 새로운 길'];
+
+const captureErrorStatus: Record<string, number> = {
+  IMAGE_TOO_LARGE: 413,
+  CAPTURE_LIMIT_EXCEEDED: 429,
+  IMAGE_UNREADABLE: 400,
+  UPSTREAM_ERROR: 502,
+};
+
+const captureErrorMessage: Record<string, string> = {
+  IMAGE_TOO_LARGE: '이미지가 너무 큽니다 (10MB 또는 5천만 픽셀 초과).',
+  CAPTURE_LIMIT_EXCEEDED: '오늘 올릴 수 있는 사진 수(50장)를 넘었습니다.',
+  IMAGE_UNREADABLE: '이미지를 읽을 수 없습니다.',
+  UPSTREAM_ERROR: '글자 추출 서비스가 응답하지 않습니다.',
+};
+
+let nextCaptureId = 1;
+
+function buildFakeCapture(mode: FakeScenario['capture']): CaptureResponse {
+  const captureId = nextCaptureId++;
+  if (mode === 'empty') return { captureId, text: '', spans: [] };
+  const text = CAPTURE_LINES.join('\n');
+  if (mode === 'unmarked') return { captureId, text, spans: [] };
+  const start = CAPTURE_LINE_1.length + 1;
+  const spanText = CAPTURE_LINE_2;
+  const firstWordIndex = CAPTURE_LINE_1.split(' ').length;
+  const span: CaptureSpan = {
+    text: spanText,
+    start,
+    end: start + spanText.length,
+    firstWordIndex,
+    lastWordIndex: firstWordIndex + spanText.split(' ').length - 1,
+    marks: ['HIGHLIGHT'],
+  };
+  return { captureId, text, spans: [span] };
+}
 
 const FIRST_SAVED_QUOTE_ID = 201;
 const FIRST_MANUAL_BOOK_ID = 101;
@@ -475,6 +528,21 @@ export const fakeApi: ReadingApi = {
     const found = allQuotes(new Date()).find((s) => s.quote.id === quoteId);
     if (!found) throw notFound();
     store.deletedQuoteIds.add(quoteId);
+  },
+
+  async createCapture(image): Promise<CaptureResponse> {
+    await simulate();
+    if (image.size === 0) {
+      throw new ApiError(400, { code: 'IMAGE_UNREADABLE', message: '이미지를 읽을 수 없습니다.' });
+    }
+    const mode = store.scenario.capture;
+    const status = captureErrorStatus[mode];
+    if (status)
+      throw new ApiError(status, {
+        code: mode,
+        message: captureErrorMessage[mode] ?? '글자를 읽지 못했습니다.',
+      });
+    return buildFakeCapture(mode);
   },
 
   async searchBooks(query) {

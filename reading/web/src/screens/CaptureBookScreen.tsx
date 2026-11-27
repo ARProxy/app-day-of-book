@@ -1,5 +1,5 @@
 // B4 책 붙이기 — 시안 prototype.html 의 B4 를 따른다. 저장(POST /api/quotes)은 이 화면에서 일어난다.
-// 뒤로 ‹(B3m, 적던 문장 유지) · "문장 저장" / "어느 책의 문장이에요?" / 검색칸 "책 제목이나 지은이로 찾기" / "최근 책" 목록(누르면 저장)
+// 뒤로 ‹(B3 에서 왔으면 고른 조각을 유지한 B3, 아니면 적던 문장을 유지한 B3m) · "문장 저장" / "어느 책의 문장이에요?" / 검색칸 "책 제목이나 지은이로 찾기" / "최근 책" 목록(누르면 저장)
 // / 검색 중에는 결과 목록 + "찾는 책이 없으면 직접 적기" / "쪽수 (선택)" / 아래 "책 없이 저장할게요"
 import { css } from '@emotion/react';
 import { Button, ListRow, Loader, Text, TextButton } from '@toss/tds-mobile';
@@ -59,7 +59,7 @@ function readDraft(value: unknown): CaptureDraft | null {
   const v = value as Partial<CaptureDraft>;
   if (typeof v.text !== 'string' || v.text.trim().length === 0) return null;
   if (v.inputType !== 'MANUAL' && v.inputType !== 'PHOTO' && v.inputType !== 'SCREENSHOT') return null;
-  return { text: v.text, inputType: v.inputType };
+  return { text: v.text, inputType: v.inputType, select: v.select };
 }
 
 function parsePage(raw: string): number | null {
@@ -101,6 +101,11 @@ function BookPicker({ draft }: { draft: CaptureDraft }) {
   const search = useBookSearchQuery(debounced);
 
   const goBack = () => {
+    if (draft.select) {
+      // B3(문장 고르기)에서 왔으면 고른 조각을 유지한 B3 로 (시안 B4 의 뒤로 ‹ 는 B3)
+      navigate(routes.captureSelect, { state: draft.select, replace: true });
+      return;
+    }
     const state: CaptureWriteState = { text: draft.text };
     navigate(routes.captureWrite, { state, replace: true });
   };

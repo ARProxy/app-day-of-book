@@ -1,6 +1,6 @@
 // B1 입력 방법 고르기 — 시안 prototype.html 의 B1 을 따른다.
 // 뒤로 ‹(홈. A3 에서 왔으면 A3) · "문장 저장" / "어떻게 넣을까요?" / 사진으로 찍기 · 앨범에서 고르기 · 직접 쓰기 / "카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요."
-// 사진·앨범은 글자 추출(OCR, D-I7·D-I8)이 아직 없어 B2 에서 "준비 중"을 안내한다. 직접 쓰기만 끝까지 저장된다.
+// 사진·앨범은 B2(CapturePhotoScreen)에서 카메라·앨범을 열고 서버에 글자 추출을 맡긴다 (POST /api/captures, D-I32).
 import { useLocation, useNavigate } from 'react-router';
 import { MethodOptions, type MethodOption } from '../components/MethodOptions';
 import { ScreenHeader } from '../components/ScreenHeader';

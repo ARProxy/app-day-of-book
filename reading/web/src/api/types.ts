@@ -17,6 +17,35 @@ export interface BookSummary {
 /** 서버 enum InputType 과 같다: 종이책 사진 · 전자책 스크린샷 · 직접 입력 · 시작 묶음 문장을 내 문장으로 담음 */
 export type InputType = 'PHOTO' | 'SCREENSHOT' | 'MANUAL' | 'STARTER';
 
+/** 서버 enum MarkType: 형광펜 · 밑줄 */
+export type MarkType = 'HIGHLIGHT' | 'UNDERLINE';
+
+/**
+ * `POST /api/captures` 응답의 표시된 구간 후보 1개 (서버 CaptureResponse.Span).
+ * `text === CaptureResponse.text.substring(start, end)`. 줄을 넘으면 `\n`이 들어 있다
+ */
+export interface CaptureSpan {
+  text: string;
+  /** 전체 글에서의 시작 위치(포함) */
+  start: number;
+  /** 끝 위치(제외) */
+  end: number;
+  firstWordIndex: number;
+  lastWordIndex: number;
+  marks: MarkType[];
+}
+
+/**
+ * `POST /api/captures` 응답 (200, 서버 CaptureResponse). 이미지 1장 → OCR 전체 글 + 표시된 구간 후보 (B2 → B3).
+ * `text`는 줄을 `\n`, 단어를 공백으로 이은 전체 글. 표시가 없으면 `spans`는 빈 목록이고 B3가 전체 글만 보여 준다.
+ * 서버는 이미지도 글도 저장하지 않는다 — `captureId`는 통계 행 번호(문제 추적용)
+ */
+export interface CaptureResponse {
+  captureId: number;
+  text: string;
+  spans: CaptureSpan[];
+}
+
 /** `GET /api/books?query=` 결과의 책 1권 (서버 BookResponse). `id`를 글귀 저장에 보낸다 */
 export interface BookResponse {
   id: number;

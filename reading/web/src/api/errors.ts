@@ -21,6 +21,16 @@ export const apiErrorCodes = {
   bookConflict: 'BOOK_CONFLICT',
   badRequest: 'BAD_REQUEST',
   notifyTimeRequired: 'NOTIFY_TIME_REQUIRED',
+  /** `POST /api/captures` 413: 10MB 또는 5천만 픽셀 초과 */
+  imageTooLarge: 'IMAGE_TOO_LARGE',
+  /** `POST /api/captures` 429: 하루 50장 */
+  captureLimitExceeded: 'CAPTURE_LIMIT_EXCEEDED',
+  /** `POST /api/captures` 400: 빈 파일·지원하지 않는 형식·깨진 파일 */
+  imageUnreadable: 'IMAGE_UNREADABLE',
+  /** `POST /api/captures` 502: OCR 실패 */
+  upstreamError: 'UPSTREAM_ERROR',
+  /** 서버 응답이 제한 시간 안에 오지 않음 (클라이언트가 만든 코드, 서버에는 없다) */
+  timeout: 'CLIENT_TIMEOUT',
 } as const;
 
 export function isApiError(error: unknown, code?: string): error is ApiError {

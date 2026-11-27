@@ -369,6 +369,29 @@ reading-app/
 
 **시안과 다른 점**: 없음 (D4 상자·문구는 13절 그대로). **확인 못한 것**: 실제 서버에서 `DELETE /api/me` 뒤 같은 anonKey 교환이 `newUser: true` 로 오는지는 서버 테스트(backend)와 가짜 규칙으로만 맞췄다(하네스가 서버를 띄우지 않음). 토스 WebView 에서 localStorage 삭제가 즉시 반영되는지는 D-I5f 실기기 항목과 같다.
 
+## 17. 여덟 번째 조각(D-I32, 2026-11-28 08:00) 사진·스크린샷 입력 → `POST /api/captures` → B3 문장 고르기
+
+검증(컨테이너): `run build` 통과(번들 1,290.72 → **1,303.42kB**, gzip 415kB), `test` **118개** 통과(새 테스트: 사진 흐름 11, 조각 나누기 6, 앨범 어댑터 6, 클라이언트 멀티파트 3), `run lint`·`format:check` 통과. 12절의 "준비 중" 화면(D-I5c)이 사라져 **출시 품질 기준 3의 "준비 중" 예외가 코드에서 0곳**이다.
+
+**착수 전 대조 — `CaptureResponse`(서버 `capture/CaptureResponse.java`, backend-design.md 5절) vs 시안 B3**: 서버는 `{captureId, text, spans[]: {text, start, end, firstWordIndex, lastWordIndex, marks[]}}`, 시안 B3 는 "문장(`.sent`) 단위로 눌러 고르고 고른 것이 파랗게(`.picked`)". **어긋남 1**: 서버 구간은 "표시된 단어 묶음"이라 문장 경계와 다를 수 있다(문장 중간에서 시작·끝날 수 있고, 줄을 넘어 `\n`을 포함). **어긋남 2**: 시안 메모의 "손가락으로 끌어서 범위 정하기"·"고른 뒤 글자 고치기"는 서버 응답에 좌표가 없고(단어 좌표는 저장·반환 안 함) B3 에 입력칸도 없다. inbox 에 올리지 않고 아래처럼 처리했다(되돌리기 쉬운 쪽, 보고에 적음).
+
+| 항목 | 시안·설계 | 구현 | 이유 |
+| --- | --- | --- | --- |
+| B2 진입 | B1 에서 사진·스크린샷을 누르면 B2 "글자를 읽고 있어요" + 사진 자리 + "몇 초면 끝나요." + "다 읽었어요 (시안용)" + "직접 쓸게요" | B2(`CapturePhotoScreen`)에 들어오면 **바로 카메라(`sdk/camera.ts`) 또는 앨범(`sdk/album.ts`, 새 파일)을 연다** → 받은 사진을 `Blob` 으로 `POST /api/captures` → 응답을 `location.state` 로 B3 에 넘기며 `replace` 이동. 고르는 동안은 "사진을 고르고 있어요 / 사진을 고르면 글자를 읽어 와요.", 올리는 동안은 시안 문구 "글자를 읽고 있어요 / 몇 초면 끝나요."와 움직이는 읽기 선. **"다 읽었어요 (시안용)" 버튼은 없다**(시안 전용, 읽기가 끝나면 저절로 B3) | 시안 B2 메모 "시안에서는 버튼으로 다음 화면에 간다". 사진 자체는 화면에 그리지 않는다(저장·표시 안 함, 3절 제약 5) |
+| B2 안 될 때 | 시안 메모 "실패하면 직접 쓰기로" | 그 자리에서 제목 + 이유(`role="alert"`) + 버튼: 권한 거부·실패·413·400·502·10초 초과 → **"다시 시도" + "직접 쓸게요"**, 토스 앱 밖·구버전·하루 50장 초과(429) → **"직접 쓸게요"만**(다시 시도해도 같은 결과). 앨범에서 고르지 않고 닫으면(SDK 빈 배열) **B1 로 돌아감**. 뒤로 ‹ 는 항상 B1 | 품질 기준 2·4. 오류 코드는 `apiErrorCodes` 로만 분기해 화면에 영어 코드가 안 보인다. 10초 제한은 `AbortSignal.timeout(CAPTURE_TIMEOUT_MS)` → `ApiError(code: CLIENT_TIMEOUT)`(클라이언트 전용 코드) |
+| B3 조각 단위 | 시안은 문장(`.sent`) 단위 | **`lib/captureSegments.ts`**: 자르는 자리 = 문장 끝 부호(`. ? ! 。 ！ ？ …` + 닫는 따옴표) 뒤 ∪ 줄바꿈 ∪ **구간(span)의 시작·끝**. 구간 안에 들어 있는 조각은 처음부터 골라져 있다(`marked`). 조각을 누르면 토글(`aria-pressed`), 고른 조각은 시안 `.picked` 색 | 어긋남 1 흡수: 구간이 문장 중간에서 시작해도 그 경계에서 조각이 갈려 "표시된 부분만" 골라진 채 시작하고, 사용자는 앞뒤 조각을 눌러 문장 끝까지 넓힌다(서버 설계 6.4절 "문장 끝까지 넓히는 것은 사용자 몫") |
+| B3 안내 문구 | "파랗게 칠해진 문장이 고른 문장이에요. 실제 앱은 손가락으로 끌어서 범위를 정하고, 고른 뒤 글자를 고칠 수 있어요." | 앞 문장은 그대로, 뒷부분은 상태에 따라 "밑줄이나 형광펜 부분을 먼저 골라 두었어요." / "표시된 부분을 찾지 못해 직접 골라 주세요." / 2,000자 초과 시 "…조각을 조금 줄여 주세요." | 시안 뒷문장은 시안 설명문(미구현 기능 서술)이라 그대로 두면 거짓 문구가 된다. **끌어서 범위 정하기와 B3 안 글자 고치기는 만들지 않았다** — 고친 글자는 저장 뒤 D2 "문장 고치기"(13절)로 할 수 있다. 디자이너·대표 확인 후보(8.4절에 더하지 않고 여기만 적음) |
+| B3 빈 상태 | 시안 없음 | 글자를 하나도 못 읽으면(`text` 비어 있음) "글자를 읽지 못했어요 / 글자가 또렷하게 나오게 다시 찍거나, 직접 쓸 수 있어요." + "다시 찍기"(B1) + "직접 쓸게요"(B3m). 구간이 없으면(`spans: []`) 모두 안 골라진 채 "다음" 비활성 | 품질 기준 4 |
+| B3 → B4, B4 뒤로 ‹ | 시안: B3 "다음" → B4, B4 뒤로 ‹ 는 B3 | 같음. `CaptureDraft.select`(글자 추출 결과 + 고른 조각 번호)를 B4 로 넘기고, B4 뒤로 ‹ 는 그것으로 **고른 상태를 유지한 B3** 로 `replace`. 직접 쓰기에서 왔으면 12절대로 B3m. `inputType` 은 카메라 `PHOTO`, 앨범 `SCREENSHOT` | 12절 "B4 뒤로는 B3m" 은 B3 가 없던 때의 임시 조치였다 → 시안대로 되돌림 |
+| B3 뒤로 ‹ | 시안: B1 | 같음(B1, `replace`). B2 로 돌아가면 카메라가 다시 열리므로 B2 는 이력에서 `replace` 로 지운다 | 품질 기준 2 |
+| 가짜 모드(브라우저 시연·테스트) | — | **`fake/fakeImage.ts`**: 토스 앱 밖에서는 SDK 가 없어 카메라·앨범을 못 열므로 1×1 JPEG 를 바로 돌려주는 가짜 카메라·앨범(`fakeImagePick.outcome` 으로 취소·거부·미지원·실패 흉내). **`fakeApi.createCapture`**: 서버 `FakeOcrClient` 와 같은 윤동주 「새로운 길」 네 줄, 둘째 줄이 형광펜 구간(`FakeScenario.capture`: `marked`/`unmarked`/`empty`/오류 코드). 전환점은 `lib/imageFlow.ts`(`resolveApiMode()==='fake'` 이면 가짜 deps) — `lib/notificationFlow.ts` 와 같은 방식 | 백로그 D-I32 "가짜 서버·MSW 없이 `src/api/` 어댑터 + 테스트용 가짜". 가짜 모드에서 B1→B2→B3→B4→B5→홈이 끝까지 눌린다 |
+| 서버 호출 | 설계 3절 제약 2: `fetch(dataUri).then(r => r.blob())` | `imageToBlob()`(D-I5a, `atob`) → `FormData.append('image', blob, 'capture')`. `client.ts send()` 가 **FormData 일 때는 `Content-Type` 을 넣지 않는다**(브라우저가 boundary 를 붙여야 함 — 넣으면 415) | 테스트 `client.test.ts` 가 Content-Type 없음·`image` 파트·`AbortSignal` 을 확인 |
+| 권한 묻는 시점 | 2절 표: B1 에서 누른 직후, 그 전에 안내 1줄 | B1 아래 "카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요."(시안 B1 문구, D-I5c 부터 있음)가 그 안내다. 설계의 "사진은 저장하지 않아요" 1줄은 **넣지 않았다**(시안 B1 에 없는 문구, 품질 기준 1) | 디자이너 확인 후보: 권한 창 전에 "사진은 저장하지 않아요"를 시안에 넣을지 |
+
+**앨범 어댑터(`sdk/album.ts`)의 근거**: SDK 3.11.0 타입 정의(2026-11-28 node_modules 확인)에서 최상위 `fetchAlbumItems` 는 `@deprecated`, `Device.getAlbumItems({types, maxCount, maxWidth, base64})` → `AlbumItemResponse[]`, "취소하면 빈 배열", `isSupported()`, `@since Toss 5.261.0`. 공식 album 문서(2026-11-23 확인)의 에러 `NOT_ALLOWED`·`UNSUPPORTED_APP_VERSION` 을 코드로 받고, `PermissionError` 인스턴스도 권한 거부로 본다 — **어느 쪽으로 오는지는 확인 못함**(둘 다 처리). `maxWidth` 2000(3절 제약 1·S3 유지).
+
+**확인 못한 것(실기기)**: (1) 토스 앱에서 `Device.openCamera`·`Device.getAlbumItems` 의 `dataUri` 접두사 유무(S16, 어댑터가 둘 다 처리) (2) 앨범 권한 거부가 `PermissionError` 인지 `code: NOT_ALLOWED` 인지 (3) 실제 서버에 2,000px 사진을 올렸을 때 10초 안에 응답이 오는지(서버 OCR 은 아직 가짜) (4) B2 의 움직이는 읽기 선(`@emotion/react keyframes`)이 토스 WebView 에서 그려지는지 (5) B3 조각 버튼(`display: inline` button)의 터치 반응과 긴 글(수백 조각)의 성능 — jsdom 에서만 확인. `reading/tech/device-check.md` 에 이 조각 항목은 **아직 더하지 않았다**(다음 프론트 조각 또는 D-I5f 갱신 때).
+
 ## 9. 출처 (2026-11-23 확인. ★ 표시는 D-E1a에서 2026-11-24에, ☆ 표시는 D-E1b에서 2026-11-25에 다시 열어 원문 확인)
 
 - ☆ 외부 URL 열기 https://developers-apps-in-toss.toss.im/documentation/common/screen/open-url (`openURL(url: string): Promise<any>`, web-framework import. 최소 버전 없음)

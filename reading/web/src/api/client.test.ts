@@ -189,3 +189,79 @@ describe('실제 서버 클라이언트의 세션 처리', () => {
     expect(server.calls.map((c) => c.authorization)).toEqual([null]);
   });
 });
+
+describe('POST /api/captures (D-I32)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    clearSession();
+    storeSession('cap');
+  });
+
+  it('이미지를 multipart/form-data 의 image 파트로 보내고, JSON Content-Type 을 억지로 넣지 않는다', async () => {
+    let received: {
+      contentType: string | null;
+      body: unknown;
+      signal: AbortSignal | null | undefined;
+    } | null = null;
+    const fetchImpl: typeof fetch = async (_input, init) => {
+      received = {
+        contentType: new Headers(init?.headers).get('Content-Type'),
+        body: init?.body,
+        signal: init?.signal,
+      };
+      return new Response(JSON.stringify({ captureId: 7, text: '가. 나.', spans: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+    const api = createServerApi('https://api.example.test', {
+      fetch: fetchImpl,
+      sessionDeps: sessionDeps(['cap']),
+    });
+
+    const result = await api.createCapture(new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }));
+
+    expect(result).toEqual({ captureId: 7, text: '가. 나.', spans: [] });
+    expect(received).not.toBeNull();
+    const call = received!;
+    // 브라우저가 boundary 를 붙인 multipart 를 넣도록 우리는 Content-Type 을 정하지 않는다
+    expect(call.contentType).toBeNull();
+    expect(call.body).toBeInstanceOf(FormData);
+    const part = (call.body as FormData).get('image');
+    expect(part).toBeInstanceOf(Blob);
+    expect((part as Blob).size).toBe(3);
+    expect(call.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('제한 시간이 끝나 fetch 가 TimeoutError 를 던지면 CLIENT_TIMEOUT ApiError 로 바꾼다', async () => {
+    const fetchImpl: typeof fetch = async () => {
+      throw new DOMException('timed out', 'TimeoutError');
+    };
+    const api = createServerApi('https://api.example.test', {
+      fetch: fetchImpl,
+      sessionDeps: sessionDeps(['cap']),
+    });
+
+    await expect(api.createCapture(new Blob([new Uint8Array([1])]))).rejects.toMatchObject({
+      name: 'ApiError',
+      code: 'CLIENT_TIMEOUT',
+    });
+  });
+
+  it('서버 오류 본문의 코드를 그대로 전한다 (413 IMAGE_TOO_LARGE)', async () => {
+    const fetchImpl: typeof fetch = async () =>
+      new Response(JSON.stringify({ code: 'IMAGE_TOO_LARGE', message: '너무 큽니다' }), {
+        status: 413,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    const api = createServerApi('https://api.example.test', {
+      fetch: fetchImpl,
+      sessionDeps: sessionDeps(['cap']),
+    });
+
+    await expect(api.createCapture(new Blob([new Uint8Array([1])]))).rejects.toMatchObject({
+      status: 413,
+      code: 'IMAGE_TOO_LARGE',
+    });
+  });
+});

@@ -1,5 +1,5 @@
 // 화면 주소. 딥링크 `intoss://{appName}/today?quoteId=` 가 `/today` 로 들어오는지는 토스 앱 QR 테스트로 확인한다 (frontend-stack.md S5).
-import type { InputType, QuoteSummary } from '../api/types';
+import type { CaptureResponse, InputType, QuoteSummary } from '../api/types';
 
 export const routes = {
   home: '/',
@@ -8,7 +8,8 @@ export const routes = {
   timeline: '/today/timeline', // C3 N주 전의 나
   done: '/today/done', // C4 오늘 끝
   capture: '/capture', // B1 입력 방법 고르기
-  capturePhoto: '/capture/photo', // B2 사진·스크린샷 (준비 중 안내)
+  capturePhoto: '/capture/photo', // B2 사진·스크린샷 → 글자 추출 (POST /api/captures)
+  captureSelect: '/capture/select', // B3 문장 고르기 (글자 추출 결과에서 남길 조각을 누른다)
   captureWrite: '/capture/write', // B3m 직접 쓰기
   captureBook: '/capture/book', // B4 책 붙이기 (여기서 저장)
   captureDone: '/capture/done', // B5 저장 완료
@@ -49,15 +50,26 @@ export interface CapturePhotoState {
   source: 'camera' | 'album';
 }
 
+/**
+ * B2 → B3: 글자 추출 결과. React 상태(location.state)에만 두고 localStorage 등에 쓰지 않는다 (frontend-stack.md 3절 제약 5).
+ * `picked` 는 B4 에서 뒤로 ‹ 로 돌아올 때 고른 조각을 유지하기 위한 것(조각 번호). 없으면 표시된 구간이 골라진다
+ */
+export interface CaptureSelectState {
+  capture: CaptureResponse;
+  inputType: Extract<InputType, 'PHOTO' | 'SCREENSHOT'>;
+  picked?: number[];
+}
+
 /** B3m 로 돌아올 때 적던 문장을 유지한다 (B4 뒤로 ‹) */
 export interface CaptureWriteState {
   text: string;
 }
 
-/** B3m → B4: 저장할 문장 */
+/** B3·B3m → B4: 저장할 문장. `select` 가 있으면 B3(문장 고르기)에서 왔고 B4 의 뒤로 ‹ 는 그 상태로 B3 에 돌아간다 */
 export interface CaptureDraft {
   text: string;
   inputType: InputType;
+  select?: CaptureSelectState;
 }
 
 /** B4 → B5: 저장된 글귀 */

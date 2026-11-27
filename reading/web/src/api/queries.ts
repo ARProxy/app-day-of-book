@@ -70,6 +70,16 @@ export function useQuoteQuery(quoteId: number | null) {
   });
 }
 
+/**
+ * B2 사진·스크린샷 → 글자 추출 (`POST /api/captures`). 응답(전체 글 + 구간 후보)은 B3 로 넘기는 화면 상태에만 두고
+ * 캐시·localStorage 에 쓰지 않는다 (frontend-stack.md 3절 제약 5: 이미지와 OCR 글은 React 상태에만)
+ */
+export function useCaptureMutation() {
+  return useMutation({
+    mutationFn: (image: Blob) => api.createCapture(image),
+  });
+}
+
 /** B4 최근 책. 저장 직후 바뀌므로 열 때마다 새로 받는다 */
 export function useRecentBooksQuery() {
   return useQuery({

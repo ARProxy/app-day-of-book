@@ -8,12 +8,13 @@
 
 import { fakeApi } from '../fake/fakeApi';
 import { apiBaseUrl, resolveApiMode } from './config';
-import { ApiError } from './errors';
+import { ApiError, apiErrorCodes } from './errors';
 import { ensureSession, getSessionToken, invalidateSession, type SessionDeps } from './session';
 import type {
   ApiErrorBody,
   BookListResponse,
   BookQuotesResponse,
+  CaptureResponse,
   HomeResponse,
   MeResponse,
   MyBooksResponse,
@@ -47,6 +48,13 @@ export interface ReadingApi {
   postReflection(quoteId: number, request: ReflectionRequest): Promise<ReflectionResult>;
   /** C3·D2 문장 + 생각 타임라인 (`GET /api/quotes/{id}`) */
   getQuote(quoteId: number): Promise<QuoteDetailResponse>;
+  /**
+   * B2 사진·스크린샷 → 글자 추출 (`POST /api/captures`, `multipart/form-data`의 `image` 파트 1장).
+   * 응답은 전체 글 + 표시된 구간 후보(B3). 서버는 이미지·글을 저장하지 않는다. 제한 시간 10초(backend-design.md 6.4절)를
+   * 넘기면 `ApiError(code: CLIENT_TIMEOUT)` — 화면은 "직접 쓸게요"를 보인다 (frontend-stack.md 3절 제약 4).
+   * 오류: 413 IMAGE_TOO_LARGE · 429 CAPTURE_LIMIT_EXCEEDED · 400 IMAGE_UNREADABLE · 502 UPSTREAM_ERROR
+   */
+  createCapture(image: Blob): Promise<CaptureResponse>;
   /** B4 책 검색 (`GET /api/books?query=`). 빈 검색어는 서버가 400 이므로 화면이 먼저 거른다 */
   searchBooks(query: string): Promise<BookListResponse>;
   /** B4 최근 책 — 내 글귀가 최근에 붙은 순 5권 (`GET /api/books/recent`) */
@@ -85,6 +93,12 @@ export { resolveApiMode, type ApiMode } from './config';
 /** 서버가 세션을 모를 때(만료·탈퇴) 주는 오류 코드 (BearerAuthFilter) */
 const UNAUTHORIZED = 401;
 
+/** `POST /api/captures` 제한 시간. 서버 설계 6.4절 "동기 호출, 제한 시간 10초"와 같다 */
+export const CAPTURE_TIMEOUT_MS = 10_000;
+
+/** 멀티파트 요청의 파트 이름 (서버 CaptureController `@RequestPart("image")`) */
+const CAPTURE_IMAGE_PART = 'image';
+
 /**
  * 실제 서버 구현. 테스트가 `fetch` 와 세션 의존성을 바꿔 끼울 수 있게 내보낸다.
  * 모든 요청은 (1) 세션 토큰이 없으면 먼저 받고 (2) `Authorization: Bearer` 를 붙여 보내고
@@ -104,7 +118,8 @@ export function createServerApi(
   async function send(path: string, init: RequestInit | undefined, token: string | null): Promise<Response> {
     const headers = new Headers(init?.headers);
     headers.set('Accept', 'application/json');
-    if (init?.body) headers.set('Content-Type', 'application/json');
+    // FormData 는 브라우저가 boundary 를 붙인 multipart Content-Type 을 직접 넣는다 — 우리가 정하면 boundary 가 빠져 415 가 난다
+    if (init?.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
     if (token) headers.set('Authorization', `Bearer ${token}`);
     return doFetch(`${base}${path}`, { ...init, headers });
   }
@@ -113,11 +128,23 @@ export function createServerApi(
     if (!getSessionToken()) await session();
 
     const sentWith = getSessionToken();
-    let res = await send(path, init, sentWith);
-    if (res.status === UNAUTHORIZED) {
-      if (sentWith) invalidateSession(sentWith);
-      const outcome = await session();
-      if (outcome.status === 'ready') res = await send(path, init, getSessionToken());
+    let res: Response;
+    try {
+      res = await send(path, init, sentWith);
+      if (res.status === UNAUTHORIZED) {
+        if (sentWith) invalidateSession(sentWith);
+        const outcome = await session();
+        if (outcome.status === 'ready') res = await send(path, init, getSessionToken());
+      }
+    } catch (error) {
+      // `init.signal` 의 제한 시간이 끝나면 fetch 가 AbortError/TimeoutError 를 던진다 → 화면이 분기할 수 있는 ApiError 로 바꾼다
+      if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+        throw new ApiError(0, {
+          code: apiErrorCodes.timeout,
+          message: '서버 응답이 제한 시간을 넘었습니다.',
+        });
+      }
+      throw error;
     }
 
     if (!res.ok) {
@@ -139,6 +166,16 @@ export function createServerApi(
         body: JSON.stringify(body),
       }),
     getQuote: (quoteId) => request<QuoteDetailResponse>(`/api/quotes/${quoteId}`),
+    createCapture: (image) => {
+      const form = new FormData();
+      // 파일 이름은 서버가 쓰지 않지만 멀티파트 파일 파트가 되려면 있어야 한다 (이름이 없으면 폼 필드로 간다)
+      form.append(CAPTURE_IMAGE_PART, image, 'capture');
+      return request<CaptureResponse>('/api/captures', {
+        method: 'POST',
+        body: form,
+        signal: AbortSignal.timeout(CAPTURE_TIMEOUT_MS),
+      });
+    },
     searchBooks: (query) => request<BookListResponse>(`/api/books?query=${encodeURIComponent(query.trim())}`),
     getRecentBooks: () => request<RecentBooksResponse>('/api/books/recent'),
     createQuote: (body) =>

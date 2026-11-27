@@ -5,6 +5,7 @@ import { CaptureBookScreen } from '../screens/CaptureBookScreen';
 import { CaptureDoneScreen } from '../screens/CaptureDoneScreen';
 import { CaptureMethodScreen } from '../screens/CaptureMethodScreen';
 import { CapturePhotoScreen } from '../screens/CapturePhotoScreen';
+import { CaptureSelectScreen } from '../screens/CaptureSelectScreen';
 import { CaptureWriteScreen } from '../screens/CaptureWriteScreen';
 import { DoneScreen } from '../screens/DoneScreen';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -33,6 +34,7 @@ export function AppRoutes() {
       <Route path={routes.done} element={<DoneScreen />} />
       <Route path={routes.capture} element={<CaptureMethodScreen />} />
       <Route path={routes.capturePhoto} element={<CapturePhotoScreen />} />
+      <Route path={routes.captureSelect} element={<CaptureSelectScreen />} />
       <Route path={routes.captureWrite} element={<CaptureWriteScreen />} />
       <Route path={routes.captureBook} element={<CaptureBookScreen />} />
       <Route path={routes.captureDone} element={<CaptureDoneScreen />} />
