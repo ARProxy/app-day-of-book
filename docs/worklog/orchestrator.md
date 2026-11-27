@@ -140,3 +140,9 @@
 - **한 일과 결정**: PM 선정 → backend 구현 → Codex 리뷰 시도(로그인 전, 종료 코드 3) → reviewer 대체 승인 → PM 백로그 갱신 → 보고. 항목을 남긴 역할: pm, backend, reviewer, orchestrator. 비평가는 문서 작업이 아니라 호출하지 않았다.
 - **문제와 해결**: `git check-ignore`를 오케스트레이터도 실행할 수 없어(허용 목록 밖) reviewer의 읽기·Glob 확인으로 대체했다.
 - **인계**: 다음 D-I27(devops)
+
+
+## 2026-11-27 10:00 · D-I27
+- PM이 D-I27(compose 인증서 볼륨) 선정 → devops 구현 → critic 승인. 서버 코드 변경이 없어 Codex 리뷰는 생략(보고서에 사유 기록)
+- 비평의 비차단 지적(compose 54행 주석)은 직접 고침. PM이 백로그 갱신
+- 항목을 남긴 역할: pm, devops, critic, orchestrator. reviewer는 호출하지 않아 항목 없음

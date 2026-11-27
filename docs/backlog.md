@@ -27,7 +27,7 @@
 2. (done) D-I12. D-I11은 대표·critic 확인 뒤
 3. (done) D-R4c
 4. (done) D-E1b
-5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26 done) **다음: D-I27(devops, compose 볼륨)** → D-I7. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
+5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26, D-I27 done) **다음: D-I7을 S 조각으로 쪼개 첫 조각(backend; 예: 합성 이미지 생성 도우미 + 형광 영역 감지)** → 나머지 조각(밑줄, 단어 상자 겹침) → D-I8. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
 6. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend, 직전이 그 밖이라 구현 차례, 첫 조각 1순위). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속). **첫 조각: 뼈대 + 홈(D1) + 가짜 데이터 모듈 + API 한 파일.** 카메라 어댑터(`src/sdk/camera.ts`)는 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있으므로 접두사 유무를 둘 다 처리하고 테스트 2건을 둔다 (frontend-stack.md S16)
 9. (done) D-I6. 후속 D-I25(대표가 compose up 1회 실행)
 10. **D-E3** 인프라 구성과 비용 (devops)
@@ -36,6 +36,9 @@
 13. **C-R1**, **C-R2**, **D-R5** (후순위 리서치)
 
 ## PM 메모
+
+- 2026-11-27 10:00 (D-I27 완료, 비평가 승인): compose에 certs 볼륨과 real 설정 주석 예시 추가, `infra.md`·`toss-connect.md` 일치. 서버 코드 변경이 없어 Codex 리뷰는 생략했다. 미확인: fake/real 실제 기동(D-I25, 대표 실행 대기). 선택 후속: 주석의 `:?` 필수 치환. 새 질문은 올리지 않았다(열린 질문 3개). 다음: D-I7을 S 조각으로 쪼개 첫 조각 선정 → D-I8. 대표 실기기 피드백이 들어오면 그것이 먼저.
+- 2026-11-27 10:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(템플릿·README뿐). 대표의 "출시 우선, 구현만" 순서에 따라 D-I27(devops, S)을 in_progress로 바꿨다. 이유: 선행(D-I24, D-I26)이 끝났고 real 설정으로 토스에 연결하려면 compose가 인증서 볼륨을 마운트해야 한다(실기기 확인 7·8번 선행). 다음: D-I7을 S 조각으로 쪼개 선정(M이라 그대로 못 고름). 새 질문은 올리지 않았다.
 
 - 2026-11-27 08:00 (D-I26 완료, reviewer 대체 승인): `.gitignore` 인증서 패턴과 real 컨텍스트 기동 테스트 4개 추가, 서버 테스트 109개 통과. 비차단 메모는 D-I26 행에 적었다(`git check-ignore` 출력 미확인은 대표나 허용목록 추가 시 확인). inbox 열린 질문이 3개라 새 질문은 올리지 않았다. 다음: **D-I27**(devops, compose 볼륨) → D-I7 쪼개기. 대표 실기기 피드백이 들어오면 그것이 먼저.
 - 2026-11-27 08:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음. 대표의 "출시 우선, 구현만" 순서에 따라 D-I26(backend, S)을 in_progress로 바꿨다. 이유: 실제 토스 연결 전에 인증서 파일이 git에 올라가는 사고를 막는 것과 real 설정 기동 검증이 D-I27·실기기 확인 7·8번의 선행이다. 다음: D-I27(devops) → D-I7 쪼개기. 새 질문은 올리지 않았다.
@@ -215,7 +218,7 @@
 | D-I23 | (작은 정리, D-I21 후속) `reading/web/src/lib/notificationAsk.ts`의 `clearNotificationAsked` 주석 "테스트용"이 실제로는 운영(탈퇴·초기화 흐름)에서도 쓰이므로 운영 사용에 맞게 고친다. 별도 조각으로 띄우지 않고 다음 프론트 조각에 끼워 넣는다. 완료 조건: 주석 수정, build·test·lint 통과 | frontend | S | D-I21 | done (2026-11-27, D-I5f에 끼워 처리, build·test 93개·lint 통과) |
 | D-I24 | (후보, D-I5f 후속) 서버 `TossUserClient` 실제 구현의 선행 정리: 현재 fake뿐이라 `createAnonymousKeyAuthCode` 교환(device-check 7·8번)을 실기기로 볼 수 없다. 인터페이스 뒤에 실제 호출 클래스(mTLS 인증서 주입 지점, 설정값, 실패 처리)를 설계대로 만들고 가짜 서버로 테스트한다. 실제 키·인증서 연결은 대표와 함께. 완료 조건: 구현체 + 테스트, `server-gradle.sh test` 통과, 대표가 할 연결 절차를 `reading/tech/`에 적는다 | backend | S | D-I5f | done (2026-11-27, Codex 로그인 전이라 reviewer 대체 승인, 서버 테스트 105개 통과. `RealTossUserClient`·`TossProperties`·`TossUnavailableException` + 테스트, 연결 절차는 `reading/tech/toss-connect.md`. 미확인: 실제 인증서·실제 토스 서버 호출은 안 함(대표와 함께), real 프로필 전체 스프링 컨텍스트 기동은 테스트 안 함 → D-I26. 후속: D-I26, D-I27) |
 | D-I26 | (D-I24 후속) ① 루트 `.gitignore`에 `reading/infra/certs/`와 `*.key`·`*.crt`·`*.pem` 패턴 추가(확인 결과 `.env`는 막혀 있으나 certs 패턴은 없었음. `toss-connect.md` 2.1절 4번이 이 확인을 기다림) ② `app.toss.user-client=real`+SSL 번들(테스트용 자체 서명 PEM 또는 번들 모의)로 **스프링 컨텍스트가 실제로 뜨는** 테스트 1개, 번들 없으면 컨텍스트 기동 실패 테스트 1개(지금은 `buildRestClient` 단위 테스트만 있음). 완료 조건: `git check-ignore -v reading/infra/certs/x.key`가 규칙을 가리킴, 테스트 통과, `server-gradle.sh test` 통과, 테스트용 키는 저장소에 커밋하지 않거나 테스트 안에서 생성 | backend(+devops 확인) | S | D-I24 | done (2026-11-27, Codex 로그인 전이라 reviewer 대체 승인. `.gitignore` certs·*.key·*.crt·*.pem 추가, real 컨텍스트 기동 테스트 4개, 서버 테스트 109개 통과. 비차단 메모: keytool -storepass 인자 노출, 기동 실패 테스트가 느려지면 ApplicationContextRunner로 축소, `git check-ignore -v` 실제 출력은 허용목록 밖이라 미실행) |
-| D-I27 | (D-I24 후속, D-E3와 합침 가능) `docker-compose.yml` server 서비스에 `./certs:/certs:ro` 볼륨과 real 설정용 환경 변수 주석 예시를 넣는다. `toss-connect.md` 2.2절이 devops 몫으로 남김. 완료 조건: compose 파일 변경 + `infra.md`·`toss-connect.md` 일치, 인증서 없이도 기본(fake)은 그대로 기동 | devops | S | D-I24, D-I26 | todo |
+| D-I27 | (D-I24 후속, D-E3와 합침 가능) `docker-compose.yml` server 서비스에 `./certs:/certs:ro` 볼륨과 real 설정용 환경 변수 주석 예시를 넣는다. `toss-connect.md` 2.2절이 devops 몫으로 남김. 완료 조건: compose 파일 변경 + `infra.md`·`toss-connect.md` 일치, 인증서 없이도 기본(fake)은 그대로 기동 | devops | S | D-I24, D-I26 | done (2026-11-27, 비평가 승인, 서버 코드 변경 없어 Codex 리뷰 생략. compose 54행 주석은 비평 지적대로 오케스트레이터가 고침. 후속: 주석의 `:?` 필수 치환은 선택 사항, fake/real 실제 기동은 D-I25 대표 실행 대기) |
 | D-I22 | (후보) TDS Mobile 번들 축소 방법 조사: 번들 1,290kB 중 TDS가 1,217kB. 가져오는 컴포넌트 범위·트리 셰이킹·앱인토스 번들 크기 제한 여부를 확인한다. 완료 조건: 결과와 권고를 `reading/tech/frontend-stack.md`에 적는다 (코드 변경은 별도 작업) | frontend | S | D-I5e | todo (후순위, 출시 심사 전에 필요하면 올림) |
 | D-I14 | 저장 당일 첫 생각 허용 (D-I5c 후속): 서버 `ReflectionService`가 저장 당일 생각을 `409 QUOTE_NOT_DUE`로 막는데, 저장 직후 "첫 생각 남기기"를 허용해야 화면 흐름과 맞다. D-I5e(세션·실제 API 연결) 전에 필요. 완료 조건: 저장 당일 첫 생각이 201로 저장되는 테스트, 이후 단계 간격은 그대로인 테스트, `backend-design.md` 5절 반영, `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` 통과 | backend | S | D-I5c | done (2026-11-26, Codex 로그인 전이라 reviewer 대체 승인, 서버 테스트 86개 통과. 수용: 첫 생각 동시 요청 경합은 MVP에서 받아들임) |
 | D-E6 | (디자이너 확인 후보) B4 "직접 적기" 화면 UI 점검: 시안과 구현이 같은지, 하단 고정 버튼·글자 수·붙여넣기 안내가 TDS 기준에 맞는지 정한다. 완료 조건: 확인 결과와 고칠 점을 `reading/design/`에 짧게 남긴다 | designer | S | D-I5c | todo (후순위) |

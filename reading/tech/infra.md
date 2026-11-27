@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | `reading/infra/docker-compose.yml` | 로컬에서 MySQL 9.7 + 서버를 한 번에 띄운다 | 대표(로컬 확인), 미니앱 개발 시 API 상대 |
 | `reading/infra/example.env` | compose가 읽는 `.env`의 본보기. `.env`는 커밋되지 않는다 | 대표 |
+| `reading/infra/certs/` | 토스 mTLS 인증서(PEM) 자리. 서버 컨테이너의 `/certs`에 읽기 전용으로 마운트. `.gitkeep`만 커밋되고 안의 파일은 `.gitignore`가 막는다 (D-I27) | 대표(인증서 발급 뒤), [toss-connect.md](toss-connect.md) 2.2절 |
 | `reading/server/Dockerfile` | 서버 이미지. build(JDK 25) → extract(레이어) → runtime(JRE 25, 비루트) | compose, CI, 나중에 ECR·EC2 |
 | `reading/server/.dockerignore` | 빌드 컨텍스트에서 `build/`, `.gradle/` 등을 뺀다 | docker build |
 | `.github/workflows/server-ci.yml` | GitHub Actions: 서버 테스트 → 이미지 빌드 확인. **push·배포 없음** | 저장소를 GitHub에 올린 뒤 |
@@ -61,6 +62,7 @@ docker compose -f reading/infra/docker-compose.yml down -v
 - **문자셋·콜레이션을 서버 명령줄로 고정**(`utf8mb4`, `utf8mb4_0900_ai_ci`)해 V1 스키마와 같게 했다.
 - **DB 데이터는 named volume(`mysql-data`)** 에 남는다. `down -v`를 해야 지워진다. 하네스 테스트(`server-gradle.sh`)는 반대로 tmpfs를 써서 매번 비운다.
 - **서버 메모리 한도 768 MB**, JVM 힙은 그 75%(Dockerfile의 `JAVA_TOOL_OPTIONS`). 작은 EC2(1 GB 급)와 비슷한 조건에서 미리 본다. 실제 인스턴스 크기는 D-E3 비용표에서 정한다.
+- **인증서 폴더 `./certs`를 `/certs:ro`로 마운트**한다 (D-I27). 기본(fake)에서는 `.gitkeep`만 있는 빈 폴더라 영향이 없고, real로 바꿀 때 콘솔에서 받은 PEM을 여기에 풀고 `environment`의 주석 세 줄을 푼다 — 절차는 [toss-connect.md](toss-connect.md) 2.2절. 환경 변수를 주석으로 둔 이유: compose의 `.env`는 컨테이너에 자동 전달되지 않아 `environment`에 적어야 하는데, fake일 때 빈 값으로 넘기면 Spring이 빈 PEM 번들을 만들려 해 기동이 깨질 수 있다 (추정: 시험하지 않음). 호스트 폴더가 없어도 compose가 만들어 주지만 Linux에서는 root 소유가 되므로 `.gitkeep`으로 항상 두었다.
 - compose 프로젝트 이름은 `reading`이라 컨테이너는 `reading-mysql-1`, `reading-server-1`로 뜬다. 하네스 테스트 컨테이너(`fold8-test-mysql`, 네트워크 `fold8-test-net`)와 이름·네트워크가 겹치지 않는다. 단 **포트 3306은 compose의 MySQL만 호스트에 연다**(하네스 것은 포트를 열지 않음)라 충돌 없다.
 
 ## 3. 컨테이너 이미지 (`reading/server/Dockerfile`)
@@ -100,7 +102,7 @@ docker run --rm -p 127.0.0.1:8080:8080 \
 | `SPRING_DATASOURCE_URL` | JDBC 주소 | `jdbc:mysql://mysql:3306/reading` | RDS 엔드포인트 |
 | `SPRING_DATASOURCE_USERNAME` / `_PASSWORD` | DB 계정 | `reading` / `.env` | Parameter Store SecureString |
 | `APP_TOSS_USER_CLIENT` | 토스 사용자 식별 구현 `fake`/`real` | `fake` | `real` (mTLS 인증서는 Parameter Store, D-E3) |
-| `APP_TOSS_SSL_BUNDLE`, `SPRING_SSL_BUNDLE_PEM_<이름>_KEYSTORE_CERTIFICATE` / `_PRIVATE_KEY` | `real`일 때 mTLS 인증서(PEM) 번들 이름과 파일 경로. 절차는 [toss-connect.md](toss-connect.md) (D-I24) | 없음 | 인증서 파일은 Parameter Store에서 내려받아 마운트 (D-E3) |
+| `APP_TOSS_SSL_BUNDLE`, `SPRING_SSL_BUNDLE_PEM_<이름>_KEYSTORE_CERTIFICATE` / `_PRIVATE_KEY` | `real`일 때 mTLS 인증서(PEM) 번들 이름과 파일 경로. 절차는 [toss-connect.md](toss-connect.md) (D-I24) | compose에 주석으로 있음. real일 때 `.env`에 값을 적고 주석을 푼다. 파일은 `./certs` → `/certs:ro` (D-I27) | 인증서 파일은 Parameter Store에서 내려받아 마운트 (D-E3) |
 | `APP_BOOK_SEARCH_CLIENT` | 책 검색 `fake`/`real` | `fake` | D-R4 뒤 |
 | `APP_PROMPT_GENERATOR` | 질문 생성 `fixed`/`fake`/`llm` | `fixed` | 대표 결정 뒤 |
 | `APP_SESSION_CLEANUP_CRON` | 만료 세션 정리 시각 | 기본값(04:30 KST) | 기본값 |

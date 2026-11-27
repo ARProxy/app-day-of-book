@@ -42,27 +42,30 @@
 1. 앱인토스 콘솔에서 워크스페이스·미니앱을 고른다 → 왼쪽 메뉴 **개발 > mTLS 인증서** → **+ 발급받기**.
 2. 인증서 이름을 넣는다 (공백·한글·특수문자 불가, 예: `reading-prod-2026`).
 3. `mTLS_인증서_<발급일>.zip`이 내려온다. 안에 **`<이름>_public.crt`(PEM 인증서)**, **`<이름>_private.key`(PEM 개인 키)**. 비밀번호·p12는 없다.
-4. 키 파일은 **저장소에 넣지 않는다.** 루트 `.gitignore`가 `reading/infra/.env`(`.env` 패턴)와 `reading/infra/certs/`, 그리고 어느 폴더에 있든 `*.key`·`*.crt`·`*.pem`을 막는다 (D-I26, 2026-11-27). 받은 zip은 `reading/infra/certs/`에 풀면 된다. 확인: `git check-ignore -v reading/infra/certs/x.key`가 `.gitignore` 규칙을 가리켜야 한다.
+4. 키 파일은 **저장소에 넣지 않는다.** 루트 `.gitignore`가 `reading/infra/.env`(`.env` 패턴)와 `reading/infra/certs/*`(`.gitkeep`만 예외), 그리고 어느 폴더에 있든 `*.key`·`*.crt`·`*.pem`을 막는다 (D-I26·D-I27, 2026-11-27). 받은 zip은 `reading/infra/certs/`에 풀면 된다 — 이 폴더는 compose가 서버 컨테이너의 `/certs`에 읽기 전용으로 붙인다. 확인: `git check-ignore -v reading/infra/certs/x.key`가 `.gitignore` 규칙을 가리켜야 하고, `git status`에 `.crt`·`.key`가 보이면 안 된다.
    - 서버 테스트가 이 설정 경로를 검증한다: `RealTossClientContextTests`는 테스트 안에서 자가 서명 PEM을 만들어 `real` + `spring.ssl.bundle.pem.toss.*`로 컨텍스트가 뜨는지, `RealTossClientMissingBundleTests`는 번들이 비었거나 이름이 틀리면 서버가 시작하지 않는지 본다. 저장소에 키 파일은 없다.
 5. 만료일은 콘솔 인증서 목록에서 본다. 유효 기간은 문서에 없다 **(확인 못함)**. 무중단 교체를 위해 인증서를 2개 이상 등록할 수 있다.
 
 ### 2.2 로컬에서 먼저 켜 보기 (compose)
 
-`reading/infra/.env`에 추가 (본보기는 `example.env`):
+1. zip을 `reading/infra/certs/`에 푼다. `docker-compose.yml`의 server 서비스가 이 폴더를 `./certs:/certs:ro`로 붙여 두었다 (D-I27, 2026-11-27). 인증서가 없을 때(fake)는 `.gitkeep`만 있는 빈 폴더가 마운트되고 서버는 그대로 뜬다.
+2. `reading/infra/.env`에 추가 (본보기는 `example.env`):
 
-```
-APP_TOSS_USER_CLIENT=real
-APP_TOSS_SSL_BUNDLE=toss
-SPRING_SSL_BUNDLE_PEM_TOSS_KEYSTORE_CERTIFICATE=file:/certs/reading-prod-2026_public.crt
-SPRING_SSL_BUNDLE_PEM_TOSS_KEYSTORE_PRIVATE_KEY=file:/certs/reading-prod-2026_private.key
-```
+   ```
+   APP_TOSS_USER_CLIENT=real
+   APP_TOSS_SSL_BUNDLE=toss
+   SPRING_SSL_BUNDLE_PEM_TOSS_KEYSTORE_CERTIFICATE=file:/certs/reading-prod-2026_public.crt
+   SPRING_SSL_BUNDLE_PEM_TOSS_KEYSTORE_PRIVATE_KEY=file:/certs/reading-prod-2026_private.key
+   ```
 
-컨테이너 안 경로라서 `docker-compose.yml`의 server 서비스에 인증서 폴더를 읽기 전용으로 붙여야 한다 (예: `volumes: - ./certs:/certs:ro`). ⚠️ compose 파일 수정은 devops(D-E3) 몫으로 남겼다 — 이 문서는 필요한 값만 적는다.
+3. `docker-compose.yml` server 서비스 `environment`의 주석 처리된 세 줄(`APP_TOSS_SSL_BUNDLE`, `SPRING_SSL_BUNDLE_PEM_TOSS_KEYSTORE_CERTIFICATE`, `…_PRIVATE_KEY`)의 주석을 푼다. compose의 `.env`는 `${…}` 치환에만 쓰이고 컨테이너에 자동으로 넘어가지 않아서, `environment`에 적어야 서버가 받는다. fake일 때 미리 풀어 두지 않는 이유: 빈 값으로 `toss` PEM 번들이 등록되려 해 기동이 실패할 수 있다 **(추정: 시험하지 않음)**.
+4. `docker compose -f reading/infra/docker-compose.yml up --build` → `curl -s http://127.0.0.1:8080/actuator/health`가 `UP`.
 
 서버가 뜨지 않으면 로그 첫 오류를 본다:
-- `app.toss.ssl-bundle ... 필요합니다` → 번들 이름이 비었다.
+- `app.toss.ssl-bundle ... 필요합니다` → 번들 이름이 비었다 (compose의 주석을 안 풀었거나 `.env` 값이 비었다).
 - `NoSuchSslBundleException` → `APP_TOSS_SSL_BUNDLE` 값과 `SPRING_SSL_BUNDLE_PEM_<이름>_…`의 `<이름>`이 다르다.
-- PEM 읽기 오류 → 파일 경로·마운트 확인.
+- PEM 읽기 오류(파일 없음) → `.env`의 파일 이름이 `certs/`에 푼 실제 이름과 같은지, 경로가 `file:/certs/…`(컨테이너 안 경로)인지 확인.
+- `Permission denied` → 서버는 비루트(uid 10001)로 돌아서 키 파일이 읽히지 않을 수 있다. Docker Desktop(Mac)은 보통 문제없고, Linux 호스트에서는 `chmod 644` 또는 그룹 읽기 권한이 필요하다 **(추정: 실행 전)**.
 
 ### 2.3 실기기로 확인 (device-check.md 7·8번)
 
