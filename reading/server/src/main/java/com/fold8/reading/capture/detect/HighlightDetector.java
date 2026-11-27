@@ -1,5 +1,7 @@
 package com.fold8.reading.capture.detect;
 
+import com.fold8.reading.capture.detect.ConnectedComponents.Component;
+
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -62,12 +64,13 @@ public final class HighlightDetector {
 		int h = image.getHeight();
 		int[] rgb = image.getRGB(0, 0, w, h, null, 0, w);
 		boolean[] mask = saturatedMask(rgb);
-		List<Component> components = connectedComponents(mask, w, h);
+		// 한두 픽셀짜리 잡티는 합치기 전에 버린다 (합치기가 O(n²)라 후보 수를 줄인다)
+		List<Component> components = ConnectedComponents.find(mask, w, h, 8);
 		List<Component> merged = mergeNearby(components);
 		List<PixelRect> result = new ArrayList<>();
 		for (Component c : merged) {
-			if (c.pixels >= options.minArea() && Math.min(c.rect.width(), c.rect.height()) >= options.minThickness()) {
-				result.add(c.rect);
+			if (c.pixels() >= options.minArea() && Math.min(c.rect().width(), c.rect().height()) >= options.minThickness()) {
+				result.add(c.rect());
 			}
 		}
 		result.sort(Comparator.comparingInt(PixelRect::y).thenComparingInt(PixelRect::x));
@@ -94,62 +97,6 @@ public final class HighlightDetector {
 		return mask;
 	}
 
-	/** 4방향 연결 성분. 큐를 int 배열로 돌려 재귀 없이 처리한다. */
-	private static List<Component> connectedComponents(boolean[] mask, int w, int h) {
-		List<Component> components = new ArrayList<>();
-		boolean[] seen = new boolean[mask.length];
-		int[] queue = new int[mask.length];
-		for (int start = 0; start < mask.length; start++) {
-			if (!mask[start] || seen[start]) {
-				continue;
-			}
-			int head = 0;
-			int tail = 0;
-			queue[tail++] = start;
-			seen[start] = true;
-			int left = Integer.MAX_VALUE;
-			int top = Integer.MAX_VALUE;
-			int right = -1;
-			int bottom = -1;
-			int pixels = 0;
-			while (head < tail) {
-				int idx = queue[head++];
-				int x = idx % w;
-				int y = idx / w;
-				pixels++;
-				left = Math.min(left, x);
-				right = Math.max(right, x);
-				top = Math.min(top, y);
-				bottom = Math.max(bottom, y);
-				if (x > 0) {
-					tail = visit(mask, seen, queue, tail, idx - 1);
-				}
-				if (x < w - 1) {
-					tail = visit(mask, seen, queue, tail, idx + 1);
-				}
-				if (y > 0) {
-					tail = visit(mask, seen, queue, tail, idx - w);
-				}
-				if (y < h - 1) {
-					tail = visit(mask, seen, queue, tail, idx + w);
-				}
-			}
-			// 한두 픽셀짜리 잡티는 합치기 전에 버린다 (합치기가 O(n²)라 후보 수를 줄인다)
-			if (pixels >= 8) {
-				components.add(new Component(PixelRect.ofBounds(left, top, right, bottom), pixels));
-			}
-		}
-		return components;
-	}
-
-	private static int visit(boolean[] mask, boolean[] seen, int[] queue, int tail, int idx) {
-		if (mask[idx] && !seen[idx]) {
-			seen[idx] = true;
-			queue[tail++] = idx;
-		}
-		return tail;
-	}
-
 	/** 사각형을 mergeGap만큼 넓혀 맞닿는 것들을 더 합칠 게 없을 때까지 합친다. */
 	private List<Component> mergeNearby(List<Component> components) {
 		List<Component> result = new ArrayList<>(components);
@@ -158,12 +105,12 @@ public final class HighlightDetector {
 			mergedAny = false;
 			outer:
 			for (int i = 0; i < result.size(); i++) {
-				PixelRect grown = result.get(i).rect.expand(options.mergeGap());
+				PixelRect grown = result.get(i).rect().expand(options.mergeGap());
 				for (int j = i + 1; j < result.size(); j++) {
-					if (grown.intersects(result.get(j).rect)) {
+					if (grown.intersects(result.get(j).rect())) {
 						Component a = result.get(i);
 						Component b = result.remove(j);
-						result.set(i, new Component(a.rect.union(b.rect), a.pixels + b.pixels));
+						result.set(i, new Component(a.rect().union(b.rect()), a.pixels() + b.pixels()));
 						mergedAny = true;
 						break outer;
 					}
@@ -171,9 +118,6 @@ public final class HighlightDetector {
 			}
 		}
 		return result;
-	}
-
-	private record Component(PixelRect rect, int pixels) {
 	}
 
 }

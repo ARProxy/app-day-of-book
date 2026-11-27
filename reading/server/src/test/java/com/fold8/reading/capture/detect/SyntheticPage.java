@@ -15,13 +15,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 테스트용 합성 책 페이지. 바탕색 위에 "글자 줄" 모양의 검은 단어 상자를 그리고, 그 아래(글자보다 먼저) 형광 사각형을 얹는다.
+ * 테스트용 합성 책 페이지. 바탕색 위에 "글자 줄" 모양의 검은 단어 상자를 그리고, 그 아래(글자보다 먼저) 형광 사각형과 밑줄을 얹는다.
  * 실제 하이라이트처럼 글자가 형광 위에 올라가므로 형광 띠는 글자 상자에 가려 끊긴다.
+ *
+ * <p>글자는 두 가지로 그린다. 기본은 단어마다 꽉 찬 검은 상자(형광 감지의 최악 조건). {@link Builder#strokeText()}를 켜면
+ * 단어를 글자 칸으로 나눠 세로 획 1개 + 가로 획 2개(가운데·바닥)로 그린다 — 밑줄 감지가 글자의 가로 획을 밑줄로 잡지 않는지,
+ * 글자 꼬리(세로 획)에 닿은 밑줄을 그래도 찾는지 보는 데 쓴다.
  *
  * <p>모든 결과는 메모리의 바이트 배열이다. 디스크에 쓰지 않는다 ({@link MemoryCacheImageOutputStream}).
  *
  * <pre>
- * byte[] png = SyntheticPage.builder(800, 600).highlight(1, 60, 420, SyntheticPage.YELLOW).png();
+ * byte[] png = SyntheticPage.builder(800, 600).highlight(1, 60, 420, SyntheticPage.YELLOW).underline(3, 60, 420).png();
  * </pre>
  */
 final class SyntheticPage {
@@ -32,6 +36,8 @@ final class SyntheticPage {
 	static final Color PINK = new Color(255, 128, 171);
 	/** 연한 갈색 종이색 (wheat, S≈0.27). 형광으로 잡히면 안 된다. */
 	static final Color PAPER = new Color(245, 222, 179);
+	/** 전자책 앱의 빨간 밑줄 색 (밝기 ≈0.37). */
+	static final Color RED_INK = new Color(229, 57, 53);
 
 	static final int MARGIN = 40;
 	static final int LINE_HEIGHT = 40;
@@ -40,6 +46,13 @@ final class SyntheticPage {
 	static final int TEXT_HEIGHT = 18;
 	/** 형광은 줄 위아래 4px를 남기고 32px 높이. */
 	static final int HIGHLIGHT_INSET = 4;
+	/** 기본 밑줄: 글자 바닥에서 3px 아래, 3px 두께. 다음 줄 글자 위까지 11px가 남는다. */
+	static final int UNDERLINE_GAP = 3;
+	static final int UNDERLINE_THICKNESS = 3;
+	/** 획 글자 모드: 글자 칸 폭 13px + 칸 사이 5px, 획 두께 2px. 칸 사이 5px는 UnderlineDetector 기본 closeGap(3)보다 커야 한다. */
+	static final int GLYPH_WIDTH = 13;
+	static final int GLYPH_GAP = 5;
+	static final int STROKE = 2;
 	private static final int[] WORD_WIDTHS = {70, 45, 90, 60, 55, 80, 40};
 	private static final int WORD_GAP = 10;
 
@@ -50,8 +63,30 @@ final class SyntheticPage {
 		}
 	}
 
+	/**
+	 * @param gap       글자 바닥과 선 윗변 사이 픽셀. 0이면 글자에 닿는다
+	 * @param thickness 선 두께(픽셀)
+	 * @param drop      왼쪽 끝에서 오른쪽 끝까지 내려가는 픽셀 수(기울어진 손 밑줄). 0이면 수평
+	 */
+	record Underline(int line, int fromX, int toX, Color color, int gap, int thickness, int drop) {
+		int top() {
+			return textBottom(line) + gap;
+		}
+
+		/** 선 전체를 둘러싸는 사각형. 기울어진 선은 마지막 열의 내려간 양까지 포함한다. */
+		PixelRect rect() {
+			int span = toX - fromX;
+			int maxDrop = drop == 0 ? 0 : (drop * (span - 1)) / span;
+			return new PixelRect(fromX, top(), span, thickness + maxDrop);
+		}
+	}
+
 	static int lineTop(int line) {
 		return MARGIN + line * LINE_HEIGHT;
+	}
+
+	static int textBottom(int line) {
+		return lineTop(line) + TEXT_TOP_OFFSET + TEXT_HEIGHT;
 	}
 
 	static Builder builder(int width, int height) {
@@ -62,10 +97,11 @@ final class SyntheticPage {
 		private final int width;
 		private final int height;
 		private Color background = Color.WHITE;
-		private Color textColor = Color.BLACK;
 		private boolean drawText = true;
 		private boolean solidLines = false;
+		private boolean strokeText = false;
 		private final List<Highlight> highlights = new ArrayList<>();
+		private final List<Underline> underlines = new ArrayList<>();
 
 		private Builder(int width, int height) {
 			this.width = width;
@@ -74,11 +110,6 @@ final class SyntheticPage {
 
 		Builder background(Color color) {
 			this.background = color;
-			return this;
-		}
-
-		Builder textColor(Color color) {
-			this.textColor = color;
 			return this;
 		}
 
@@ -93,13 +124,29 @@ final class SyntheticPage {
 			return this;
 		}
 
+		/** 단어를 꽉 찬 상자 대신 글자 칸마다 세로 획 1개·가로 획 2개로 그린다. */
+		Builder strokeText() {
+			this.strokeText = true;
+			return this;
+		}
+
 		/** line번째 줄(0부터)의 x 구간 [fromX, toX)에 형광을 얹는다. */
 		Builder highlight(int line, int fromX, int toX, Color color) {
 			highlights.add(new Highlight(line, fromX, toX, color));
 			return this;
 		}
 
-		/** 바탕 → 형광 → 글자 순으로 그린다. */
+		/** line번째 줄 글자 아래에 기본 검은 밑줄(3px 아래, 3px 두께, 수평)을 그린다. */
+		Builder underline(int line, int fromX, int toX) {
+			return underline(new Underline(line, fromX, toX, Color.BLACK, UNDERLINE_GAP, UNDERLINE_THICKNESS, 0));
+		}
+
+		Builder underline(Underline underline) {
+			underlines.add(underline);
+			return this;
+		}
+
+		/** 바탕 → 형광 → 밑줄 → 글자 순으로 그린다. */
 		BufferedImage render() {
 			BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
 			Graphics2D g = image.createGraphics();
@@ -111,26 +158,11 @@ final class SyntheticPage {
 					g.setColor(h.color());
 					g.fillRect(r.x(), r.y(), r.width(), r.height());
 				}
+				for (Underline u : underlines) {
+					drawUnderline(g, u);
+				}
 				if (drawText) {
-					g.setColor(textColor);
-					int line = 0;
-					for (int top = lineTop(0); top + LINE_HEIGHT <= height - MARGIN; top += LINE_HEIGHT, line++) {
-						if (solidLines) {
-							g.fillRect(MARGIN, top + TEXT_TOP_OFFSET, width - 2 * MARGIN, TEXT_HEIGHT);
-							continue;
-						}
-						int x = MARGIN;
-						int wordIndex = line; // 줄마다 단어 폭 패턴을 어긋나게
-						while (true) {
-							int w = WORD_WIDTHS[wordIndex % WORD_WIDTHS.length];
-							if (x + w > width - MARGIN) {
-								break;
-							}
-							g.fillRect(x, top + TEXT_TOP_OFFSET, w, TEXT_HEIGHT);
-							x += w + WORD_GAP;
-							wordIndex++;
-						}
-					}
+					drawText(g);
 				}
 			}
 			finally {
@@ -139,8 +171,63 @@ final class SyntheticPage {
 			return image;
 		}
 
+		/** 기울어진 선은 열마다 1px 폭 사각형을 내려 그린다(계단 모양, 안티에일리어싱 없음). */
+		private static void drawUnderline(Graphics2D g, Underline u) {
+			g.setColor(u.color());
+			int span = u.toX() - u.fromX();
+			if (u.drop() == 0) {
+				g.fillRect(u.fromX(), u.top(), span, u.thickness());
+				return;
+			}
+			for (int x = u.fromX(); x < u.toX(); x++) {
+				int dy = (u.drop() * (x - u.fromX())) / span;
+				g.fillRect(x, u.top() + dy, 1, u.thickness());
+			}
+		}
+
+		private void drawText(Graphics2D g) {
+			g.setColor(Color.BLACK);
+			int line = 0;
+			for (int top = lineTop(0); top + LINE_HEIGHT <= height - MARGIN; top += LINE_HEIGHT, line++) {
+				int textTop = top + TEXT_TOP_OFFSET;
+				if (solidLines) {
+					g.fillRect(MARGIN, textTop, width - 2 * MARGIN, TEXT_HEIGHT);
+					continue;
+				}
+				int x = MARGIN;
+				int wordIndex = line; // 줄마다 단어 폭 패턴을 어긋나게
+				while (true) {
+					int w = WORD_WIDTHS[wordIndex % WORD_WIDTHS.length];
+					if (x + w > width - MARGIN) {
+						break;
+					}
+					if (strokeText) {
+						drawStrokeWord(g, x, textTop, w);
+					}
+					else {
+						g.fillRect(x, textTop, w, TEXT_HEIGHT);
+					}
+					x += w + WORD_GAP;
+					wordIndex++;
+				}
+			}
+		}
+
+		/** 단어 폭 안에 글자 칸을 늘어놓고, 칸마다 왼쪽 세로 획·가운데 가로 획·바닥 가로 획을 그린다. */
+		private static void drawStrokeWord(Graphics2D g, int x, int textTop, int wordWidth) {
+			for (int cx = x; cx + GLYPH_WIDTH <= x + wordWidth; cx += GLYPH_WIDTH + GLYPH_GAP) {
+				g.fillRect(cx, textTop, STROKE, TEXT_HEIGHT);
+				g.fillRect(cx + STROKE, textTop + TEXT_HEIGHT / 2 - STROKE / 2, GLYPH_WIDTH - STROKE, STROKE);
+				g.fillRect(cx + STROKE, textTop + TEXT_HEIGHT - STROKE, GLYPH_WIDTH - STROKE, STROKE);
+			}
+		}
+
 		List<PixelRect> highlightRects() {
 			return highlights.stream().map(Highlight::rect).toList();
+		}
+
+		List<PixelRect> underlineRects() {
+			return underlines.stream().map(Underline::rect).toList();
 		}
 
 		byte[] png() {

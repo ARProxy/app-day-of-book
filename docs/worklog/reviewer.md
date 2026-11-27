@@ -155,3 +155,12 @@
 - **바로잡은 실수**: 없음
 - **확인 못 한 것**: 디스크 미접촉 테스트는 "남지 않음"만 보장
 - **인계**: D-I8은 감지기 전에 장축 축소 필수. 비차단 3건은 D-I7b·c·D-I8에 반영
+
+
+## 2026-11-28 02:00 · D-I7b (Claude 대체, Codex 로그인 전)
+- 목표: D-I7b 밑줄 감지(`UnderlineDetector`) 대체 리뷰.
+- 한 일: 요청서·diff·새 파일 읽음. `server-gradle.sh test`가 UP-TO-DATE로 건너뛰어져 `cleanTest test`로 재실행, XML 리포트에서 138개(실패 0) 합산. 의존성·비밀값·OpenCV 참조 검색.
+- 결정: 승인. 기대 좌표 계산 테스트, 오탐 방지 논리(가로 획 11px < minLength 40, 칸 틈 5px > closeGap 3) 코드 추적, textColor 정리·설계 문서·의존성 확인.
+- 문제와 해결: Gradle 증분 빌드가 테스트를 건너뜀 → cleanTest로 강제 재실행.
+- 확인 못 한 것: 실물 사진 임계값. 열당 1px 초과 급경사 밑줄은 끊길 수 있음.
+- 인계: D-I7c는 `SyntheticPage.strokeText()`·`underline()` 재사용 가능.
