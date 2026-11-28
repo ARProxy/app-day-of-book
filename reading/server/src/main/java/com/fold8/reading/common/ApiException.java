@@ -31,7 +31,8 @@ public class ApiException extends RuntimeException {
 
 	/** 업로드가 크기 상한(바이트·픽셀)을 넘을 때 (D-I8). */
 	public static ApiException payloadTooLarge(String code, String message) {
-		return new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, code, message);
+		// Spring 7은 PAYLOAD_TOO_LARGE를 CONTENT_TOO_LARGE(RFC 9110 이름)로 바꿨다. 둘 다 413
+		return new ApiException(HttpStatus.CONTENT_TOO_LARGE, code, message);
 	}
 
 	/** 사용자별 하루 한도 같은 횟수 제한에 걸렸을 때 (D-I8). */

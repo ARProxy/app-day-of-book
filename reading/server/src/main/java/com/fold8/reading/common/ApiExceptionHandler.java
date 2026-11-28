@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
@@ -61,12 +60,8 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(new ApiError("UPSTREAM_ERROR", e.getMessage()));
 	}
 
-	/** 서블릿 멀티파트 상한({@code spring.servlet.multipart.max-file-size}) 초과. 서비스 안의 바이트 검사와 같은 코드로 답한다 (D-I8). */
-	@ExceptionHandler(MaxUploadSizeExceededException.class)
-	ResponseEntity<ApiError> uploadTooLarge(MaxUploadSizeExceededException e) {
-		return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-				.body(new ApiError("IMAGE_TOO_LARGE", "이미지가 너무 큽니다. 10MB까지 올릴 수 있습니다."));
-	}
+	// 서블릿 멀티파트 상한 초과(413 IMAGE_TOO_LARGE)는 안내 문구가 app.capture 설정에서 나오므로 capture 패키지의
+	// CaptureUploadAdvice가 맡는다 (D-I30). 이 클래스는 설정에 기대지 않는 공통 오류만 다룬다.
 
 	@ExceptionHandler(HttpMediaTypeNotSupportedException.class)
 	ResponseEntity<ApiError> unsupportedMediaType(HttpMediaTypeNotSupportedException e) {

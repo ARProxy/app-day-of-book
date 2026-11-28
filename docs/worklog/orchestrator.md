@@ -191,3 +191,9 @@
 - 한 일: PM이 D-E11 선정(직전 D-I33이 구현이라 그 밖 차례) → designer 수행 → critic 승인 → PM 백로그 done 처리. 리뷰어(Codex) 불필요(문서 작업).
 - 문제: 첫 Agent 호출에서 description 누락으로 오류, 추가해 재호출.
 - 항목을 남긴 역할: pm, designer, critic, orchestrator.
+
+
+## 2026-11-29 04:00 · D-I30
+- pm이 D-I30 선정 → backend 구현(189개 통과) → Codex 로그인 전이라 reviewer 대체 승인 → pm이 백로그 갱신(D-I34 신설).
+- 문제: Codex 종료 코드 3. 해결: reviewer 대체, 보고서에 대표 로그인 요청 남김.
+- 작업 기록을 남긴 역할: pm, backend, reviewer. critic은 이번에 부르지 않음(구현 작업).

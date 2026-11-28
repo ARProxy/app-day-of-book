@@ -238,8 +238,11 @@ class CaptureApiTests {
 		byte[] tooBig = new byte[(int) properties.maxImageBytes().toBytes() + 1];
 
 		mvc.perform(upload(me, tooBig))
-				.andExpect(status().isPayloadTooLarge())
-				.andExpect(jsonPath("$.code").value("IMAGE_TOO_LARGE"));
+				.andExpect(status().isContentTooLarge())
+				.andExpect(jsonPath("$.code").value("IMAGE_TOO_LARGE"))
+				// 문구는 설정값에서 만든다 (D-I30). 기본 10MB
+				.andExpect(jsonPath("$.message").value(properties.imageTooLargeMessage()))
+				.andExpect(jsonPath("$.message").value("이미지는 10MB까지 올릴 수 있습니다."));
 
 		assertThat(ocr.received()).isEmpty();
 		assertThat(markFinder.seen()).isEmpty();
@@ -253,7 +256,7 @@ class CaptureApiTests {
 		byte[] bomb = pngHeaderOnly(20_000, 20_000);
 
 		mvc.perform(upload(me, bomb))
-				.andExpect(status().isPayloadTooLarge())
+				.andExpect(status().isContentTooLarge())
 				.andExpect(jsonPath("$.code").value("IMAGE_TOO_LARGE"));
 
 		assertThat(ocr.received()).isEmpty();

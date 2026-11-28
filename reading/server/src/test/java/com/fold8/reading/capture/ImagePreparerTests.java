@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** 전처리(장축 축소·픽셀 상한·알파 제거)와 메모리 전용 인코딩. Spring 없이 돈다. */
 class ImagePreparerTests {
 
-	private final ImagePreparer preparer = new ImagePreparer(2000, 50_000_000L);
+	private final ImagePreparer preparer = new ImagePreparer(2000, 25_000_000L);
 
 	@Test
 	void 장축이_상한_이하면_그대로_두고_원본_바이트와_형식을_돌려준다() {

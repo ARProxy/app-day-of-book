@@ -197,3 +197,10 @@
 - 결과: 승인. build·lint 통과, 테스트 15 파일 123개 통과.
 - 참고: B3 `padding-bottom: 200px`는 TDS 버튼 높이 의존 고정값이라 실기기에서 조각이 가리는지 확인 필요.
 - 확인 못 한 것: 실기기(버튼 둘과 키보드 겹침, 다크 모드, 조각 터치 34px).
+
+
+## 2026-11-29 04:00 · D-I30 (Claude 대체 리뷰어)
+- Codex 로그인 전이라 `reviewer`가 대체. 판정: 승인.
+- `--rerun-tasks`로 재실행해 189개 통과(실패 0) 확인. UP-TO-DATE로 건너뛰면 반드시 재실행.
+- 새 테스트가 실제 Tomcat에서 서비스·서블릿 두 경로의 413 문구를 설정값에서 확인함. 힙 576MB 근거를 Dockerfile·compose에서 대조.
+- 비차단: 24MP 통과/48MP 차단 경계 테스트 없음. max-image-bytes와 multipart max-file-size를 함께 맞춰야 함.

@@ -63,8 +63,7 @@ public class CaptureService {
 			throw ApiException.badRequest(IMAGE_UNREADABLE, "이미지 파일이 비어 있습니다.");
 		}
 		if (image.length > properties.maxImageBytes().toBytes()) {
-			throw ApiException.payloadTooLarge(IMAGE_TOO_LARGE,
-					"이미지는 " + properties.maxImageBytes().toMegabytes() + "MB까지 올릴 수 있습니다.");
+			throw ApiException.payloadTooLarge(IMAGE_TOO_LARGE, properties.imageTooLargeMessage());
 		}
 		Instant since = KoreaTime.startOfDay(KoreaTime.today(clock));
 		if (captures.countByUserIdAndCreatedAtGreaterThanEqual(userId, since) >= properties.dailyLimit()) {
