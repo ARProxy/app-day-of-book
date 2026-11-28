@@ -21,7 +21,7 @@ export const apiErrorCodes = {
   bookConflict: 'BOOK_CONFLICT',
   badRequest: 'BAD_REQUEST',
   notifyTimeRequired: 'NOTIFY_TIME_REQUIRED',
-  /** `POST /api/captures` 413: 10MB 또는 5천만 픽셀 초과 */
+  /** `POST /api/captures` 413: 10MB 또는 2,500만 픽셀 초과 (서버 `app.capture.max-image-bytes`·`max-pixels`, D-I30) */
   imageTooLarge: 'IMAGE_TOO_LARGE',
   /** `POST /api/captures` 429: 하루 50장 */
   captureLimitExceeded: 'CAPTURE_LIMIT_EXCEEDED',

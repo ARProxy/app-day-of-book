@@ -156,8 +156,13 @@ const captureErrorStatus: Record<string, number> = {
   UPSTREAM_ERROR: 502,
 };
 
+/**
+ * 서버 상한(`app.capture.*`, D-I30): 파일 10MB, 2,500만 픽셀. 서버는 바이트 초과("이미지는 10MB까지 올릴 수 있습니다.")와
+ * 픽셀 초과("이미지 해상도가 너무 큽니다.")를 다른 문구로 내지만 가짜는 코드 하나에 문구 하나라 둘을 합쳐 적는다.
+ * 화면(CapturePhotoScreen)은 이 문구를 보이지 않고 코드로만 분기하므로 사용자에게 노출되지 않는다.
+ */
 const captureErrorMessage: Record<string, string> = {
-  IMAGE_TOO_LARGE: '이미지가 너무 큽니다 (10MB 또는 5천만 픽셀 초과).',
+  IMAGE_TOO_LARGE: '이미지가 너무 큽니다 (10MB 또는 2,500만 픽셀 초과).',
   CAPTURE_LIMIT_EXCEEDED: '오늘 올릴 수 있는 사진 수(50장)를 넘었습니다.',
   IMAGE_UNREADABLE: '이미지를 읽을 수 없습니다.',
   UPSTREAM_ERROR: '글자 추출 서비스가 응답하지 않습니다.',
