@@ -174,3 +174,8 @@
 - PM이 D-I32 선정 → frontend 구현(테스트 118개) → Codex 로그인 전이라 reviewer 대체 승인 → PM이 백로그 정리(D-E8, D-E9 추가).
 - critic은 구현 작업이라 부르지 않았다. 모든 항목을 남긴 역할: pm, frontend, reviewer.
 - 문제: 예산이 빠듯해(frontend 단계가 가장 비쌈) 추가 점검은 하지 않았다.
+
+
+## 2026-11-28 10:00 · D-E8+D-E9
+- PM이 D-E8·D-E9를 묶어 선정, 디자이너가 수행, 비평가 승인, PM이 백로그 갱신(D-I33·D-E11·D-P4 추가, 옛 D-E8은 D-E10으로 정리).
+- 구현 작업이 아니라 Codex 리뷰는 없었다. 항목을 남긴 역할: pm, designer, critic, orchestrator. reviewer는 없음.

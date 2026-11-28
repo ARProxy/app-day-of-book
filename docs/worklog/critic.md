@@ -51,3 +51,12 @@
 - 판정: 승인. compose·example.env·infra.md·toss-connect.md의 경로·변수명·절차 일치, Docker 문서로 ".env는 보간 전용" 확인
 - 확인 못 한 것: docker compose up 실제 기동, 더미 *.key 무시 여부 (D-I25로 대표에게 넘어가 있음)
 - 인계: compose 54행 "빈 값" 표현·"(추정)" 누락 (오케스트레이터가 고침), `:?` 필수 치환은 선택
+
+
+## 2026-11-28 10:00 · D-E8+D-E9
+- 목표: B3 조각 누르기 전환(D-E8)·"사진은 저장하지 않아요" 대조(D-E9) 산출물 검증.
+- 한 일: decisions.md, prototype.html, flow-chart.html을 읽고 핵심 주장 7개를 코드(CaptureSelectScreen, CaptureWriteScreen, CaptureResponse, Capture, CaptureService, CaptureApiTests)로 대조. 모두 일치.
+- 결정: 승인. 서버 원본 미저장이 엔티티·서비스·테스트 세 층에서 확인됐고, 시안 문구가 구현과 글자 단위로 같다.
+- 문제: decisions.md가 출시 품질 기준 5를 44px로 잘못 인용, 테스트 파일명 오기(CaptureFlow.test.tsx가 맞음). 정정 요청만 남김.
+- 확인 못 한 것: openCamera의 앨범 저장 여부, OCR 공급자 정책 원문(r4 인용으로 갈음).
+- 인계: PM은 후속 I(B3 글자 고치기 + B1 문구 + camera.ts 주석) 등록, 외부 OCR 전송 고지는 inbox 대기열. 디자이너는 정정 3건.
