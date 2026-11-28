@@ -68,3 +68,11 @@
 - 문제와 해결: Bash 없이 git diff를 못 봐 정정 전 상태는 문서 안의 "처음에는 …" 괄호로 대신 확인
 - 확인 못 한 것: B3m 메모의 정정 전 문구. 44px·padding-bottom 겹침은 실기기 몫
 - 인계: 백로그 D-E11의 "(3) 정정"은 실제로는 "추가"였다고 적어 두면 좋다
+
+
+## 2026-11-29 06:00 · D-P4
+- 목표: 개인정보처리방침 초안이 서버 설계·구현과 맞고 출처가 주장을 뒷받침하는지 검증
+- 한 일과 결정: 외부 출처 4건과 코드(Capture, ImageBytes, Quote.softDelete, V1__init.sql cascade, UserSettingsApiTests)를 열어 대조. 완료 조건 4개 충족, 코드 대조 5건 일치라 승인. smart-message 행 1건이 우리 정책을 토스 요건처럼 적어 수정 요구
+- 문제와 해결: Google data-usage URL이 301 리다이렉트돼 다시 열었다
+- 확인 못 한 것: CLOVA FAQ 원문, 서버 전체 로그의 anonKey 비로깅 규칙, 알림 문구에 글귀 본문이 들어가는지
+- 인계: PM이 2절·1.1절 수정, C-3는 backend 후속 작업으로

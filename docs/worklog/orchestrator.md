@@ -197,3 +197,9 @@
 - pm이 D-I30 선정 → backend 구현(189개 통과) → Codex 로그인 전이라 reviewer 대체 승인 → pm이 백로그 갱신(D-I34 신설).
 - 문제: Codex 종료 코드 3. 해결: reviewer 대체, 보고서에 대표 로그인 요청 남김.
 - 작업 기록을 남긴 역할: pm, backend, reviewer. critic은 이번에 부르지 않음(구현 작업).
+
+
+## 2026-11-29 06:00 · D-P4
+- 선정: PM이 D-P4(개인정보처리방침 초안) 선택. 기획 트랙이라 PM이 수행, critic이 검증(승인, 수정 3건), PM이 수정·백로그 정리
+- 결과: 완료. 후속 D-I35 추가. 구 D-P4는 D-P4old로 ID 정리
+- 항목을 남긴 역할: pm, critic, orchestrator. 코드 작업이 없어 Codex 리뷰는 생략
