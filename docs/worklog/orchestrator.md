@@ -185,3 +185,9 @@
 - PM이 D-I33(frontend, 사진 입력 시안 반영)을 선정, frontend가 구현(테스트 118→123).
 - Codex 로그인 전이라 codex-review.sh가 종료 코드 3으로 건너뜀 → reviewer 에이전트가 대체 검증, 승인.
 - PM이 백로그 갱신. 다음은 D-E11(designer). 항목을 남긴 역할: pm, frontend, reviewer, orchestrator. critic은 구현 작업이라 호출하지 않음.
+
+
+## 2026-11-29 02:00 · D-E11
+- 한 일: PM이 D-E11 선정(직전 D-I33이 구현이라 그 밖 차례) → designer 수행 → critic 승인 → PM 백로그 done 처리. 리뷰어(Codex) 불필요(문서 작업).
+- 문제: 첫 Agent 호출에서 description 누락으로 오류, 추가해 재호출.
+- 항목을 남긴 역할: pm, designer, critic, orchestrator.

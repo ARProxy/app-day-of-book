@@ -27,7 +27,7 @@
 2. (done) D-I12. D-I11은 대표·critic 확인 뒤
 3. (done) D-R4c
 4. (done) D-E1b
-5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26, D-I27 done) (D-I27 done) (D-I7a, D-I7b, D-I7c, D-I8 done) (D-I32 done) (D-E8·D-E9 done) (D-I33 done) **다음: 직전이 구현이라 그 밖 차례, D-E11(designer, 시안 B3m 메모 포함) 또는 D-P4. 이어 D-I30·D-I31(backend, 비차단)**. 대표 자료 대기 D-I29. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
+5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26, D-I27 done) (D-I27 done) (D-I7a, D-I7b, D-I7c, D-I8 done) (D-I32 done) (D-E8·D-E9 done) (D-I33 done) (D-E11 done) **다음: 직전이 그 밖(D-E11)이라 구현 차례, D-I30·D-I31(backend, 비차단 S) 중 하나. 그 밖 차례에는 D-P4(PM)**. 대표 자료 대기 D-I29. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
 6. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend, 직전이 그 밖이라 구현 차례, 첫 조각 1순위). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속). **첫 조각: 뼈대 + 홈(D1) + 가짜 데이터 모듈 + API 한 파일.** 카메라 어댑터(`src/sdk/camera.ts`)는 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있으므로 접두사 유무를 둘 다 처리하고 테스트 2건을 둔다 (frontend-stack.md S16)
 9. (done) D-I6. 후속 D-I25(대표가 compose up 1회 실행)
 10. **D-E3** 인프라 구성과 비용 (devops)
@@ -36,6 +36,9 @@
 13. **C-R1**, **C-R2**, **D-R5** (후순위 리서치)
 
 ## PM 메모
+
+- 2026-11-29 02:00 (D-E11 완료, critic 승인): `decisions.md` 두 곳 정정, `prototype.html` B3m 메모는 정정이 아니라 "B3 글자 고치기로도 열린다" **추가**(백로그 D-E11 행에 그렇게 적음). 새 후속 작업 없음. 실기기 확인 메모(B3 padding-bottom 200px과 하단 고정 버튼 겹침)는 D-I33 때 device-check.md 대상으로 이미 적었다. inbox는 열린 질문 3개(I-1, I-2, I-4)라 새 질문을 올리지 않았다. **다음 작업 후보: 직전이 그 밖이라 구현 차례로 D-I30 또는 D-I31(backend, 비차단 S), 그 다음 그 밖 차례에 D-P4(PM, 개인정보처리방침·외부 OCR 전송 표기).** D-I29는 대표 자료 대기. 대표 실기기 피드백이 들어오면 그것이 먼저.
+- 2026-11-29 02:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(reading-log.md 템플릿·.gitkeep뿐). 직전이 구현(D-I33)이라 그 밖 차례로 D-E11(designer, S)을 in_progress로 바꿨다. 이유: 선행 D-E8이 done이고 시안·결정 문서의 인용 오류를 실기기 확인 전에 바로잡는다. 문서 작업이라 출시 품질 기준 7개는 적용하지 않는다. 다음: D-P4(PM) 또는 D-I30·D-I31(backend). 새 질문은 올리지 않았다.
 
 - 2026-11-29 00:00 (D-I33 완료, reviewer 대체 승인): web 테스트 123개·build·lint 통과. 후속은 D-E11에 합쳤다(prototype.html B3m 메모에 "B3 글자 고치기로도 열린다" 추가). 실기기 확인 메모: B3 padding-bottom 200px이 하단 고정 버튼과 겹치지 않는지(device-check.md 확인 대상). **다음 작업: 직전이 구현이라 그 밖 차례, D-E11(designer, S) 1순위, D-P4(PM) 2순위. 이어 D-I30·D-I31(backend).** 열린 질문 3개라 새 질문은 올리지 않았다.
 
@@ -264,7 +267,7 @@
 | D-E8 | 시안 B3의 "끌어서 범위 정하기·글자 고치기"는 D-I32에서 구현하지 않았다(조각 누르기로 선택). 시안 문구와 화면 설명을 조각 누르기에 맞게 고칠지 디자이너가 판단해 `reading/design/`에 반영한다. 글자 고치기는 B4 직접 적기와 겹치는지도 확인. 완료 조건: 시안(`prototype.html`) B3 문구 수정 또는 "시안 유지, 구현을 시안에 맞춘다" 결론과 근거를 문서로 남김. 구현을 바꿔야 하면 후속 I 작업을 올림 | designer | S | D-I32 | done (2026-11-28 10:00, critic 승인. 시안 B3를 조각 누르기에 맞게 수정, 글자 고치기는 B3m(B4 겹침 확인)으로 연결. 기록 `reading/design/decisions.md`. 후속: D-I33, D-E11) |
 | D-E9 | 설계 2절의 "사진은 저장하지 않아요" 1줄을 D-I32 화면 문구와 대조해 확인한다(서버가 원본 이미지·전체 글을 저장하지 않는다는 D-I8 사실과 일치, 말투·위치 적절성). 완료 조건: 화면 문구와 설계 문구가 일치하거나 수정안이 `reading/design/`에 기록됨 | designer | S | D-I32 | done (2026-11-28 10:00, critic 승인. B1 문구를 "사진은 글자를 읽는 데만 쓰고 저장하지 않아요."로 다듬음. 후속: D-I33, D-P4) |
 | D-I33 | 사진 입력 시안 반영 (D-E8·D-E9 후속, `reading/design/decisions.md` 기준): (1) B3에 "글자 고치기" 약한 버튼을 두고 B3m(직접 적기 화면)에 고른 글을 채워 연다. B3m에서 저장할 때 inputType을 PHOTO/SCREENSHOT으로 유지한다 (2) B1의 작은 글을 "사진은 글자를 읽는 데만 쓰고 저장하지 않아요."로 교체 (3) `src/sdk/camera.ts` 주석 정리 (4) `reading/tech/frontend-stack.md` 2절 B3 행·8절 J3 닫기. 완료 조건: 출시 품질 기준 7개, 테스트 `reading/web/src/app/CaptureFlow.test.tsx`에 "글자 고치기→저장 시 inputType 유지"와 B1 문구 케이스 추가, `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh run build`·`test`·`run lint` 통과 | frontend | S | D-I32, D-E8, D-E9 | done (2026-11-29 00:00, reviewer 대체 승인(Codex 로그인 없음). web 테스트 123개·build·lint 통과. device-check.md 2번·3절 반영. 후속: D-E11에 B3m 메모 문구 추가, 실기기 때 B3 padding-bottom 200px 확인) |
-| D-E11 | (소소한 정정, D-E8·D-E9 디자이너 자체 지적) (1) `reading/design/decisions.md` 19행의 "5→44px" 인용 오류 정정 (2) 같은 문서 75행의 테스트 파일명 정정(`CaptureFlow.test.tsx`) (3) `reading/design/mockups/prototype.html` 528행 B3m 메모 한 줄 정정, 메모에 "B3 글자 고치기로도 열린다" 추가(D-I33에서 구현됨). 완료 조건: 세 곳이 실제 코드·시안과 일치, 파일 확인으로 검증 | designer | S | D-E8 | todo (후순위, D-I33 전에 끼워도 됨) |
+| D-E11 | (소소한 정정, D-E8·D-E9 디자이너 자체 지적) (1) `reading/design/decisions.md` 19행의 "5→44px" 인용 오류 정정 (2) 같은 문서 75행의 테스트 파일명 정정(`CaptureFlow.test.tsx`) (3) `reading/design/mockups/prototype.html` 528행 B3m 메모 한 줄 정정, 메모에 "B3 글자 고치기로도 열린다" 추가(D-I33에서 구현됨). 완료 조건: 세 곳이 실제 코드·시안과 일치, 파일 확인으로 검증 | designer | S | D-E8 | done (2026-11-29 02:00, critic 승인. 디자이너가 `decisions.md` 두 곳(19행 인용, 75행 테스트 파일명)을 정정했고, `prototype.html` B3m 메모는 정정이 아니라 "B3 글자 고치기로도 열린다"를 **추가**했다. 완료 조건 (3)의 "한 줄 정정"은 실제로는 추가였다) |
 | D-P4 | 개인정보처리방침 초안과 "사진을 외부 OCR 서비스로 보낸다"는 사실을 화면에 적을지 판단 (critic 요청, inbox가 꽉 차 있어 질문 대신 작업으로 올림). 서버는 원본을 저장하지 않지만 OCR 사업자에게 사진이 전달되는 구조다(`reading/tech/backend-design.md` 6절). 완료 조건: (1) 수집·이용 항목(글귀·생각·사진 처리·anonKey·알림), 보관 기간, 외부 전달(OCR·LLM 사업자), 삭제(`DELETE /api/me`) 표 (2) 앱인토스 개인정보·심사 요건 확인은 출처 URL과 함께, 못 찾은 것은 "확인 못함" (3) 화면에 적을 때의 문구 후보 2안과 추천 → 대표 결정이 필요하면 inbox 후보로 정리 (4) 현재 OCR이 가짜뿐이라 실제 사업자 선택(D-R4c) 후 확정해야 하는 부분 표시 | PM(+리서처 확인) | S | D-R4c, D-E9 | todo (출시 심사 전 필요, 구현을 막지 않음) |
 
 ## 단계 2 이후 (지금은 고르지 않는다)
