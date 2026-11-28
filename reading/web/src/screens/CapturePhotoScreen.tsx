@@ -14,7 +14,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { pickImage, type ImageSource } from '../lib/imageFlow';
 import { imageToBlob } from '../sdk/camera';
 import { routes, type CapturePhotoState, type CaptureSelectState } from '../app/routes';
-import { center, heading, page, small } from './screenStyles';
+import { center, fixedBottom, heading, page, small } from './screenStyles';
 
 function readSource(value: unknown): ImageSource | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -53,19 +53,6 @@ const actions = css`
   display: grid;
   gap: 10px;
   padding-top: 8px;
-`;
-
-/** 아래 고정 "직접 쓸게요" (시안 B2 `.btn.ghost`). TDS FixedBottomCTA 는 파란 주 버튼이라 B4 와 같이 Button(weak·dark)을 아래에 고정한다 */
-const bottom = css`
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 12px 20px calc(22px + env(safe-area-inset-bottom));
-  background: #ffffff;
-  @media (prefers-color-scheme: dark) {
-    background: #101013;
-  }
 `;
 
 type Phase =
@@ -200,7 +187,8 @@ function PhotoReader({ source }: { source: ImageSource }) {
       <Text typography="t6" color="#8b95a1" textAlign="center">
         {phase.kind === 'picking' ? `${noun}을 고르면 글자를 읽어 와요.` : '몇 초면 끝나요.'}
       </Text>
-      <div css={bottom}>
+      {/* 아래 고정 "직접 쓸게요" (시안 B2 `.btn.ghost`) */}
+      <div css={fixedBottom}>
         <Button size="large" display="full" variant="weak" color="dark" onClick={goWrite}>
           직접 쓸게요
         </Button>

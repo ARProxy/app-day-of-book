@@ -1,31 +1,38 @@
 // B3m 직접 쓰기 — 시안 prototype.html 의 B3m 을 따른다.
 // 뒤로 ‹(B1) · "문장 저장" / "문장을 적어 주세요" / 입력칸 "마음에 남은 문장" / CTA "다음"(B4)
+// B3 "글자 고치기"로 들어오면 고른 글이 채워져 있고(같은 화면, 새 화면 없음 — design/decisions.md D-E8),
+// 그때 저장되는 inputType 은 MANUAL 이 아니라 B3 의 PHOTO/SCREENSHOT 그대로다.
 import { FixedBottomCTA } from '@toss/tds-mobile';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { ThoughtInput } from '../components/ThoughtInput';
+import type { InputType } from '../api/types';
 import { routes, type CaptureDraft, type CaptureWriteState } from '../app/routes';
 import { heading, page, small } from './screenStyles';
 
 /** 서버 QuoteCreateRequest.MAX_TEXT_LENGTH */
 export const MAX_QUOTE_LENGTH = 2000;
 
-function readInitialText(value: unknown): string {
-  if (typeof value !== 'object' || value === null) return '';
-  const text = (value as Partial<CaptureWriteState>).text;
-  return typeof text === 'string' ? text : '';
+function readState(value: unknown): Required<CaptureWriteState> {
+  if (typeof value !== 'object' || value === null) return { text: '', inputType: 'MANUAL' };
+  const v = value as Partial<CaptureWriteState>;
+  const text = typeof v.text === 'string' ? v.text : '';
+  const inputType: InputType =
+    v.inputType === 'PHOTO' || v.inputType === 'SCREENSHOT' ? v.inputType : 'MANUAL';
+  return { text, inputType };
 }
 
 export function CaptureWriteScreen() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [text, setText] = useState(() => readInitialText(location.state));
+  const [initial] = useState(() => readState(location.state));
+  const [text, setText] = useState(initial.text);
   const trimmed = text.trim();
 
   const next = () => {
     if (trimmed.length === 0) return;
-    const state: CaptureDraft = { text: trimmed, inputType: 'MANUAL' };
+    const state: CaptureDraft = { text: trimmed, inputType: initial.inputType };
     navigate(routes.captureBook, { state });
   };
 

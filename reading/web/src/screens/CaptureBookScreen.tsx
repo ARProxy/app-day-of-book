@@ -11,7 +11,7 @@ import { BookCover } from '../components/BookCover';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { TextInput } from '../components/TextInput';
 import { routes, type CaptureDoneState, type CaptureDraft, type CaptureWriteState } from '../app/routes';
-import { heading, page, small } from './screenStyles';
+import { fixedBottom, heading, page, small } from './screenStyles';
 
 const SEARCH_DEBOUNCE_MS = 250;
 /** 서버 BookController.QUERY_MAX_LENGTH */
@@ -39,19 +39,6 @@ const quiet = css`
 const manualForm = css`
   display: grid;
   gap: 10px;
-`;
-
-/** 아래 고정 "책 없이 저장할게요" (시안 `.btn.ghost`). TDS FixedBottomCTA 는 파란 주 버튼이라 모양이 달라 Button(weak·dark)을 아래에 고정한다 */
-const bottom = css`
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 12px 20px calc(22px + env(safe-area-inset-bottom));
-  background: #ffffff;
-  @media (prefers-color-scheme: dark) {
-    background: #101013;
-  }
 `;
 
 function readDraft(value: unknown): CaptureDraft | null {
@@ -106,7 +93,8 @@ function BookPicker({ draft }: { draft: CaptureDraft }) {
       navigate(routes.captureSelect, { state: draft.select, replace: true });
       return;
     }
-    const state: CaptureWriteState = { text: draft.text };
+    // B3m 에서 왔으면 적던 문장과 함께 inputType 도 돌려준다 (B3 "글자 고치기"를 거친 PHOTO/SCREENSHOT 이 MANUAL 로 바뀌지 않게)
+    const state: CaptureWriteState = { text: draft.text, inputType: draft.inputType };
     navigate(routes.captureWrite, { state, replace: true });
   };
 
@@ -219,7 +207,8 @@ function BookPicker({ draft }: { draft: CaptureDraft }) {
         </p>
       ) : null}
 
-      <div css={bottom}>
+      {/* 아래 고정 "책 없이 저장할게요" (시안 `.btn.ghost`) */}
+      <div css={fixedBottom}>
         <Button
           size="large"
           display="full"

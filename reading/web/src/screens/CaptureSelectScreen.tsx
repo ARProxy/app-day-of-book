@@ -1,16 +1,16 @@
 // B3 문장 고르기 — 시안 prototype.html 의 B3 를 따른다.
 // 뒤로 ‹(B1) · "문장 저장" / "남길 문장을 눌러 주세요" / 종이색 상자 안 조각들(누르면 토글, 파랗게 칠해진 것이 고른 것)
-// / "파랗게 칠해진 문장이 고른 문장이에요." / CTA "다음"(B4)
+// / "파랗게 칠해진 문장이 고른 문장이에요. …" / 아래 고정 "다음"(B4, 주 버튼) + "글자 고치기"(약한 버튼 → B3m 에 고른 글을 채워 연다)
 // 조각은 lib/captureSegments.ts 가 문장 끝·줄바꿈·표시 구간 경계로 자르고, 서버가 찾은 표시 구간(형광펜·밑줄)은 처음부터 골라져 있다.
-// 시안 메모의 "손가락으로 끌어서 범위 정하기"는 만들지 않았다(조각 누르기만). 글자 고치기는 저장 뒤 D2 문장 고치기로 할 수 있다.
+// 범위는 조각 누르기로만 정한다(끌어서 정하기는 없음 — design/decisions.md D-E8). OCR 오타는 "글자 고치기"로 B3m 에서 바로 고친다.
 import { css } from '@emotion/react';
-import { Button, FixedBottomCTA } from '@toss/tds-mobile';
+import { Button } from '@toss/tds-mobile';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { joinSegments, splitCaptureSegments } from '../lib/captureSegments';
-import { routes, type CaptureDraft, type CaptureSelectState } from '../app/routes';
-import { center, heading, page, small } from './screenStyles';
+import { routes, type CaptureDraft, type CaptureSelectState, type CaptureWriteState } from '../app/routes';
+import { center, fixedBottom, heading, page, small } from './screenStyles';
 import { MAX_QUOTE_LENGTH } from './CaptureWriteScreen';
 
 /** 시안 `.extract` — 종이색 상자, 명조, 줄 간격 2 */
@@ -58,6 +58,11 @@ const actions = css`
   display: grid;
   gap: 10px;
   padding-top: 8px;
+`;
+
+/** 아래 고정 버튼이 둘(다음 + 글자 고치기)이라 `page` 의 아래 여백(140px)보다 더 비워 둔다 */
+const twoButtons = css`
+  padding-bottom: 200px;
 `;
 
 function readState(value: unknown): CaptureSelectState | null {
@@ -108,14 +113,24 @@ function SegmentPicker({ state }: { state: CaptureSelectState }) {
     });
   };
 
+  const canProceed = text.length > 0 && !tooLong;
+
   const next = () => {
-    if (text.length === 0 || tooLong) return;
+    if (!canProceed) return;
     const draft: CaptureDraft = {
       text,
       inputType: state.inputType,
       select: { ...state, picked: [...picked].sort((a, b) => a - b) },
     };
     navigate(routes.captureBook, { state: draft });
+  };
+
+  // "글자 고치기": 고른 글을 B3m 입력칸에 채워 연다. 저장될 inputType 은 사진 쪽 그대로.
+  // B3m 뒤로 ‹ 는 B1 이다 (B3 로 되돌리면 고친 글이 사라져 혼란 — 시안 메모와 같음). 고른 글이 없으면 빈 칸으로 연다
+  const fix = () => {
+    if (tooLong) return;
+    const write: CaptureWriteState = { text, inputType: state.inputType };
+    navigate(routes.captureWrite, { state: write });
   };
 
   if (segments.length === 0) {
@@ -142,7 +157,7 @@ function SegmentPicker({ state }: { state: CaptureSelectState }) {
   const hasMarks = segments.some((s) => s.marked);
 
   return (
-    <main css={page}>
+    <main css={[page, twoButtons]}>
       <ScreenHeader title="문장 저장" onBack={goBack} />
       <h2 css={heading}>
         남길 문장을
@@ -170,9 +185,14 @@ function SegmentPicker({ state }: { state: CaptureSelectState }) {
             ? '파랗게 칠해진 문장이 고른 문장이에요. 밑줄이나 형광펜 부분을 먼저 골라 두었어요.'
             : '파랗게 칠해진 문장이 고른 문장이에요. 표시된 부분을 찾지 못해 직접 골라 주세요.'}
       </p>
-      <FixedBottomCTA onClick={next} disabled={text.length === 0 || tooLong}>
-        다음
-      </FixedBottomCTA>
+      <div css={fixedBottom}>
+        <Button size="large" display="full" onClick={next} disabled={!canProceed}>
+          다음
+        </Button>
+        <Button size="large" display="full" variant="weak" color="dark" onClick={fix} disabled={tooLong}>
+          글자 고치기
+        </Button>
+      </div>
     </main>
   );
 }

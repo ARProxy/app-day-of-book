@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T00:00:05+09:00",
+  "generated_at": "2026-11-29T00:00:06+09:00",
   "weights": {
     "input_tokens": 1.0,
     "cache_5m": 1.25,
@@ -9,7 +9,7 @@
   },
   "range": {
     "first": "2026-10-31T10:25:12.050000+09:00",
-    "last": "2026-11-27T21:48:34.028000+09:00"
+    "last": "2026-11-28T10:08:53.958000+09:00"
   },
   "user": {
     "messages": 609,
@@ -86,14 +86,14 @@
     ]
   },
   "five_hour_windows": {
-    "count": 37,
-    "median": 1213687.4499999995,
+    "count": 39,
+    "median": 1336377.9500000002,
     "p90": 5612123.100000003,
     "max": 7960425.65
   },
   "harness": {
-    "messages": 1729,
-    "weighted_total": 36873001.35
+    "messages": 1977,
+    "weighted_total": 42924127.2
   },
   "models": [
     "<synthetic>",

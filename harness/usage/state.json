@@ -1,6 +1,6 @@
 {
-  "cycles_per_day": 6,
-  "adjusted_for": "2026-11-28",
+  "cycles_per_day": 7,
+  "adjusted_for": "2026-11-29",
   "history": [
     {
       "day": "2026-11-22",
@@ -43,6 +43,12 @@
       "from": 6,
       "to": 6,
       "reason": "변경 없음"
+    },
+    {
+      "day": "2026-11-29",
+      "from": 6,
+      "to": 7,
+      "reason": "최근 3일 모두 정상"
     }
   ]
 }

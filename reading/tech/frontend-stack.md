@@ -56,7 +56,7 @@
 | B1 → 카메라 | `openCamera({ base64, maxWidth })` → `Promise<{ id, dataUri }>`. `maxWidth` 기본 1024 (확인). `openCamera.getPermission()` → `allowed`/`denied`/`notDetermined`, `openCamera.openPermissionDialog()` (확인). 거부 시 `OpenCameraPermissionError` (확인) | `{ name: 'camera', access: 'access' }` (확인) | B1에서 "사진" 선택 직후. 그 전에 우리 안내 문구 1줄 ("책 페이지를 찍어 글자를 읽어요. 사진은 저장하지 않아요") | `denied`면 "앨범에서 고르기"와 "직접 쓰기(B3m)"를 보인다. OS 설정 거부(`osPermissionDenied`)는 설정 안내 | https://developers-apps-in-toss.toss.im/documentation/common/permission/camera , https://developers-apps-in-toss.toss.im/documentation/common/permission.md |
 | B1 → 앨범(스크린샷) | `fetchAlbumItems({ types: ['PHOTO'], maxCount: 1, maxWidth, base64 })` → `AlbumItemResponse[]` (`id`, `dataUri`, `type`). 취소 시 `[]` (확인). 에러 `NOT_ALLOWED`, `INVALID_REQUEST`, `INVALID_DATA`, `UNSUPPORTED_APP_VERSION`(토스 5.261.0 미만) (확인) | `{ name: 'photos', access: 'read' }` (확인. 문서 표는 `fetchAlbumPhotos` 기준이며 `fetchAlbumItems`도 같은 권한을 쓴다고 추정) | B1에서 "스크린샷" 선택 직후 | `UNSUPPORTED_APP_VERSION`이면 구버전 함수 `fetchAlbumPhotos`로 재시도 (확인: 문서가 두 함수를 모두 제공). 그래도 안 되면 B3m | https://developers-apps-in-toss.toss.im/documentation/common/permission/album |
 | B2 글자 추출 | SDK 없음. `POST /api/captures` (서버 설계 5절) | 없음 | — | 실패·시간 초과(10초) → B3m 직접 쓰기 (시안 메모와 같음) | — |
-| B3 문장 고르기 | SDK 없음. 터치 드래그 범위 선택은 자체 구현 (TDS에 없음) | 없음 | — | 드래그가 어려운 사용자용으로 문장 단위 탭 선택을 함께 둔다 (추정) | — |
+| B3 문장 고르기 | SDK 없음. 글자 추출 결과를 문장 끝·줄바꿈·표시 구간 경계로 조각내 **조각 누르기**로 고른다(`lib/captureSegments.ts`, 자체 구현 — TDS에 없음). 끌어서 범위 정하기는 만들지 않는다 (디자이너 결정 `reading/design/decisions.md` D-E8, 2026-11-28) | 없음 | — | 표시 구간을 못 찾으면 모두 안 골라진 채 직접 고른다. OCR 오타는 "글자 고치기"(약한 버튼)로 B3m에 고른 글을 채워 바로 고친다(inputType은 PHOTO/SCREENSHOT 유지) | — |
 | B4 책 붙이기 | SDK 없음. `GET /api/books?query=` | 없음 | — | 검색 실패 → 책 없이 저장 (시안 메모) | — |
 | A4·A5 알림 동의 | `requestNotificationAgreement({ options: { templateCode }, onEvent, onError })` → cleanup 함수 반환, 결과 `newAgreement`/`alreadyAgreed`/`agreementRejected` (확인). `Notification.requestAgreement.isSupported()`로 먼저 확인 (확인). 템플릿 코드는 `{appName}-`로 시작 (확인) | 없음 (권한이 아니라 콘솔 템플릿·동의문) | A4에서 "받을게요"를 누른 직후. 그 전에 동의문 요지("정한 시각에 내 글귀 1개")를 우리 화면에 먼저 보인다 | `agreementRejected`·`TERMS_DISAGREED_MEMBER`("사용자가 동의를 거부한 경우") → D1 홈의 찜하기 안내 (R6 7절). `UNSUPPORTED_APP_VERSION`("실행 중인 토스앱 버전이 이 기능을 지원하지 않으면 호출 즉시 발생") → `error.message`를 그대로 보여 주고 알림 없이 진행. `NOTIFICATION_AGREEMENT_FAILED`("기능성 푸시 템플릿 코드가 잘못된 경우 발생", "템플릿 코드는 `{appName}-` 으로 시작해야 해요") → 개발 오류이므로 사용자에게는 "잠시 후 다시"만 보이고 로그로 남긴다 (에러 코드 3개 모두 확인, 2026-11-24). "문구 검수 승인을 받아야 해요. 승인 전에는 테스트 메시지도 발송할 수 없어요" (확인, 2026-11-24) → 개발 초기에 콘솔 신청 | https://developers-apps-in-toss.toss.im/documentation/common/growth/smart-message |
 | C1 오늘의 문장 (알림 딥링크) | 푸시 "이동할 화면 주소"에 커스텀 파라미터 (확인, 콘솔 가이드). 딥링크 스킴 `intoss://{appName}/경로?쿼리` (확인) | 없음 | — | 파라미터가 없거나 문장이 없으면 D1 홈 | https://developers-apps-in-toss.toss.im/guide/marketing/smart-message , https://developers-apps-in-toss.toss.im/documentation/common/growth/share/miniapp-share-link |
@@ -115,7 +115,7 @@ export default defineConfig({
 | 초기 설정 | 루트를 `TDSMobileAITProvider`(`@toss/tds-mobile-ait`)로 감싼다. 컴포넌트는 `@toss/tds-mobile`에서 import (확인) | https://tossmini-docs.toss.im/tds-mobile/start/ |
 | React 버전 | 튜토리얼·TDS 시작 페이지 모두 `react@^18`. React 19 호환은 **확인 못함** → 18로 간다 | 위 두 문서 |
 | 있는 컴포넌트 (우리 화면에 쓸 것) | Button, BottomCTA(Single/Double/Fixed), TextField/TextArea, Switch, BottomSheet, Dialog(Alert/Confirm), Toast, ListRow, Loader, Skeleton, Result, Top, Agreement, Badge, Tab (확인, 문서 목차) | https://tossmini-docs.toss.im/tds-mobile/ |
-| 없는 것 (직접 만든다) | **Chip**(시안 A4 시각 선택, B4 최근 책) — 목차에 없음 (확인). 글귀 카드(명조·종이색), B3 드래그 범위 선택, C3·D2 타임라인 | 같은 문서 |
+| 없는 것 (직접 만든다) | **Chip**(시안 A4 시각 선택, B4 최근 책) — 목차에 없음 (확인). 글귀 카드(명조·종이색), B3 조각 누르기(드래그 범위 선택은 만들지 않음 — 8.3 J3 닫힘), C3·D2 타임라인 | 같은 문서 |
 | 다크 모드 | 시안은 `prefers-color-scheme`로 다크를 지원한다. TDS의 다크 모드 지원 방식은 **확인 못함** | — |
 | 라이선스·사용 범위 | 앱인토스 밖에서 써도 되는지, 글꼴 포함 여부는 **확인 못함**. 우리는 앱인토스 안에서만 쓰므로 영향 없음 | — |
 | 로컬 브라우저 동작 | WebView용 TDS가 `AIT` 버튼이 있는 로컬 브라우저 환경에서 그대로 보이는지 **확인 못함** (RN용 TDS는 샌드박스 앱 필요라는 안내만 봄, 검색 요약만 확인) | — |
@@ -137,7 +137,7 @@ reading-app/
                 camera.ts, album.ts, notification.ts, session.ts, ads.ts, backEvent.ts
     api/        TanStack Query 훅. 서버 설계 5절의 경로와 1:1
     screens/    A1~A5, B1~B5(B3m), C1~C4, D1~D4
-    components/ QuoteCard(명조·종이색), RangePicker(B3), Timeline(C3·D2), Chip
+    components/ QuoteCard(명조·종이색), Timeline(C3·D2), Chip  (B3 조각 누르기는 screens/CaptureSelectScreen + lib/captureSegments)
     fonts/      명조 서브셋 woff2
 ```
 
@@ -207,7 +207,7 @@ reading-app/
 | --- | --- | --- | --- | --- |
 | J1 | 보상형 광고 제외 — 기획 7절은 전면 동영상 광고만 제외한다 | 2절 표, 7절 | **대표 결정 후보** (기본값: 넣지 않음) | 대표가 넣기로 하면 S11부터 다시 확인 |
 | J2 | anonKey 발급 실패 시 로컬 전용 모드를 만들지 않는다 | 2절 표 | 유지 (데이터가 서버에만 있음) | 서버 설계 3절과 일치. 바꾸려면 서버 개발자와 함께 |
-| J3 | B3 드래그 범위 선택에 문장 단위 탭 선택을 함께 둔다 | 2절 표 | 유지 | 디자이너 시안 v0.2에 반영 여부 확인. D-I5에서 터치 실측 |
+| J3 | B3 드래그 범위 선택에 문장 단위 탭 선택을 함께 둔다 | 2절 표 | **닫힘 (2026-11-29, D-I33)** — 드래그는 만들지 않고 조각 누르기만 둔다. 디자이너가 시안 B3를 조각 누르기에 맞게 고쳤다(`reading/design/decisions.md` D-E8) | 조각 버튼 터치 영역(세로 34px, 44px 미달 가능)은 `device-check.md` 3절 항목으로 실기기 확인 |
 | J4 | 기기 OCR(Tesseract.js 등) 한국어 품질 부족, OpenCV WASM 수 MB | 3절 표 | 해당 없음 (서버 OCR로 결정, 서버 설계 6절) | 오프라인 요구가 생길 때 재검토 |
 | J5 | base64→`Blob`은 `fetch(dataUri).then(r => r.blob())`, 2,000px JPEG는 1MB 안쪽 | 3절 제약 2 | 유지 | D-I5에서 토스 앱 실측(업로드 크기 로그). 서버 상한 10MB |
 | J6 | 1.2절 "1인 개발 관점 비교" 표 전체 | 1.2 | 유지 (판단) | 재확인 대상 아님. 대표 결정(WebView)과 같다 |
@@ -390,7 +390,25 @@ reading-app/
 
 **앨범 어댑터(`sdk/album.ts`)의 근거**: SDK 3.11.0 타입 정의(2026-11-28 node_modules 확인)에서 최상위 `fetchAlbumItems` 는 `@deprecated`, `Device.getAlbumItems({types, maxCount, maxWidth, base64})` → `AlbumItemResponse[]`, "취소하면 빈 배열", `isSupported()`, `@since Toss 5.261.0`. 공식 album 문서(2026-11-23 확인)의 에러 `NOT_ALLOWED`·`UNSUPPORTED_APP_VERSION` 을 코드로 받고, `PermissionError` 인스턴스도 권한 거부로 본다 — **어느 쪽으로 오는지는 확인 못함**(둘 다 처리). `maxWidth` 2000(3절 제약 1·S3 유지).
 
-**확인 못한 것(실기기)**: (1) 토스 앱에서 `Device.openCamera`·`Device.getAlbumItems` 의 `dataUri` 접두사 유무(S16, 어댑터가 둘 다 처리) (2) 앨범 권한 거부가 `PermissionError` 인지 `code: NOT_ALLOWED` 인지 (3) 실제 서버에 2,000px 사진을 올렸을 때 10초 안에 응답이 오는지(서버 OCR 은 아직 가짜) (4) B2 의 움직이는 읽기 선(`@emotion/react keyframes`)이 토스 WebView 에서 그려지는지 (5) B3 조각 버튼(`display: inline` button)의 터치 반응과 긴 글(수백 조각)의 성능 — jsdom 에서만 확인. `reading/tech/device-check.md` 에 이 조각 항목은 **아직 더하지 않았다**(다음 프론트 조각 또는 D-I5f 갱신 때).
+**확인 못한 것(실기기)**: (1) 토스 앱에서 `Device.openCamera`·`Device.getAlbumItems` 의 `dataUri` 접두사 유무(S16, 어댑터가 둘 다 처리) (2) 앨범 권한 거부가 `PermissionError` 인지 `code: NOT_ALLOWED` 인지 (3) 실제 서버에 2,000px 사진을 올렸을 때 10초 안에 응답이 오는지(서버 OCR 은 아직 가짜) (4) B2 의 움직이는 읽기 선(`@emotion/react keyframes`)이 토스 WebView 에서 그려지는지 (5) B3 조각 버튼(`display: inline` button)의 터치 반응과 긴 글(수백 조각)의 성능 — jsdom 에서만 확인. `reading/tech/device-check.md` 3절에 조각 터치 영역 항목을 더했다(D-I32 리뷰 뒤).
+
+## 18. 아홉 번째 조각(D-I33, 2026-11-29 00:00) 사진 입력 시안 반영 — B3 "글자 고치기", B1 "저장하지 않아요"
+
+검증(컨테이너): `run build` 통과(번들 1,303.42 → **1,303.75kB**, gzip 415kB), `test` **123개** 통과(저장 흐름 파일에 5개 추가: B1 문구 1, 글자 고치기 4), `run lint`·`format` 통과. 테스트는 모두 첫 실행에 통과했다.
+
+디자이너 결정(`reading/design/decisions.md` D-E8·D-E9, 2026-11-28)을 그대로 구현했다. 17절 표의 "B3 안내 문구"·"권한 묻는 시점" 행에 적은 디자이너 확인 후보 두 개가 이 조각으로 닫혔다.
+
+| 항목 | 시안·결정 | 구현 | 메모 |
+| --- | --- | --- | --- |
+| B3 아래 버튼 | "다음"(주 버튼) + "글자 고치기"(약한 버튼, `.btn.ghost`) | `CaptureSelectScreen`: TDS `FixedBottomCTA`(주 버튼 하나뿐) 대신 B2·B4 와 같은 아래 고정 자리에 `Button`(primary) + `Button`(weak·dark) 두 개. 세 화면이 각자 갖고 있던 고정 CSS 를 `screenStyles.fixedBottom` 하나로 모았다. B3 본문 아래 여백은 버튼 둘 높이만큼 200px | "다음"은 고른 글이 없거나 2,000자 초과면 비활성(그대로). "글자 고치기"는 고른 글이 없어도 눌린다(빈 B3m 이 열림, 막다른 곳 없음) — 2,000자 초과일 때만 비활성(B3m 입력칸 `maxLength` 가 글을 조용히 잘라 버리기 때문. 조각을 줄이라는 안내가 보이는 중) |
+| 글자 고치기 → B3m | 고른 글이 채워진 B3m, 저장 시 inputType 은 PHOTO/SCREENSHOT 유지 | `CaptureWriteState` 에 `inputType?: InputType` 추가. B3 가 `{ text: 고른 글, inputType }` 을 넘기고, `CaptureWriteScreen` 은 들어올 때 한 번 읽어(`useState` 초기값) "다음"에서 `CaptureDraft.inputType` 으로 그대로 보낸다. 값이 없거나 이상하면 MANUAL. B4 뒤로 ‹ 도 `inputType` 을 함께 돌려줘 왕복해도 바뀌지 않는다 | 새 화면 없음(결정대로). B3m 뒤로 ‹ 는 그대로 B1(고친 글은 사라진다 — 결정 "B3 로 되돌리면 고친 글이 사라져 혼란"과 같은 선택) |
+| B3m 에서 온 B4 의 뒤로 ‹ | — | B3m 으로(글·inputType 유지). B3 로 돌아가지 않는다(`CaptureDraft.select` 를 넘기지 않음) | 되돌아간 B3 에는 고친 글이 없어 더 혼란(추정) |
+| B3 빈 상태 "직접 쓸게요" | 결정에 언급 없음 | 그대로 **MANUAL** (state 없이 B3m). 읽은 글자가 하나도 없어 사진에서 온 글이 아니다 | 디자이너·대표가 다르게 보면 한 줄 수정 |
+| B1 작은 글 | "카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요. 사진은 글자를 읽는 데만 쓰고 저장하지 않아요." | 같음(`CaptureMethodScreen`, 한 `<p>`) | 2절 B1→카메라 행의 옛 문구("책 페이지를 찍어…")는 설계 이력으로 두고 구현 문구는 이 표를 따른다. `sdk/camera.ts` 의 `takePhoto` 주석도 "B1 작은 글이 안내를 맡는다"로 고쳤다 |
+
+**테스트(`src/app/CaptureFlow.test.tsx`)**: (1) 사진 → B3 → 글자 고치기 → B3m 입력칸에 형광펜 줄이 들어 있음 → 글자 덧붙여 → 책 없이 저장 → `fakeApi.createQuote` 가 받은 요청이 `{ text: 고친 글, inputType: 'PHOTO' }` (2) 앨범 → 글자 고치기 → B4 뒤로 ‹ → B3m 에 고친 글 유지 → 저장 요청이 `SCREENSHOT`, 이어서 B3m 뒤로 ‹ 가 B1 (3) B1 직접 쓰기로 온 B3m 은 MANUAL (4) 표시 구간이 없어도 글자 고치기가 눌려 빈 B3m 이 열림 (5) B1 작은 글이 한 단락이고 옛 설계 문구가 없음. 요청 본문 확인은 `vi.spyOn(fakeApi, 'createQuote')` — 화면에는 inputType 이 보이지 않아서.
+
+**확인 못한 것(실기기)**: B3 아래 버튼 두 개가 iOS 홈 인디케이터·키보드와 겹치지 않는지(B4 와 같은 CSS, `device-check.md` 1번과 같은 사정), 약한 버튼의 색이 토스 다크 모드에서 바탕과 구분되는지. 17절의 (1)~(5)는 그대로다.
 
 ## 9. 출처 (2026-11-23 확인. ★ 표시는 D-E1a에서 2026-11-24에, ☆ 표시는 D-E1b에서 2026-11-25에 다시 열어 원문 확인)
 

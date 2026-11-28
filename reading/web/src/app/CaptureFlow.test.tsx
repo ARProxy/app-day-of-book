@@ -2,8 +2,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { fakeLatencyMs, fakeState, type FakeScenario } from '../fake/fakeApi';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeApi, fakeLatencyMs, fakeState, type FakeScenario } from '../fake/fakeApi';
+import { fakeImagePick } from '../fake/fakeImage';
 import { AppRoutes } from './App';
 import { Providers } from './Providers';
 
@@ -49,7 +50,11 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
     expect(await screen.findByRole('heading', { name: '어떻게 넣을까요?' })).toBeInTheDocument();
     expect(screen.getByText('사진으로 찍기')).toBeInTheDocument();
     expect(screen.getByText('앨범에서 고르기')).toBeInTheDocument();
-    expect(screen.getByText('카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요. 사진은 글자를 읽는 데만 쓰고 저장하지 않아요.',
+      ),
+    ).toBeInTheDocument();
 
     // B1 → B3m
     await user.click(screen.getByText('직접 쓰기'));
@@ -137,7 +142,17 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
     expect(screen.queryByText(/아직 저장한 문장이 없어요/)).not.toBeInTheDocument();
   });
 
-  // 사진·앨범 → 글자 추출 → 문장 고르기 흐름은 CapturePhotoFlow.test.tsx 에 있다
+  it('B1 작은 글은 권한 안내와 "사진은 글자를 읽는 데만 쓰고 저장하지 않아요."를 한 단락으로 보인다 (시안 B1, D-E9)', async () => {
+    renderApp('/capture');
+    await screen.findByRole('heading', { name: '어떻게 넣을까요?' });
+    const note = screen.getByText(/사진은 글자를 읽는 데만 쓰고 저장하지 않아요\./);
+    expect(note.tagName).toBe('P');
+    expect(note).toHaveTextContent(
+      '카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요. 사진은 글자를 읽는 데만 쓰고 저장하지 않아요.',
+    );
+    // 옛 설계 문구는 화면에 없다
+    expect(screen.queryByText(/책 페이지를 찍어 글자를 읽어요/)).not.toBeInTheDocument();
+  });
 
   it('B4 뒤로 ‹ 는 적던 문장을 유지한 B3m 으로, B3m 뒤로 ‹ 는 B1, B1 뒤로 ‹ 는 홈으로 간다', async () => {
     const user = userEvent.setup();
@@ -187,5 +202,121 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
   it('저장 결과 없이 B5 주소로 들어오면 홈으로 보낸다', async () => {
     renderApp('/capture/done');
     await waitFor(() => expect(screen.getByText('문장일기')).toBeInTheDocument());
+  });
+});
+
+/** 가짜 글자 추출 결과(fakeApi.createCapture)의 둘째 줄 — 형광펜 구간이라 B3 에서 처음부터 골라져 있다 */
+const MARKED_LINE = '고개를 넘어서 마을로';
+
+describe('B3 "글자 고치기" → B3m 에 고른 글을 채워 열고, 저장해도 inputType 은 사진 쪽을 유지한다 (design/decisions.md D-E8, D-I33)', () => {
+  beforeEach(() => {
+    fakeLatencyMs.value = 0;
+    fakeImagePick.outcome = 'ok';
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('사진으로 찍기 → B3 글자 고치기 → B3m 에 고른 글이 들어 있고 → 고쳐서 저장하면 inputType 이 PHOTO 다', async () => {
+    const createQuote = vi.spyOn(fakeApi, 'createQuote');
+    const user = userEvent.setup();
+    renderApp('/capture');
+
+    // B1 → B2 → B3 (표시된 둘째 줄이 골라져 있다)
+    await user.click(await screen.findByText('사진으로 찍기'));
+    await screen.findByRole('heading', { name: /남길 문장을/ });
+    expect(screen.getByRole('button', { name: MARKED_LINE, pressed: true })).toBeInTheDocument();
+
+    // B3 아래: 주 버튼 "다음" + 약한 버튼 "글자 고치기"
+    const fix = await screen.findByRole('button', { name: '글자 고치기' });
+    await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeEnabled());
+    await user.click(fix);
+
+    // B3m: 고른 글이 채워져 있고 "다음"이 바로 켜져 있다
+    expect(await screen.findByRole('heading', { name: '문장을 적어 주세요' })).toBeInTheDocument();
+    const input = screen.getByPlaceholderText('마음에 남은 문장');
+    expect(input).toHaveValue(MARKED_LINE);
+    const next = await screen.findByRole('button', { name: '다음' });
+    await waitFor(() => expect(next).toBeEnabled());
+
+    // 오타를 고친다 (끝에 한 단어 덧붙임)
+    await user.type(input, ' 간다');
+    expect(input).toHaveValue(`${MARKED_LINE} 간다`);
+    await user.click(next);
+
+    // B4 → 저장. 요청의 inputType 은 MANUAL 이 아니라 PHOTO
+    await user.click(await screen.findByRole('button', { name: '책 없이 저장할게요' }));
+    expect(await screen.findByRole('heading', { name: /저장했어요/ })).toBeInTheDocument();
+    expect(screen.getByText(`${MARKED_LINE} 간다`)).toBeInTheDocument();
+    expect(createQuote).toHaveBeenCalledTimes(1);
+    expect(createQuote.mock.calls[0]?.[0]).toMatchObject({ text: `${MARKED_LINE} 간다`, inputType: 'PHOTO' });
+  });
+
+  it('앨범에서 고르기 → 글자 고치기 → B4 뒤로 ‹ 로 B3m 에 돌아와도 글과 SCREENSHOT 이 유지되고, B3m 뒤로 ‹ 는 B1 이다', async () => {
+    const createQuote = vi.spyOn(fakeApi, 'createQuote');
+    const user = userEvent.setup();
+    renderApp('/capture');
+
+    await user.click(await screen.findByText('앨범에서 고르기'));
+    await screen.findByRole('heading', { name: /남길 문장을/ });
+    await user.click(await screen.findByRole('button', { name: '글자 고치기' }));
+
+    const input = await screen.findByPlaceholderText('마음에 남은 문장');
+    expect(input).toHaveValue(MARKED_LINE);
+    await user.clear(input);
+    await user.type(input, '고개를 넘어서 마을로.');
+    const next = screen.getByRole('button', { name: '다음' });
+    await waitFor(() => expect(next).toBeEnabled());
+    await user.click(next);
+    await screen.findByRole('heading', { name: '어느 책의 문장이에요?' });
+
+    // B4 뒤로 ‹ → B3m (B3 가 아니라). 고친 글이 그대로
+    await user.click(screen.getByRole('button', { name: '뒤로' }));
+    expect(await screen.findByPlaceholderText('마음에 남은 문장')).toHaveValue('고개를 넘어서 마을로.');
+    await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeEnabled());
+
+    // 다시 B4 로 가서 저장 → 여전히 SCREENSHOT
+    await user.click(screen.getByRole('button', { name: '다음' }));
+    await user.click(await screen.findByRole('button', { name: '책 없이 저장할게요' }));
+    expect(await screen.findByRole('heading', { name: /저장했어요/ })).toBeInTheDocument();
+    expect(createQuote.mock.calls[0]?.[0]).toMatchObject({
+      text: '고개를 넘어서 마을로.',
+      inputType: 'SCREENSHOT',
+    });
+
+    // 다른 사진으로 다시: B3 → 글자 고치기 → B3m 뒤로 ‹ 는 B1 (시안 B3m 의 뒤로)
+    await user.click(screen.getByRole('button', { name: '완료' }));
+    await user.click(await screen.findByRole('button', { name: '+ 문장 저장' }));
+    await user.click(await screen.findByText('앨범에서 고르기'));
+    await user.click(await screen.findByRole('button', { name: '글자 고치기' }));
+    await screen.findByRole('heading', { name: '문장을 적어 주세요' });
+    await user.click(screen.getByRole('button', { name: '뒤로' }));
+    expect(await screen.findByRole('heading', { name: '어떻게 넣을까요?' })).toBeInTheDocument();
+  });
+
+  it('B1 "직접 쓰기"로 들어온 B3m 은 그대로 MANUAL 로 저장한다 (글자 고치기와 섞이지 않음)', async () => {
+    const createQuote = vi.spyOn(fakeApi, 'createQuote');
+    const user = userEvent.setup();
+    renderApp('/capture');
+
+    await user.click(await screen.findByText('직접 쓰기'));
+    await user.click(await writeSentence(user, '손으로 적은 문장.'));
+    await user.click(await screen.findByRole('button', { name: '책 없이 저장할게요' }));
+    expect(await screen.findByRole('heading', { name: /저장했어요/ })).toBeInTheDocument();
+    expect(createQuote.mock.calls[0]?.[0]).toMatchObject({ text: '손으로 적은 문장.', inputType: 'MANUAL' });
+  });
+
+  it('고른 조각이 없어도 글자 고치기는 눌리고 빈 B3m 이 열린다 (막다른 곳 없음)', async () => {
+    const user = userEvent.setup();
+    renderApp('/capture', { capture: 'unmarked' });
+
+    await user.click(await screen.findByText('사진으로 찍기'));
+    await screen.findByRole('heading', { name: /남길 문장을/ });
+    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
+    const fix = screen.getByRole('button', { name: '글자 고치기' });
+    await waitFor(() => expect(fix).toBeEnabled());
+    await user.click(fix);
+    expect(await screen.findByPlaceholderText('마음에 남은 문장')).toHaveValue('');
   });
 });

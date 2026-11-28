@@ -1,6 +1,8 @@
 // B1 입력 방법 고르기 — 시안 prototype.html 의 B1 을 따른다.
-// 뒤로 ‹(홈. A3 에서 왔으면 A3) · "문장 저장" / "어떻게 넣을까요?" / 사진으로 찍기 · 앨범에서 고르기 · 직접 쓰기 / "카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요."
+// 뒤로 ‹(홈. A3 에서 왔으면 A3) · "문장 저장" / "어떻게 넣을까요?" / 사진으로 찍기 · 앨범에서 고르기 · 직접 쓰기
+// / 작은 글 "카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요. 사진은 글자를 읽는 데만 쓰고 저장하지 않아요."
 // 사진·앨범은 B2(CapturePhotoScreen)에서 카메라·앨범을 열고 서버에 글자 추출을 맡긴다 (POST /api/captures, D-I32).
+// "저장하지 않아요"는 서버가 원본 이미지·전체 글을 저장하지 않는다는 사실(backend-design.md 2·9절, D-I8 테스트)에 맞춘 문구다 (design/decisions.md D-E9).
 import { useLocation, useNavigate } from 'react-router';
 import { MethodOptions, type MethodOption } from '../components/MethodOptions';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -43,7 +45,9 @@ export function CaptureMethodScreen() {
       <ScreenHeader title="문장 저장" onBack={() => navigate(from)} />
       <h2 css={heading}>어떻게 넣을까요?</h2>
       <MethodOptions options={methods} />
-      <p css={small}>카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요.</p>
+      <p css={small}>
+        카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요. 사진은 글자를 읽는 데만 쓰고 저장하지 않아요.
+      </p>
     </main>
   );
 }

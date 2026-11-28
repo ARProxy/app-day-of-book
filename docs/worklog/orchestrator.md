@@ -179,3 +179,9 @@
 ## 2026-11-28 10:00 · D-E8+D-E9
 - PM이 D-E8·D-E9를 묶어 선정, 디자이너가 수행, 비평가 승인, PM이 백로그 갱신(D-I33·D-E11·D-P4 추가, 옛 D-E8은 D-E10으로 정리).
 - 구현 작업이 아니라 Codex 리뷰는 없었다. 항목을 남긴 역할: pm, designer, critic, orchestrator. reviewer는 없음.
+
+
+## 2026-11-29 00:00 · D-I33
+- PM이 D-I33(frontend, 사진 입력 시안 반영)을 선정, frontend가 구현(테스트 118→123).
+- Codex 로그인 전이라 codex-review.sh가 종료 코드 3으로 건너뜀 → reviewer 에이전트가 대체 검증, 승인.
+- PM이 백로그 갱신. 다음은 D-E11(designer). 항목을 남긴 역할: pm, frontend, reviewer, orchestrator. critic은 구현 작업이라 호출하지 않음.

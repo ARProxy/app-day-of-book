@@ -119,3 +119,12 @@
 - **바로잡은 실수**: B2 에 `FixedBottomCTA variant="weak"` 를 썼다가 TDS 가 그 prop 을 받는지 확인하지 못해 B4 와 같은 아래 고정 `Button(weak·dark)` 으로 바꿨다. 시안 B3 안내 뒷문장("손가락으로 끌어서…글자를 고칠 수 있어요")은 미구현 기능 서술이라 그대로 두면 거짓 문구가 되어 상태별 문구로 바꿨다(시안과 다른 점으로 보고)
 - **확인 못 한 것**: 토스 앱 실기기 — 앨범 권한 거부가 `PermissionError` 인지 `code: NOT_ALLOWED` 인지(둘 다 처리), `dataUri` 접두사(S16), 실제 OCR 10초 안 응답, 인라인 button 조각의 터치·긴 글 성능, keyframes 애니메이션. `device-check.md` 에는 아직 더하지 않았다. 번들 1,290 → 1,303kB
 - **인계**: 검증(컨테이너) build·test 118개·lint·format:check 통과. 리뷰는 `client.ts send()` 의 FormData 분기, `captureSegments.ts` 의 자르는 자리(구간 경계·줄바꿈), `CapturePhotoScreen` 의 `started` ref(카메라 한 번만 열기)와 오류별 "다시 시도" 유무를 중점으로. 디자이너 확인 후보: B3 안내 문구, 권한 창 전 "사진은 저장하지 않아요" 1줄, B2 "사진을 고르고 있어요" 중간 상태
+
+## 2026-11-29 00:00 · D-I33
+
+- **목표**: 디자이너 결정(D-E8·D-E9, `reading/design/decisions.md`)을 미니앱에 반영한다 — B3 "글자 고치기" 약한 버튼(B3m 에 고른 글을 채워 열고 inputType 은 PHOTO/SCREENSHOT 유지), B1 작은 글 "사진은 글자를 읽는 데만 쓰고 저장하지 않아요.", 관련 주석·설계·체크리스트 정리
+- **한 일과 결정**: 백로그 D-I33 행, `decisions.md` 전체, 시안 B1·B3·B3m, 기존 B1~B4 화면·`routes.ts`·두 흐름 테스트·`fakeApi.createQuote` 를 먼저 읽었다. 결정대로 새 화면 없이 `CaptureWriteState` 에 `inputType?` 을 더해 B3 → B3m → B4 → (뒤로 ‹) B3m 왕복에서도 사진 쪽 inputType 이 유지되게 했다(버린 안: B3m 이 `select` 를 들고 B4 뒤로를 B3 로 보내기 — 되돌아간 B3 에 고친 글이 없어 더 혼란). B3 아래는 TDS `FixedBottomCTA`(주 버튼 하나)로는 약한 버튼을 못 두어 B2·B4 와 같은 고정 `Button` 두 개로 바꾸고, 세 화면에 중복돼 있던 고정 CSS 를 `screenStyles.fixedBottom` 으로 모았다. "글자 고치기"는 고른 글이 없어도 눌리고(빈 B3m), 2,000자 초과일 때만 비활성(입력칸 `maxLength` 가 조용히 잘라서). B3 빈 상태의 "직접 쓸게요"는 MANUAL 그대로(읽은 글이 없음). `camera.ts` 주석의 옛 문구를 B1 실제 문구로, `frontend-stack.md` 2절 B3 행·4절·폴더 구조·8.3 J3(닫힘)·새 18절, `device-check.md` 2번(사진·앨범 "준비 중" → 실제 카메라·앨범 열림, 가짜 모드에선 권한 창 없음이 정상)·3절 조각 터치 영역 항목(44px 미달 가능·`padding: 5px 2px` 안·두 버튼 확인) 갱신
+- **문제와 해결**: 없음. format → test 123개 → build(번들 1,303.75kB) → lint 모두 첫 실행에 통과(컨테이너). inputType 은 화면에 보이지 않아 `vi.spyOn(fakeApi, 'createQuote')` 로 요청 본문을 확인했다
+- **바로잡은 실수**: 없음
+- **확인 못 한 것**: 실기기 — B3 아래 버튼 두 개와 iOS 홈 인디케이터·키보드 겹침(B4 와 같은 CSS), 약한 버튼의 다크 모드 대비, 조각 버튼 터치 영역(기존). B3 빈 상태 "직접 쓸게요"의 inputType(MANUAL 유지)은 결정 문서에 없어 내가 정했다(추정)
+- **인계**: 리뷰는 `CaptureWriteScreen.readState`(허용 값 외 MANUAL), `CaptureBookScreen.goBack` 의 inputType 전달, `CaptureSelectScreen.fix` 의 비활성 조건을 중점으로. 디자이너 D-E11(decisions.md 75행 테스트 파일명·prototype 528행 B3m 메모)은 이 구현과 맞는지 확인하면 된다 — B3m 메모에 "B3 글자 고치기로도 열린다"가 들어가면 좋다

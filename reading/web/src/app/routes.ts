@@ -60,9 +60,13 @@ export interface CaptureSelectState {
   picked?: number[];
 }
 
-/** B3m 로 돌아올 때 적던 문장을 유지한다 (B4 뒤로 ‹) */
+/**
+ * B3m 에 채워 둘 문장. B4 뒤로 ‹ 로 돌아올 때 적던 문장을 유지하고, B3 "글자 고치기"는 고른 글을 채워 연다.
+ * `inputType` 은 B3 에서 왔을 때 PHOTO/SCREENSHOT — B3m 에서 고쳐 저장해도 사진 입력으로 남긴다(design/decisions.md D-E8). 없으면 MANUAL
+ */
 export interface CaptureWriteState {
   text: string;
+  inputType?: InputType;
 }
 
 /** B3·B3m → B4: 저장할 문장. `select` 가 있으면 B3(문장 고르기)에서 왔고 B4 의 뒤로 ‹ 는 그 상태로 B3 에 돌아간다 */

@@ -95,7 +95,8 @@ async function loadSdkDeps(): Promise<CameraDeps> {
 
 /**
  * 카메라를 열어 사진 한 장을 받는다. 실패는 예외가 아니라 `status` 로 돌려줘 화면이 대안을 고르게 한다.
- * 호출 전에 화면이 안내 문구("책 페이지를 찍어 글자를 읽어요. 사진은 저장하지 않아요")를 먼저 보여 준다.
+ * 권한 안내는 B1(CaptureMethodScreen)의 작은 글 "카메라와 앨범 권한은 처음 쓸 때 한 번만 물어봐요. 사진은 글자를 읽는 데만 쓰고 저장하지 않아요."가
+ * 맡고, B2(CapturePhotoScreen)가 들어오자마자 이 함수를 부른다. 받은 사진은 서버로 보내 글자만 읽고 화면에 그리거나 저장하지 않는다.
  */
 export async function takePhoto(options: TakePhotoOptions = {}, deps?: CameraDeps): Promise<CameraResult> {
   let resolved: CameraDeps;

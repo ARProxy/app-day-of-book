@@ -57,6 +57,24 @@ export const center = css`
   text-align: center;
 `;
 
+/**
+ * 아래 고정 버튼 자리 (시안 `.cta`). TDS FixedBottomCTA 는 파란 주 버튼 하나뿐이라,
+ * 시안의 `.btn.ghost`(약한 버튼)가 있는 B2·B3·B4 는 TDS Button 을 여기에 고정한다. 둘 이상이면 세로로 쌓는다
+ */
+export const fixedBottom = css`
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 10px;
+  padding: 12px 20px calc(22px + env(safe-area-inset-bottom));
+  background: #ffffff;
+  @media (prefers-color-scheme: dark) {
+    background: #101013;
+  }
+`;
+
 export const paragraph = css`
   color: #4e5968;
   margin: 0;
