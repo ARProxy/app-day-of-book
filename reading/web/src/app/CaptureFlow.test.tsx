@@ -95,6 +95,33 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
     expect(row!.parentElement!.firstElementChild).toBe(row);
   });
 
+  it('B3m 에 2,001자를 붙여넣으면 잘리지 않고, 안내가 보이고 "다음"이 비활성이다. 줄이면 다시 켜진다 (D-I36, design/b4-check.md 1.2)', async () => {
+    const user = userEvent.setup();
+    renderApp('/capture/write');
+
+    const next = await screen.findByRole('button', { name: '다음' });
+    const input = screen.getByPlaceholderText('마음에 남은 문장');
+    const tooLong = '가'.repeat(2001);
+    await user.click(input);
+    await user.paste(tooLong);
+
+    // 잘라내지 않는다
+    expect(input).toHaveValue(tooLong);
+    expect((input as HTMLTextAreaElement).value.length).toBe(2001);
+    expect(input).not.toHaveAttribute('maxlength');
+    // 안내 + 다음 비활성
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '한 번에 2,000자까지 저장할 수 있어요. 지금 2,001자예요.',
+    );
+    expect(next).toBeDisabled();
+
+    // 한 글자만 지우면 2,000자 — 안내가 사라지고 다음이 켜진다
+    await user.type(input, '{Backspace}');
+    expect((input as HTMLTextAreaElement).value.length).toBe(2000);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await waitFor(() => expect(next).toBeEnabled());
+  });
+
   it('책을 검색해서 고르거나, 결과가 없으면 직접 적어 저장할 수 있다', async () => {
     const user = userEvent.setup();
     renderApp('/capture/write');

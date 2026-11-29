@@ -27,7 +27,7 @@
 2. (done) D-I12. D-I11은 대표·critic 확인 뒤
 3. (done) D-R4c
 4. (done) D-E1b
-5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26, D-I27 done) (D-I27 done) (D-I7a, D-I7b, D-I7c, D-I8 done) (D-I32 done) (D-E8·D-E9 done) (D-I33 done) (D-E11 done) (D-I30 done) (D-P4 done) (D-I34 done) (D-E6 done) **다음: 직전이 그 밖(D-E6)이라 구현 차례**: D-I36(frontend XS, 붙여넣기 잘림, 우선순위 높음) → D-I38(XS) → D-I31·D-I35(backend, 비차단 S). 그 밖 차례는 D-E12(designer, S, 수정 2건 포함). 대표 자료 대기 D-I29. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
+5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26, D-I27 done) (D-I27 done) (D-I7a, D-I7b, D-I7c, D-I8 done) (D-I32 done) (D-E8·D-E9 done) (D-I33 done) (D-E11 done) (D-I30 done) (D-P4 done) (D-I34 done) (D-E6 done) (D-I36 done) **다음: 직전이 구현(D-I36)이라 그 밖 차례**: D-E12(designer, S, 수정 2건 포함) 1순위. 이어 구현 차례에 D-I38(frontend XS) 또는 D-I31·D-I35(backend, 비차단 S). 그 밖 차례는 D-E12(designer, S, 수정 2건 포함). 대표 자료 대기 D-I29. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
 6. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend, 직전이 그 밖이라 구현 차례, 첫 조각 1순위). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속). **첫 조각: 뼈대 + 홈(D1) + 가짜 데이터 모듈 + API 한 파일.** 카메라 어댑터(`src/sdk/camera.ts`)는 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있으므로 접두사 유무를 둘 다 처리하고 테스트 2건을 둔다 (frontend-stack.md S16)
 9. (done) D-I6. 후속 D-I25(대표가 compose up 1회 실행)
 10. **D-E3** 인프라 구성과 비용 (devops)
@@ -36,6 +36,9 @@
 13. **C-R1**, **C-R2**, **D-R5** (후순위 리서치)
 
 ## PM 메모
+
+- 2026-11-29 12:00 (D-I36 완료, reviewer 대체 승인): B3m 붙여넣기 잘림 수정, build·test 127개·lint 통과. 새 후속 작업 없음(글자 수 기준 차이는 동작 문제 없는 참고, 안내 색 AA는 D-E12, 긴 글 붙여넣기 실기기 확인은 device-check.md 대상). **다음 작업: 직전이 구현이라 그 밖 차례, D-E12(designer) 1순위. 이어 D-I38 또는 D-I31·D-I35.** 열린 질문 3개(I-1, I-2, I-4)라 새 질문은 올리지 않았다.
+- 2026-11-29 12:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(reading-log.md·friend-notes.md 템플릿뿐). 직전이 그 밖(D-E6)이라 구현 차례로 D-I36(frontend, XS)을 in_progress로 바꿨다. 이유: D-E6이 찾은 우선순위 높은 불일치(B3m 2,000자 붙여넣기가 조용히 잘림)이고 대표가 가장 먼저 눌러 볼 입력 화면이라 실기기 확인 전에 고친다. 화면 작업이라 출시 품질 기준 7개 적용. 다음: D-I38(XS)을 같은 사이클에 끼울 수 있음, 이어 D-I31·D-I35(backend), 그 밖 차례에 D-E12. 새 질문은 올리지 않았다.
 
 - 2026-11-29 10:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(11-28 보고서 이후 바뀐 파일 없음). 직전이 구현(D-I34)이라 그 밖 차례로 D-E6(designer, S)을 in_progress로 바꿨다. 이유: 선행 D-I5c가 done이고 B4 직접 적기는 대표가 가장 먼저 눌러 볼 화면이라 실기기 확인 전에 시안 일치·하단 고정 버튼 점검을 끝낸다. 문서 작업이라 출시 품질 기준 7개는 적용하지 않는다. 다음: 구현 차례에 D-I31 또는 D-I35(backend, 비차단 S). 새 질문은 올리지 않았다.
 
@@ -255,7 +258,7 @@
 | D-I14 | 저장 당일 첫 생각 허용 (D-I5c 후속): 서버 `ReflectionService`가 저장 당일 생각을 `409 QUOTE_NOT_DUE`로 막는데, 저장 직후 "첫 생각 남기기"를 허용해야 화면 흐름과 맞다. D-I5e(세션·실제 API 연결) 전에 필요. 완료 조건: 저장 당일 첫 생각이 201로 저장되는 테스트, 이후 단계 간격은 그대로인 테스트, `backend-design.md` 5절 반영, `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` 통과 | backend | S | D-I5c | done (2026-11-26, Codex 로그인 전이라 reviewer 대체 승인, 서버 테스트 86개 통과. 수용: 첫 생각 동시 요청 경합은 MVP에서 받아들임) |
 | D-E6 | (디자이너 확인 후보) B4 "직접 적기" 화면 UI 점검: 시안과 구현이 같은지, 하단 고정 버튼·글자 수·붙여넣기 안내가 TDS 기준에 맞는지 정한다. 완료 조건: 확인 결과와 고칠 점을 `reading/design/`에 짧게 남긴다 | designer | S | D-I5c | done (2026-11-29 10:00, critic 승인(수정 2건 조건). 산출 `reading/design/b4-check.md`. 후속 D-E12(수정 2건 포함), D-I36~D-I41. 수정 2건은 D-E12가 처리) |
 | D-E12 | (D-E6 critic 조건 + 후속 4) `reading/design/b4-check.md` 수정과 시안 정리. (1) 1.3과 요약 #7의 "`takeSpace` 기본 true"는 문서 근거가 없으므로 "확인 못 함"으로 고치고 #7 우선순위를 "확인 뒤"로 (2) 2.2 (가)의 출처를 `FixedBottomCTA` 페이지로 정정 (3) 다크 모드 `--mute`(#7d7d87)와 구현 `#8b95a1` 불일치를 확인해 b4-check 1.5에 반영 (4) 1.5의 `device-check.md` 경로를 `reading/tech/device-check.md`로 정정, 1번 항목에 B3m 추가 요청 (5) 시안 `prototype.html`: `--mute` 밝은 모드 → `#6b7684` 근사값, B3m "다음" 비활성·B4 뒤로 두 갈래·검색 결과·직접 적기(책) 상태 추가. 완료 조건: 위 다섯 곳을 파일 확인으로 검증, 구현 변경은 D-I42로 분리 | designer | S | D-E6 | todo (구현 쪽 후속 D-I42의 선행) |
-| D-I36 | (D-E6 #1, 우선순위 높음) B3m 2,000자 처리를 B3와 같게: `CaptureWriteScreen.tsx`의 `maxLength` 제거, 넘으면 "지금 N자예요" 안내 + "다음" 비활성(잘라내지 않음). 완료 조건: 2,001자 붙여넣기 시 잘리지 않고 다음이 비활성인 테스트, `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh run build`·`test`·`run lint` 통과 | frontend | XS | D-E6 | todo |
+| D-I36 | (D-E6 #1, 우선순위 높음) B3m 2,000자 처리를 B3와 같게: `CaptureWriteScreen.tsx`의 `maxLength` 제거, 넘으면 "지금 N자예요" 안내 + "다음" 비활성(잘라내지 않음). 완료 조건: 2,001자 붙여넣기 시 잘리지 않고 다음이 비활성인 테스트, `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh run build`·`test`·`run lint` 통과 | frontend | XS | D-E6 | done (2026-11-29 12:00, Codex 로그인 전이라 reviewer 대체 승인, build·test 127개·lint 통과. 참고: B3는 `text.length`, B3m은 `trimmed.length`로 글자 수 기준이 미세하게 다름(동작 문제 없음). 안내 색 AA 대비는 D-E12 몫. 실기기 확인: 긴 글 붙여넣기 시 textarea 스크롤·FixedBottomCTA는 device-check.md 대상) |
 | D-I37 | (D-E6 #2) B4 직접 적기(책) 소형식이 열리면 아래 고정을 TDS `FixedBottomCTA.Double`(책 없이 저장할게요 / 이 책으로 저장)로 바꾸고 본문 저장 버튼 제거. 주의: Double은 `fixedAboveKeyboard`를 쓸 수 없다(문서). 키보드 겹침은 실기기 결과가 필요하므로 완료 조건에 "확인 못 함" 명시. 완료 조건: 소형식 열림→저장 컴포넌트 테스트, build·test·lint 통과 | frontend | S | D-E6, 실기기 1번 확인이 있으면 우선 | todo (후순위 가능) |
 | D-I38 | (D-E6 #3) B4 저장 실패 문구를 오류 색으로(대비 4.5:1 이상인 값, 시안 `--warn` `#d6336c` 근사). 완료 조건: 색 확인, build·test·lint 통과 | frontend | XS | D-E6 | todo |
 | D-I39 | (D-E6 #5) D2 문장 고치기에 쪽수 칸 추가(서버 `QuoteUpdateRequest`는 이미 `page`를 받음). 완료 조건: 쪽수 고치기 컴포넌트 테스트, build·test·lint 통과 | frontend | XS | D-E6 | todo (낮음) |

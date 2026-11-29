@@ -137,3 +137,12 @@
 - **바로잡은 실수**: 없음
 - **확인 못 한 것**: 시안 `prototype.html`에는 크기 상한 문구가 없어 맞출 대상이 없었다(grep으로 확인). 화면(CapturePhotoScreen)은 서버 문구를 보이지 않고 "사진이 너무 커요"로만 안내하므로 이 문구는 사용자에게 노출되지 않는다 — 가짜·주석 정합만 고친 것이다
 - **인계**: 서버 상한을 바꾸면 `fakeApi.ts` 문구·`errors.ts` 주석·`fakeApi.test.ts` 기대값 세 곳을 함께 고친다. 리뷰어는 새 테스트 파일과 문구 한 줄만 보면 된다
+
+## 2026-11-29 12:00 · D-I36
+
+- **목표**: B3m 직접 쓰기의 2,000자 처리를 B3와 같게 — `maxLength` 제거, 넘으면 "지금 N자예요" 안내 + "다음" 비활성, 입력은 잘라내지 않는다
+- **한 일과 결정**: `b4-check.md` 1.2(추천 가), 시안 B3m·`.small`(`--mute #8b95a1`), B3 `CaptureSelectScreen`의 `tooLong` 처리, 기존 `CaptureFlow.test.tsx` 구조를 먼저 읽었다. `CaptureWriteScreen.tsx`에서 `maxLength`를 떼고 `tooLong = trimmed.length > MAX_QUOTE_LENGTH`, `canNext = 비어 있지 않음 && !tooLong`으로 CTA 비활성·`next()` 가드를 묶었다. 안내는 `b4-check.md`가 제안한 문구 그대로 "한 번에 2,000자까지 저장할 수 있어요. 지금 2,001자예요."를 B3와 같은 `small` 스타일·`role="status"`로, 넘었을 때만 보인다(버린 안: 상시 카운터 — 디자이너가 반대). 글자 수는 저장되는 값과 같게 `trim()` 뒤 길이로 셌다(끝 줄바꿈 때문에 2,001자여도 저장은 되는 경우를 막지 않기 위해). 테스트는 `CaptureFlow.test.tsx`에 2,001자 `user.paste` → 값 2,001자 유지·`maxlength` 속성 없음·안내 문구·다음 비활성 → Backspace 한 번 → 안내 사라짐·다음 활성을 추가했다
+- **문제와 해결**: 없음. build·test(16파일 127개, 새 테스트 1개 포함)·lint 모두 첫 실행에 통과(컨테이너)
+- **바로잡은 실수**: 없음
+- **확인 못 한 것**: 실기기에서 2,000자 넘는 긴 글을 붙여넣었을 때 textarea 스크롤·키보드 위 CTA 동작(`b4-check.md` 1.3과 같은 항목). `small` 색 대비(AA 미달)는 D-E12가 시안 `--mute`를 고친 뒤 구현이 따르는 순서라 이번에 바꾸지 않았다. 글자 수를 trim 뒤로 센 것은 내가 정했다(추정)
+- **인계**: `MAX_QUOTE_LENGTH`는 여전히 `CaptureWriteScreen.tsx`에서 export 되어 B3가 함께 쓴다. 리뷰어는 `canNext` 조건과 새 테스트의 paste 동작만 보면 된다. D-E12가 `--mute`를 바꾸면 `screenStyles.small` 색을 따라 고친다

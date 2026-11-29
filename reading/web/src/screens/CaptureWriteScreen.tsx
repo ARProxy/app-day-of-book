@@ -29,9 +29,12 @@ export function CaptureWriteScreen() {
   const [initial] = useState(() => readState(location.state));
   const [text, setText] = useState(initial.text);
   const trimmed = text.trim();
+  // B3(CaptureSelectScreen)와 같은 규칙: 상한을 넘어도 잘라내지 않고, 안내 + "다음" 비활성 (design/b4-check.md 1.2)
+  const tooLong = trimmed.length > MAX_QUOTE_LENGTH;
+  const canNext = trimmed.length > 0 && !tooLong;
 
   const next = () => {
-    if (trimmed.length === 0) return;
+    if (!canNext) return;
     const state: CaptureDraft = { text: trimmed, inputType: initial.inputType };
     navigate(routes.captureBook, { state });
   };
@@ -45,14 +48,14 @@ export function CaptureWriteScreen() {
         placeholder="마음에 남은 문장"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        maxLength={MAX_QUOTE_LENGTH}
       />
-      {text.length >= MAX_QUOTE_LENGTH ? (
+      {tooLong ? (
         <p css={small} role="status">
-          한 번에 {MAX_QUOTE_LENGTH.toLocaleString('ko-KR')}자까지 저장할 수 있어요.
+          한 번에 {MAX_QUOTE_LENGTH.toLocaleString('ko-KR')}자까지 저장할 수 있어요. 지금{' '}
+          {trimmed.length.toLocaleString('ko-KR')}자예요.
         </p>
       ) : null}
-      <FixedBottomCTA onClick={next} disabled={trimmed.length === 0}>
+      <FixedBottomCTA onClick={next} disabled={!canNext}>
         다음
       </FixedBottomCTA>
     </main>

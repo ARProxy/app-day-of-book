@@ -215,3 +215,9 @@
 - 한 일: PM 선정(D-E6, 그 밖 차례) → designer 점검 → critic 승인(수정 2건) → PM 백로그 정리(D-E12, D-I36~I42 추가)
 - 결정·근거: 구현이 아닌 설계 문서라 Codex 리뷰 없이 critic 검증만 했다
 - 항목을 남긴 역할: pm, designer, critic, orchestrator. reviewer는 이번에 호출하지 않음
+
+
+## 2026-11-29 12:00 · D-I36
+- PM이 D-I36(frontend, XS) 선정 → frontend 구현 → Codex 로그인 없음(종료 코드 3)으로 reviewer 대체 승인 → PM이 백로그 done 처리.
+- 항목을 남긴 역할: pm(2회), frontend, reviewer(오케스트레이터가 옮김), orchestrator. 비평가는 구현 작업이라 호출하지 않음.
+- 알림: Codex 재로그인 필요(`docker run -it --rm -v fold8-codex-home:/codex-home fold8-codex:0.166.0 codex login --device-auth`).
