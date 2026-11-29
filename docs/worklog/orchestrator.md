@@ -209,3 +209,9 @@
 
 - PM이 D-I34(frontend, S)를 선정 → frontend 구현 → Codex 리뷰는 로그인 전(종료 코드 3)이라 reviewer로 대체, 승인 → PM이 백로그 갱신 → 보고서 작성.
 - 작업 기록을 남긴 역할: pm, frontend, reviewer, orchestrator. critic은 구현 작업이라 호출하지 않음.
+
+
+## 2026-11-29 10:00 · D-E6
+- 한 일: PM 선정(D-E6, 그 밖 차례) → designer 점검 → critic 승인(수정 2건) → PM 백로그 정리(D-E12, D-I36~I42 추가)
+- 결정·근거: 구현이 아닌 설계 문서라 Codex 리뷰 없이 critic 검증만 했다
+- 항목을 남긴 역할: pm, designer, critic, orchestrator. reviewer는 이번에 호출하지 않음

@@ -27,7 +27,7 @@
 2. (done) D-I12. D-I11은 대표·critic 확인 뒤
 3. (done) D-R4c
 4. (done) D-E1b
-5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26, D-I27 done) (D-I27 done) (D-I7a, D-I7b, D-I7c, D-I8 done) (D-I32 done) (D-E8·D-E9 done) (D-I33 done) (D-E11 done) (D-I30 done) (D-P4 done) (D-I34 done) **다음: 직전이 구현(D-I34)이라 그 밖 차례, D-E6(designer, S) 1순위**. 이어 구현 D-I31(backend)·D-I35(backend, C-3 후속), 모두 비차단 S. 대표 자료 대기 D-I29. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
+5. (done) D-I5b, D-I5c, D-I5d1, D-I14, D-I5e, D-I20, D-I21, D-I5f(+D-I23, 대표 실기기 확인은 대기). (D-I6, D-I24도 done) (D-I26, D-I27 done) (D-I27 done) (D-I7a, D-I7b, D-I7c, D-I8 done) (D-I32 done) (D-E8·D-E9 done) (D-I33 done) (D-E11 done) (D-I30 done) (D-P4 done) (D-I34 done) (D-E6 done) **다음: 직전이 그 밖(D-E6)이라 구현 차례**: D-I36(frontend XS, 붙여넣기 잘림, 우선순위 높음) → D-I38(XS) → D-I31·D-I35(backend, 비차단 S). 그 밖 차례는 D-E12(designer, S, 수정 2건 포함). 대표 자료 대기 D-I29. 대표 실기기 피드백이 들어오면 그것이 먼저. D-E6(designer)은 그 밖 차례 후보 (출시 우선, 위 대표 결정)
 6. **D-I5** 미니앱 뼈대와 핵심 화면 (frontend, 직전이 그 밖이라 구현 차례, 첫 조각 1순위). API(`/api/quotes`, `/api/home`, `/api/books*`, `/api/starter`)가 준비됐다. 시작할 때 디자이너와 `TERMS_DISAGREED_MEMBER` 설정 경로 안내 문구를 정한다. 알림 재켜기 시 동의 창이 다시 뜨는지 확인한다 (D-I4a 후속). **첫 조각: 뼈대 + 홈(D1) + 가짜 데이터 모듈 + API 한 파일.** 카메라 어댑터(`src/sdk/camera.ts`)는 `base64: true` 반환이 `data:` 접두사 없는 순수 base64일 수 있으므로 접두사 유무를 둘 다 처리하고 테스트 2건을 둔다 (frontend-stack.md S16)
 9. (done) D-I6. 후속 D-I25(대표가 compose up 1회 실행)
 10. **D-E3** 인프라 구성과 비용 (devops)
@@ -36,6 +36,8 @@
 13. **C-R1**, **C-R2**, **D-R5** (후순위 리서치)
 
 ## PM 메모
+
+- 2026-11-29 10:00 (작업 선정): inbox 새 답변 없음(I-1, I-2, I-4 미응답, 열린 질문 3개), evidence 새 자료 없음(11-28 보고서 이후 바뀐 파일 없음). 직전이 구현(D-I34)이라 그 밖 차례로 D-E6(designer, S)을 in_progress로 바꿨다. 이유: 선행 D-I5c가 done이고 B4 직접 적기는 대표가 가장 먼저 눌러 볼 화면이라 실기기 확인 전에 시안 일치·하단 고정 버튼 점검을 끝낸다. 문서 작업이라 출시 품질 기준 7개는 적용하지 않는다. 다음: 구현 차례에 D-I31 또는 D-I35(backend, 비차단 S). 새 질문은 올리지 않았다.
 
 - 2026-11-29 06:00 (D-P4 완료, critic 승인): 방침 초안 3곳 정정 후 done. ID 충돌이던 구 D-P4(시장성 평가)는 D-P4old로 바꾸고 C-P3의 선행 표기도 맞췄다. 후속 D-I35(backend, C-3 글귀 삭제 soft delete 대 설계 9절 "즉시 삭제"). 대표 결정 후보 C-1(B1 화면 외부 전송 한 줄, 추천 B)·C-2(콘솔에서 방침 URL 요구 확인)는 `reading/planning/privacy-policy-draft.md` 4절에 있고 inbox는 열린 질문 3개(I-1, I-2, I-4)라 올리지 않았다. **다음 작업: 직전이 그 밖이라 구현 차례, D-I31 또는 D-I35 또는 D-I34(비차단 S).**
 
@@ -251,7 +253,15 @@
 | D-I27 | (D-I24 후속, D-E3와 합침 가능) `docker-compose.yml` server 서비스에 `./certs:/certs:ro` 볼륨과 real 설정용 환경 변수 주석 예시를 넣는다. `toss-connect.md` 2.2절이 devops 몫으로 남김. 완료 조건: compose 파일 변경 + `infra.md`·`toss-connect.md` 일치, 인증서 없이도 기본(fake)은 그대로 기동 | devops | S | D-I24, D-I26 | done (2026-11-27, 비평가 승인, 서버 코드 변경 없어 Codex 리뷰 생략. compose 54행 주석은 비평 지적대로 오케스트레이터가 고침. 후속: 주석의 `:?` 필수 치환은 선택 사항, fake/real 실제 기동은 D-I25 대표 실행 대기) |
 | D-I22 | (후보) TDS Mobile 번들 축소 방법 조사: 번들 1,290kB 중 TDS가 1,217kB. 가져오는 컴포넌트 범위·트리 셰이킹·앱인토스 번들 크기 제한 여부를 확인한다. 완료 조건: 결과와 권고를 `reading/tech/frontend-stack.md`에 적는다 (코드 변경은 별도 작업) | frontend | S | D-I5e | todo (후순위, 출시 심사 전에 필요하면 올림) |
 | D-I14 | 저장 당일 첫 생각 허용 (D-I5c 후속): 서버 `ReflectionService`가 저장 당일 생각을 `409 QUOTE_NOT_DUE`로 막는데, 저장 직후 "첫 생각 남기기"를 허용해야 화면 흐름과 맞다. D-I5e(세션·실제 API 연결) 전에 필요. 완료 조건: 저장 당일 첫 생각이 201로 저장되는 테스트, 이후 단계 간격은 그대로인 테스트, `backend-design.md` 5절 반영, `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` 통과 | backend | S | D-I5c | done (2026-11-26, Codex 로그인 전이라 reviewer 대체 승인, 서버 테스트 86개 통과. 수용: 첫 생각 동시 요청 경합은 MVP에서 받아들임) |
-| D-E6 | (디자이너 확인 후보) B4 "직접 적기" 화면 UI 점검: 시안과 구현이 같은지, 하단 고정 버튼·글자 수·붙여넣기 안내가 TDS 기준에 맞는지 정한다. 완료 조건: 확인 결과와 고칠 점을 `reading/design/`에 짧게 남긴다 | designer | S | D-I5c | todo (후순위) |
+| D-E6 | (디자이너 확인 후보) B4 "직접 적기" 화면 UI 점검: 시안과 구현이 같은지, 하단 고정 버튼·글자 수·붙여넣기 안내가 TDS 기준에 맞는지 정한다. 완료 조건: 확인 결과와 고칠 점을 `reading/design/`에 짧게 남긴다 | designer | S | D-I5c | done (2026-11-29 10:00, critic 승인(수정 2건 조건). 산출 `reading/design/b4-check.md`. 후속 D-E12(수정 2건 포함), D-I36~D-I41. 수정 2건은 D-E12가 처리) |
+| D-E12 | (D-E6 critic 조건 + 후속 4) `reading/design/b4-check.md` 수정과 시안 정리. (1) 1.3과 요약 #7의 "`takeSpace` 기본 true"는 문서 근거가 없으므로 "확인 못 함"으로 고치고 #7 우선순위를 "확인 뒤"로 (2) 2.2 (가)의 출처를 `FixedBottomCTA` 페이지로 정정 (3) 다크 모드 `--mute`(#7d7d87)와 구현 `#8b95a1` 불일치를 확인해 b4-check 1.5에 반영 (4) 1.5의 `device-check.md` 경로를 `reading/tech/device-check.md`로 정정, 1번 항목에 B3m 추가 요청 (5) 시안 `prototype.html`: `--mute` 밝은 모드 → `#6b7684` 근사값, B3m "다음" 비활성·B4 뒤로 두 갈래·검색 결과·직접 적기(책) 상태 추가. 완료 조건: 위 다섯 곳을 파일 확인으로 검증, 구현 변경은 D-I42로 분리 | designer | S | D-E6 | todo (구현 쪽 후속 D-I42의 선행) |
+| D-I36 | (D-E6 #1, 우선순위 높음) B3m 2,000자 처리를 B3와 같게: `CaptureWriteScreen.tsx`의 `maxLength` 제거, 넘으면 "지금 N자예요" 안내 + "다음" 비활성(잘라내지 않음). 완료 조건: 2,001자 붙여넣기 시 잘리지 않고 다음이 비활성인 테스트, `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh run build`·`test`·`run lint` 통과 | frontend | XS | D-E6 | todo |
+| D-I37 | (D-E6 #2) B4 직접 적기(책) 소형식이 열리면 아래 고정을 TDS `FixedBottomCTA.Double`(책 없이 저장할게요 / 이 책으로 저장)로 바꾸고 본문 저장 버튼 제거. 주의: Double은 `fixedAboveKeyboard`를 쓸 수 없다(문서). 키보드 겹침은 실기기 결과가 필요하므로 완료 조건에 "확인 못 함" 명시. 완료 조건: 소형식 열림→저장 컴포넌트 테스트, build·test·lint 통과 | frontend | S | D-E6, 실기기 1번 확인이 있으면 우선 | todo (후순위 가능) |
+| D-I38 | (D-E6 #3) B4 저장 실패 문구를 오류 색으로(대비 4.5:1 이상인 값, 시안 `--warn` `#d6336c` 근사). 완료 조건: 색 확인, build·test·lint 통과 | frontend | XS | D-E6 | todo |
+| D-I39 | (D-E6 #5) D2 문장 고치기에 쪽수 칸 추가(서버 `QuoteUpdateRequest`는 이미 `page`를 받음). 완료 조건: 쪽수 고치기 컴포넌트 테스트, build·test·lint 통과 | frontend | XS | D-E6 | todo (낮음) |
+| D-I40 | (D-E6 #6, T6) TDS TextField·TextArea·SearchField가 jsdom에서 렌더되는지 재시도. 되면 B3m·B4 입력칸 교체와 제목·지은이 라벨 sustain. 완료 조건: 결과를 `frontend-stack.md`에 기록, 교체하면 build·test·lint 통과 | frontend | S | D-E6 | todo (낮음, D-I16과 묶을 수 있음) |
+| D-I41 | (D-E6 #7) `screenStyles.ts`의 `page` 아래 여백 140px와 TDS `takeSpace`의 중복 여부를 확인(문서에 `takeSpace` 기본값 근거 없음 → 실기기 또는 소스로 확인). 중복이면 정리. 완료 조건: 확인 결과를 `frontend-stack.md`에 기록, 정리하면 build·test·lint 통과 | frontend | XS | D-E6, D-E12 | todo (확인 뒤, 낮음) |
+| D-I42 | (D-E6 #4 구현쪽) 구현의 `small`·`Text color="#8b95a1"`를 D-E12가 정한 AA 대비 색으로 바꾼다(다크 모드 값 포함). 완료 조건: 색 상수 한 곳 변경, build·test·lint 통과 | frontend | XS | D-E12 | todo |
 | D-I15 | (후보) `GET /api/quotes?bookId=` 추가: 책별 문장 목록(D3)이 지금은 전체 목록을 받아 미니앱에서 거른다. 서버에서 거르도록 제안·구현. 완료 조건: API 테스트와 `server-gradle.sh test` 통과, `backend-design.md`에 반영 | backend | S | D-I5d1 | todo (D-I5d1 후속, 후순위) |
 | D-I16 | (확인) 자체 `ToggleSwitch`를 TDS Mobile `Switch`로 바꿀 수 있는지 확인하고, 되면 교체. 완료 조건: 확인 결과를 `frontend-stack.md`에 적고, 교체하면 build·test·lint 통과 | frontend | S | D-I5d1 | todo (D-I5d1 후속, 후순위) |
 | D-I17 | (정리) `reading/web/src/fake/fakeApi.ts` 57행 주석이 부정확하다(가짜 문장이 V3 시드에 없음). 주석을 고치거나 가짜 문장을 V3 시드의 실제 행으로 바꾼다. 완료 조건: 주석과 데이터가 일치, build·test·lint 통과 | frontend | S | D-I5d2 | todo (D-I5d2 후속, 후순위) |

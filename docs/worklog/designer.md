@@ -17,3 +17,12 @@
 - **바로잡은 실수**: D-E8·D-E9 때 기준 번호와 파일명을 원문 확인 없이 기억으로 썼던 것이 원인. 이번에는 인용마다 파일을 열어 행 번호까지 대조했다
 - **확인 못 한 것**: 조각 버튼 세로 터치 영역 44px, B3 padding-bottom 200px과 하단 버튼 겹침은 여전히 실기기 확인 몫(`device-check.md`)
 - **인계**: PM은 D-E11을 done으로. 비평가는 decisions.md 19·75행과 prototype.html B1·B3·B3m 메모를 코드와 대조하면 된다
+
+## 2026-11-29 10:00 · D-E6
+
+- **목표**: B4 "직접 적기" 화면이 시안과 같은지, 하단 고정 버튼·글자 수·붙여넣기 안내가 TDS 기준에 맞는지 판정해 `reading/design/`에 남긴다 (코드 수정 없음)
+- **한 일과 결정**: 백로그의 "B4 직접 적기"가 시안 B3m(직접 쓰기)과 구현 B4 안의 "직접 적기(책)" 소형식 두 곳을 가리켜 둘 다 봤다. 시안 B3m·B4 ↔ `CaptureWriteScreen`·`CaptureBookScreen`·`ThoughtInput`·`TextInput`·`screenStyles`·`CaptureFlow.test`를 대조하고 TDS 문서(BottomCTA 이해하기·Single·FixedBottomCTA, TextField, TextArea, SearchField)를 열어 확인했다. 결정: 문구·순서는 시안과 같음. 상시 글자 수 카운터는 두지 않는다(TDS TextField/TextArea에 카운터·maxLength가 없고 `help`+`hasError` 방식). 붙여넣기 안내 문구도 두지 않는다(OS 기본 동작, 시안·설계 어디에도 없던 항목). 대신 B3m `maxLength=2000`이 붙여넣은 글을 소리 없이 잘라 B3와 규칙이 다른 것을 1순위 고칠 점으로 올렸다. B4 직접 적기(책)는 흐름은 맞지만 저장 버튼이 둘 보이고 쪽수 칸이 저장 버튼 아래에 끼어서, 소형식이 열리면 TDS `FixedBottomCTA.Double`(책 없이 저장할게요 / 이 책으로 저장)로 바꾸기를 추천. B4 자체 고정 약한 버튼은 TDS에 맞는 부품이 없어 실기기 1번 결과까지 유지. 결과는 `reading/design/b4-check.md`
+- **문제와 해결**: TDS 문서 URL이 짐작한 경로(`/components/fixed-bottom-cta`)에서 404 → 목차 페이지를 열어 실제 경로(`/components/BottomCTA/fixed-bottom-cta/` 등)를 찾았다. TDS 문서는 키보드 동작·버튼 위계를 적지 않아 그 부분은 (추정)으로 남겼다
+- **바로잡은 실수**: 2.6절 빨강 대비를 처음에 `#f04452` 4.0:1, `#d6336c` 4.9:1로 적었는데 다시 계산하니 3.7:1, 4.6:1이라 고쳤다. 작은 글 색 `#8b95a1`의 대비 3.0:1(AA 미달)은 시안 `--mute`가 원인이라 내 시안의 잘못으로 적었다
+- **확인 못 한 것**: 키보드가 올라올 때 TDS FixedBottomCTA(B3m)·자체 고정(B4)의 동작, TDS 색 토큰 실제 값(근사값으로 적음), 다크 모드 약한 버튼 구분. 대표 확인 후보: 쪽수의 중요도(2.5), 전자책 복사-붙여넣기가 실제 경로인지(1.4) — 독서 일지로 판단 가능, inbox에는 올리지 않았다
+- **인계**: PM은 `b4-check.md` 3절 표의 후속 7개 중 1(B3m 잘림, XS)·2(B4 Double CTA, S)·3(오류 색, XS)을 frontend 작업으로, 4(시안 `--mute`·B4 상태 추가)를 designer 작업으로 올리기. `device-check.md` 1번에 B3m도 넣어 달라. 백로그에서는 "B3m 직접 쓰기(문장)"와 "B4 직접 적기(책)"로 나눠 부르기 제안
