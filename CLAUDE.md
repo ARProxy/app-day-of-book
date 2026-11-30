@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | 대표 | 사람 | 결정, `docs/inbox.md` 답변, 각 앱 `evidence/`에 실제 자료 넣기, 인터뷰, 아침에 `docs/reports/` 확인 |
 | 오케스트레이터 | 배치 세션의 Claude | 사이클 진행, 에이전트 호출, 보고서 작성 |
-| PM | `pm` 에이전트 | 백로그와 단계 관리, 작업 선정, 기획 트랙(P) 작업 수행 |
+| PM | `pm` 에이전트 (fable) | 제안서 작성, 작업 선정, 백로그·inbox 관리. 매 사이클 기획에 없는 것 하나를 제안할 의무 |
 | 리서처 | `researcher` 에이전트 | 앱인토스 정책, 시장, 경쟁 서비스, 사용자 불만, 통계 조사 |
 | 비평가 | `critic` 에이전트 | 출처와 주장 검증, 반대 근거 확인, 승인 또는 반려 |
 | 서버 개발자 | `backend` 에이전트 | 데이터 모델, API, 알림 발송·스케줄러, 외부 API 연동 설계 |
@@ -21,7 +21,8 @@
 | 코드 리뷰어 | **Codex** (`harness/bin/codex-review.sh`, 컨테이너) | 구현 작업의 코드 리뷰. 검증 명령 로그와 변경분을 읽기 전용으로 보고 승인 또는 반려 (2026-11-24 대표 결정) |
 | 대체 리뷰어 | `reviewer` 에이전트 | Codex 실행이 실패했을 때만 직접 빌드·테스트해서 검증 |
 
-**2026-11-23 대표가 개발 단계를 열었다.** 기획·리서치와 구현을 함께 진행한다.
+**2026-12-01 대표가 개발 단계를 닫고 기획 v0.3 단계를 열었다.** 하네스는 제안서 한 장(`docs/guides/proposal.md`)과 눌러 볼 수 있는 시안만 만든다. 구현(I) 작업은 고르지 않고 backend·frontend·devops·reviewer는 부르지 않는다. 출발점은 `reading/README.md` "대표의 말 (2026-12-01)". 기획 v0.2와 11/23 시안은 참고일 뿐 제안을 막는 근거가 아니다. inbox 질문은 48시간 뒤 추천안이 기본값이다.
+아래 개발 단계 규칙은 대표가 개발을 다시 열 때 다시 적용한다.
 - **Mac에는 아무것도 설치하지 않는다. 빌드·테스트는 전부 컨테이너로** (2026-11-23 대표 결정). 실행 스크립트는 `harness/bin/`에만 있고 에이전트는 고칠 수 없다.
 - 서버 코드: `reading/server/` (Spring Boot 4.1.3, Java 25, Gradle 9.9). 검증: `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` (JDK 25 컨테이너 + 테스트용 MySQL 9.7 컨테이너)
 - 미니앱 코드: `reading/web/` (Vite + React + TypeScript). 검증: `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh run build` (Node 24 컨테이너)
@@ -43,7 +44,8 @@
   - `planning/` — 두 앱에 걸친 기획 (아이디어 후보 목록, 두 앱 연결 검토)
   - `worklog/<역할>.md` — 에이전트별 **작업 기록**: 일할 때마다 한 일과 결정, 근거, 문제와 해결을 10줄 안팎으로 덧붙인다. 지시서: `guides/worklog.md`
   - `traces/YYYY-MM-DD-HHMM.md` — 사이클별 **작업 일지**: 실행기가 대화 기록에서 자동으로 뽑는 행동 기록 (에이전트는 쓰지 않는다)
-  - `guides/` — 에이전트가 따르는 지시서
+  - `proposals/YYYY-MM-DD-HHMM-<주제>.md` — **제안서 한 장** (기획 v0.3 단계의 핵심 산출물, 양식 `guides/proposal.md`)
+  - `guides/` — 에이전트가 따르는 지시서 (`worklog.md`, `proposal.md`)
 - `evidence/` — 두 앱에 공통인 대표 자료 (토스 홈 스크린샷)
 - `harness/` — 배치 실행기, 사용량 분석, 예산 설정 (**에이전트는 수정하지 않는다**)
 
