@@ -146,3 +146,12 @@
 - **바로잡은 실수**: 없음
 - **확인 못 한 것**: 실기기에서 2,000자 넘는 긴 글을 붙여넣었을 때 textarea 스크롤·키보드 위 CTA 동작(`b4-check.md` 1.3과 같은 항목). `small` 색 대비(AA 미달)는 D-E12가 시안 `--mute`를 고친 뒤 구현이 따르는 순서라 이번에 바꾸지 않았다. 글자 수를 trim 뒤로 센 것은 내가 정했다(추정)
 - **인계**: `MAX_QUOTE_LENGTH`는 여전히 `CaptureWriteScreen.tsx`에서 export 되어 B3가 함께 쓴다. 리뷰어는 `canNext` 조건과 새 테스트의 paste 동작만 보면 된다. D-E12가 `--mute`를 바꾸면 `screenStyles.small` 색을 따라 고친다
+
+## 2026-12-01 00:00 · D-I38
+
+- **목표**: B4 책 붙이기의 저장 실패 문구 "저장하지 못했어요. 잠시 후 다시 눌러 주세요."를 회색 `small`(#8b95a1, 대비 3.0:1)에서 오류 색으로 바꾸고 대비 4.5:1 이상을 계산으로 확인한다
+- **한 일과 결정**: 백로그 D-I38 행·품질 기준 7개, `b4-check.md` 2.6·#3, 시안 `prototype.html`의 `--warn`(밝은 `#d6336c`, 다크 `#ff6b9a`), `screenStyles.ts`, `CaptureBookScreen.tsx`를 먼저 읽었다. 시안 값을 그대로 써서 `screenStyles.errorText`(13px, 밝은 `#d6336c`, `prefers-color-scheme: dark`에서 `#ff6b9a`)를 새로 두고 B4의 실패 `<p role="alert">`에 적용했다. 버린 안: TDS 빨강 `#f04452`(흰 바탕 약 3.7:1로 13px 글에 미달, b4-check 2.6과 같은 결론), TDS `Text color` 토큰(토큰 이름·값을 공식 문서에서 확인 못 함). 대비 계산(WCAG 상대 휘도, sRGB 선형화 후 0.2126R+0.7152G+0.0722B): `#d6336c` L≈0.1775 → 흰 바탕 (1.05)/(0.2275)=**4.62:1** 통과. 다크 `#ff6b9a` L≈0.3411 → `#17171c`(시안 다크 바탕, L≈0.0088) (0.3911)/(0.0588)=**6.65:1**, 고정 버튼 바탕 `#101013`(L≈0.0053) **7.07:1**, 검정 바탕 7.82:1 — 모두 통과. `CaptureFlow.test.tsx`의 저장 실패 테스트에 `toHaveStyle({ color: 'rgb(214, 51, 108)' })` 단언을 더했다(테스트 수는 127개 그대로)
+- **문제와 해결**: 없음. test 127개 → build(번들 1,303.92kB) → lint → format:check 모두 첫 실행에 통과(컨테이너)
+- **바로잡은 실수**: `small` import가 B4에서 쓰이지 않게 되어 lint에 걸릴 것을 돌리기 전에 발견해 지웠다
+- **확인 못 한 것**: 다크 모드 실제 바탕색 — 앱은 body 배경을 정하지 않고 `<meta color-scheme="light dark">`에 맡기므로 WebView 기본 다크 바탕(추정 `#121212`~`#000`)에 따라 달라진다. 위 계산은 시안 바탕·고정 버튼 바탕·검정 세 경우로 대신했다. jsdom은 `@media` 다크 규칙을 평가하지 않아 다크 색은 테스트로 고정하지 못했다. 실기기 확인은 device-check.md 대상(이번에 더하지 않음). 같은 문구를 쓰는 C3 `ReflectScreen`(135행)·A3 `WelcomeTimeScreen`·D4 `NotifyTimeScreen`의 실패 안내는 B4 범위 밖이라 그대로 두었다
+- **인계**: 다른 화면의 오류 안내도 `errorText`로 바꾸는 후속(XS)을 PM이 올릴 수 있다. D-I42(밝은 `small`을 `#6b7684`로)는 같은 파일 `screenStyles.small` 한 줄이다. `b4-check.md` 3절 #3 행 상태는 디자이너·PM 문서라 고치지 않았다

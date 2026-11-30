@@ -15,6 +15,20 @@ export const small = css`
   margin: 0;
 `;
 
+/**
+ * 오류 안내 작은 글 (저장 실패 등). 시안 `--warn` 그대로 — 밝은 `#d6336c`(흰 바탕 대비 4.62:1),
+ * 다크 `#ff6b9a`(`#17171c` 바탕 6.65:1, `#101013` 바탕 7.07:1). 계산은 reading/design/b4-check.md 2.6 과
+ * docs/worklog/frontend.md D-I38 항목. 회색 `small` 은 빈 상태 안내용이라 오류에는 쓰지 않는다 (D-E6 #3)
+ */
+export const errorText = css`
+  font-size: 13px;
+  color: #d6336c;
+  margin: 0;
+  @media (prefers-color-scheme: dark) {
+    color: #ff6b9a;
+  }
+`;
+
 /** 시안 `.ask` — 곱씹기 질문 상자 */
 export const ask = css`
   background: #f2f4f6;

@@ -6,8 +6,12 @@
   :root {
     --page: #e9ecf0; --page-ink: #191f28; --page-sub: #5f6874; --frame: #191f28;
     --app-bg: #ffffff; --app-gray: #f2f4f6; --line: #e5e8eb;
-    --ink: #191f28; --sub: #4e5968; --mute: #8b95a1;
+    --ink: #191f28; --sub: #4e5968;
+    /* --mute: 작은 안내 글(13px). 2026-11-30 D-E12에 #8b95a1(흰 바탕 대비 3.0:1, AA 미달)에서 #6b7684(약 4.6:1)로 고쳤다.
+       TDS grey600 근사값 — 실제 토큰 값은 확인 못 함. 구현은 D-I42가 따른다 (reading/design/b4-check.md 1.5) */
+    --mute: #6b7684;
     --blue: #3182f6; --blue-weak: #e8f3ff; --blue-strong: #1b64da; --on-blue: #ffffff;
+    --btn-disabled-bg: #f2f4f6; --btn-disabled-ink: #b0b8c1; /* TDS 비활성 버튼 근사값 */
     --paper: #faf6ee; --paper-ink: #2b2925; --paper-sub: #8a8172; --paper-line: #ece4d3;
     --warn: #d6336c; --dim: rgba(0, 0, 0, .45);
     --sans: "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
@@ -17,8 +21,10 @@
     :root:not([data-theme="light"]) {
       --page: #0f1114; --page-ink: #e9ecf0; --page-sub: #a3acb8; --frame: #3a3f47;
       --app-bg: #17171c; --app-gray: #202027; --line: #2c2c35;
-      --ink: #e4e4e7; --sub: #b0b0b8; --mute: #7d7d87;
+      /* 다크 --mute: 2026-11-30 D-E12에 #7d7d87(#17171c 바탕 대비 약 4.4:1, AA 미달)에서 구현과 같은 #8b95a1(약 5.9:1)로 바꿨다 */
+      --ink: #e4e4e7; --sub: #b0b0b8; --mute: #8b95a1;
       --blue: #4d8eff; --blue-weak: #1f2a3d; --blue-strong: #8ab4ff; --on-blue: #ffffff;
+      --btn-disabled-bg: #202027; --btn-disabled-ink: #5c5c66;
       --paper: #26231e; --paper-ink: #efe7d8; --paper-sub: #a69c8a; --paper-line: #39342b;
       --warn: #ff6b9a; --dim: rgba(0, 0, 0, .6); color-scheme: dark;
     }
@@ -26,8 +32,9 @@
   :root[data-theme="dark"] {
     --page: #0f1114; --page-ink: #e9ecf0; --page-sub: #a3acb8; --frame: #3a3f47;
     --app-bg: #17171c; --app-gray: #202027; --line: #2c2c35;
-    --ink: #e4e4e7; --sub: #b0b0b8; --mute: #7d7d87;
+    --ink: #e4e4e7; --sub: #b0b0b8; --mute: #8b95a1; /* D-E12: 위 다크 블록과 같은 값 */
     --blue: #4d8eff; --blue-weak: #1f2a3d; --blue-strong: #8ab4ff; --on-blue: #ffffff;
+    --btn-disabled-bg: #202027; --btn-disabled-ink: #5c5c66;
     --paper: #26231e; --paper-ink: #efe7d8; --paper-sub: #a69c8a; --paper-line: #39342b;
     --warn: #ff6b9a; --dim: rgba(0, 0, 0, .6); color-scheme: dark;
   }
@@ -61,6 +68,25 @@
   .btn.primary { background: var(--blue); color: var(--on-blue); }
   .btn.secondary { background: var(--blue-weak); color: var(--blue-strong); }
   .btn.ghost { background: transparent; color: var(--sub); height: 44px; font-size: 15px; }
+  .btn.weak { background: var(--app-gray); color: var(--ink); } /* TDS Button variant="weak" color="dark" 근사값 */
+  .btn.disabled, .btn[aria-disabled="true"] { background: var(--btn-disabled-bg); color: var(--btn-disabled-ink); pointer-events: none; cursor: default; }
+  .cta.double { grid-template-columns: 1fr 1.4fr; gap: 10px; } /* TDS FixedBottomCTA.Double 근사: 왼쪽 약한 버튼, 오른쪽 주 버튼 */
+
+  /* B3m: 빈 칸이면 "다음"이 비활성 (구현 CaptureWriteScreen과 같음, 2026-11-30 D-E12). 2,000자 초과 상태는 시안이 못 그린다 */
+  .screen[data-s="B3m"]:has(#b3m-text:placeholder-shown) .cta .btn.primary { background: var(--btn-disabled-bg); color: var(--btn-disabled-ink); pointer-events: none; }
+
+  /* B4 상태 (2026-11-30 D-E12). 상태 전환은 스크립트 없이 :has()로 — 검색칸에 글이 있으면 "최근 책" 대신 "검색 결과",
+     "찾는 책이 없으면 직접 적기" 체크박스를 켜면 소형식과 Double CTA. 검색 결과 목록은 어떤 검색어에도 같은 예시다 */
+  .b4-results, .b4-manual, .b4-cta-double { display: none; }
+  .screen[data-s="B4"]:has(#book-search:not(:placeholder-shown)) .b4-recent { display: none; }
+  .screen[data-s="B4"]:has(#book-search:not(:placeholder-shown)) .b4-results { display: block; }
+  .screen[data-s="B4"]:has(#b4-manual-open:checked) .b4-manual { display: grid; gap: 10px; }
+  .screen[data-s="B4"]:has(#b4-manual-open:checked) .b4-manual-link { display: none; }
+  .screen[data-s="B4"]:has(#b4-manual-open:checked) .b4-cta-single { display: none; }
+  .screen[data-s="B4"]:has(#b4-manual-open:checked) .b4-cta-double { display: grid; }
+  .screen[data-s="B4"]:has(#b4-title:placeholder-shown) .b4-cta-double .btn.primary { background: var(--btn-disabled-bg); color: var(--btn-disabled-ink); pointer-events: none; }
+  .b4-manual-link { font-size: 14px; color: var(--blue-strong); font-weight: 600; cursor: pointer; display: inline-block; padding: 10px 0; } /* TDS TextButton variant="arrow" 근사 */
+  #b4-manual-open { position: absolute; opacity: 0; pointer-events: none; }
 
   /* 글귀 카드 */
   .quote { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-line); border-radius: 20px; padding: 26px 22px 20px; }
@@ -314,7 +340,7 @@
           <p class="small">파랗게 칠해진 문장이 고른 문장이에요. 밑줄이나 형광펜 부분을 먼저 골라 두었어요.</p>
         </div>
         <div class="cta">
-          <label for="go-B4" class="btn primary">다음</label>
+          <label for="go-B4" class="btn primary" data-from="B3">다음</label>
           <label for="go-B3m" class="btn ghost">글자 고치기</label>
         </div>
       </section>
@@ -324,26 +350,51 @@
         <div class="nav"><label for="go-B1" class="back" aria-label="뒤로">‹</label><div class="title">문장 저장</div><div class="side"><span>⋯</span><span>✕</span></div></div>
         <div class="content">
           <h1 class="h">문장을 적어 주세요</h1>
-          <textarea id="b3m-text" placeholder="마음에 남은 문장" aria-label="직접 쓴 문장">박제가 되어 버린 천재를 아시오?</textarea>
+          <!-- 시안용으로 비워 둔다: 빈 칸이면 아래 "다음"이 비활성, 글을 치면 활성 (예: 박제가 되어 버린 천재를 아시오?) -->
+          <textarea id="b3m-text" placeholder="마음에 남은 문장" aria-label="직접 쓴 문장"></textarea>
         </div>
-        <div class="cta"><label for="go-B4" class="btn primary">다음</label></div>
+        <div class="cta"><label for="go-B4" class="btn primary" data-from="B3m">다음</label></div>
       </section>
 
       <!-- B4 책 붙이기 -->
       <section class="screen" data-s="B4">
-        <div class="nav"><label for="go-B3" class="back" aria-label="뒤로">‹</label><div class="title">문장 저장</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <!-- 뒤로 ‹는 온 곳으로: B3에서 왔으면 B3, B3m에서 왔으면 B3m (구현과 같음). 보조 스크립트가 for를 바꾸고, 스크립트가 없으면 B3 -->
+        <div class="nav"><label for="go-B3" id="b4-back" class="back" aria-label="뒤로">‹</label><div class="title">문장 저장</div><div class="side"><span>⋯</span><span>✕</span></div></div>
+        <input type="checkbox" id="b4-manual-open" aria-hidden="true" tabindex="-1">
         <div class="content">
           <h1 class="h">어느 책의 문장이에요?</h1>
           <input type="text" id="book-search" placeholder="책 제목이나 지은이로 찾기" aria-label="책 검색">
-          <div class="section-t">최근 책</div>
-          <div class="list">
-            <label for="go-B5" class="item"><span class="cover" style="--c:#6d5a45"></span><span class="grow"><span class="t">님의 침묵</span><br><span class="s">한용운</span></span><span class="chev">›</span></label>
-            <label for="go-B5" class="item"><span class="cover" style="--c:#3e5c76"></span><span class="grow"><span class="t">하늘과 바람과 별과 시</span><br><span class="s">윤동주</span></span><span class="chev">›</span></label>
-            <label for="go-B5" class="item"><span class="cover" style="--c:#7a7f4e"></span><span class="grow"><span class="t">날개</span><br><span class="s">이상</span></span><span class="chev">›</span></label>
+          <!-- 상태 1: 검색칸이 비어 있으면 최근 책 -->
+          <div class="b4-recent">
+            <div class="section-t">최근 책</div>
+            <div class="list">
+              <label for="go-B5" class="item"><span class="cover" style="--c:#6d5a45"></span><span class="grow"><span class="t">님의 침묵</span><br><span class="s">한용운</span></span><span class="chev">›</span></label>
+              <label for="go-B5" class="item"><span class="cover" style="--c:#3e5c76"></span><span class="grow"><span class="t">하늘과 바람과 별과 시</span><br><span class="s">윤동주</span></span><span class="chev">›</span></label>
+              <label for="go-B5" class="item"><span class="cover" style="--c:#7a7f4e"></span><span class="grow"><span class="t">날개</span><br><span class="s">이상</span></span><span class="chev">›</span></label>
+            </div>
+          </div>
+          <!-- 상태 2: 검색칸에 글이 있으면 검색 결과 (예시 결과 2권 고정) + 직접 적기 링크. 찾는 중·0건·오류 상태는 메모 참고 -->
+          <div class="b4-results">
+            <div class="section-t">검색 결과</div>
+            <div class="list">
+              <label for="go-B5" class="item"><span class="cover" style="--c:#9c6b5a"></span><span class="grow"><span class="t">진달래꽃</span><br><span class="s">김소월</span></span><span class="chev">›</span></label>
+              <label for="go-B5" class="item"><span class="cover" style="--c:#4f6b8a"></span><span class="grow"><span class="t">소월시집</span><br><span class="s">김소월</span></span><span class="chev">›</span></label>
+            </div>
+            <label for="b4-manual-open" class="b4-manual-link">찾는 책이 없으면 직접 적기 ›</label>
+          </div>
+          <!-- 상태 3: 직접 적기(책) 소형식. 제목은 검색어로 미리 채워진다(보조 스크립트). 저장 버튼은 본문이 아니라 아래 Double CTA (b4-check.md 2.2 (가)) -->
+          <div class="b4-manual">
+            <div class="section-t">직접 적기</div>
+            <input type="text" id="b4-title" placeholder="책 제목" aria-label="책 제목">
+            <input type="text" id="b4-author" placeholder="지은이 (선택)" aria-label="지은이">
           </div>
           <input type="number" id="page-no" placeholder="쪽수 (선택)" aria-label="쪽수">
         </div>
-        <div class="cta"><label for="go-B5" class="btn ghost">책 없이 저장할게요</label></div>
+        <div class="cta b4-cta-single"><label for="go-B5" class="btn ghost">책 없이 저장할게요</label></div>
+        <div class="cta double b4-cta-double">
+          <label for="go-B5" class="btn weak">책 없이 저장할게요</label>
+          <label for="go-B5" class="btn primary">이 책으로 저장</label>
+        </div>
       </section>
 
       <!-- B5 저장 완료 -->
@@ -525,8 +576,8 @@
     <div class="note" data-s="B1"><div class="nid">B1</div><h2>입력 방법 고르기</h2><div class="job">하려는 일: 어떻게 넣을지 고른다</div><ul><li>카메라(openCamera)·앨범(fetchAlbumItems) 권한은 이때 처음 묻는다</li><li>권한을 묻기 전에 "사진은 글자를 읽는 데만 쓰고 저장하지 않아요"를 보인다. 서버가 원본 이미지·전체 글을 저장하지 않는다는 사실(서버 설계 2·9절)과 같다 (2026-11-28 D-E9, 2026-11-29 D-I33 구현)</li><li>전자책은 스크린샷을 앨범에서 고르는 길</li></ul></div>
     <div class="note" data-s="B2"><div class="nid">B2</div><h2>글자 추출</h2><div class="job">하려는 일: 기다린다 (몇 초)</div><ul><li class="warn">⚠️ 기기 안에서 읽을지 서버에서 읽을지 D-R4·D-E1</li><li>실패하면 직접 쓰기로</li><li>시안에서는 버튼으로 다음 화면에 간다</li></ul></div>
     <div class="note" data-s="B3"><div class="nid">B3</div><h2>문장 고르기</h2><div class="job">하려는 일: 남길 부분만 고른다 (보통 탭 0~2번 + 다음 1번)</div><ul><li>글은 문장 끝·줄바꿈·표시 구간 경계로 조각나 있고, 조각을 누르면 고르기와 풀기가 번갈아 된다 (끌어서 범위 정하기는 안 한다, 2026-11-28 D-E8)</li><li>밑줄·형광펜 구간은 처음부터 골라져 있다. 표시를 못 찾으면 안내가 "표시된 부분을 찾지 못해 직접 골라 주세요."로 바뀌고, 2,000자를 넘으면 "한 번에 2,000자까지 저장할 수 있어요. 조각을 조금 줄여 주세요."</li><li>글자가 틀렸으면 "글자 고치기" → B3m에 고른 글이 채워진 채 열린다 (2026-11-29 D-I33 구현, decisions.md D-E8)</li><li>글자를 하나도 못 읽으면 "글자를 읽지 못했어요" + 다시 찍기·직접 쓸게요</li></ul></div>
-    <div class="note" data-s="B3m"><div class="nid">B3m</div><h2>직접 쓰기</h2><div class="job">하려는 일: 짧은 문장을 바로 적는다</div><ul><li>글자 추출이 실패했을 때도 이 화면</li><li>B3 "글자 고치기"로도 열린다. 그때는 고른 글이 채워져 있고, 저장되는 입력 방법은 사진·스크린샷 그대로다 (2026-11-29 D-I33 구현, decisions.md D-E8)</li><li>뒤로 ‹는 어디서 왔든 B1</li></ul></div>
-    <div class="note" data-s="B4"><div class="nid">B4</div><h2>책 붙이기</h2><div class="job">하려는 일: 어느 책인지 남긴다</div><ul><li>최근 책을 먼저 보여 줘서 대부분 탭 1번</li><li class="warn">⚠️ 책 검색 API는 D-R4</li><li>쪽수는 선택, 책 없이 저장도 된다</li></ul></div>
+    <div class="note" data-s="B3m"><div class="nid">B3m</div><h2>직접 쓰기</h2><div class="job">하려는 일: 짧은 문장을 바로 적는다</div><ul><li>글자 추출이 실패했을 때도 이 화면</li><li>B3 "글자 고치기"로도 열린다. 그때는 고른 글이 채워져 있고, 저장되는 입력 방법은 사진·스크린샷 그대로다 (2026-11-29 D-I33 구현, decisions.md D-E8)</li><li>뒤로 ‹는 어디서 왔든 B1</li><li>"다음"은 빈 칸이면 비활성, 글을 치면 활성 (구현과 같음, 2026-11-30 D-E12). 2,000자를 넘으면 칸 아래 "한 번에 2,000자까지 저장할 수 있어요. 지금 N자예요." + 비활성 — 시안은 이 상태를 그리지 못했다 (b4-check.md 1.2)</li></ul></div>
+    <div class="note" data-s="B4"><div class="nid">B4</div><h2>책 붙이기</h2><div class="job">하려는 일: 어느 책인지 남긴다 (최근 책 탭 1번 / 검색: 적기 + 탭 1번 / 직접 적기: 탭 1번 + 적기 + 탭 1번 / 책 없이 탭 1번)</div><ul><li>최근 책을 먼저 보여 줘서 대부분 탭 1번</li><li>뒤로 ‹는 온 곳으로: B3(고른 조각 유지) 또는 B3m(적은 글 유지) — 두 갈래 (구현과 같음, D-E12)</li><li>검색칸에 글을 치면 "최근 책"이 "검색 결과"(10권 상한)로 바뀐다. 시안은 결과 2권 예시만 그렸고, 찾는 중("찾고 있어요")·0건("‘검색어’로 찾은 책이 없어요.")·오류("책을 찾지 못했어요. 다시 시도하거나 직접 적을 수 있어요.") 상태는 구현 문구를 따른다</li><li>"찾는 책이 없으면 직접 적기 ›"를 누르면 제목(검색어 미리 채움)·지은이 칸이 열리고, 아래 고정이 Double(책 없이 저장할게요 / 이 책으로 저장)로 바뀐다. 제목이 비어 있으면 "이 책으로 저장"은 비활성. 구현은 아직 본문 버튼이라 다르다 (D-I37 대기, b4-check.md 2.2 (가))</li><li>쪽수는 선택, 책 없이 저장도 된다. 책 줄을 누르면 그 자리에서 저장되므로 쪽수는 먼저 적어야 한다 (b4-check.md 2.5, 대표 확인 후보)</li><li class="warn">⚠️ 책 검색 API는 D-R4</li></ul></div>
     <div class="note" data-s="B5"><div class="nid">B5</div><h2>저장 완료</h2><div class="job">하려는 일: 언제 돌아오는지 안다</div><ul><li>첫 생각은 선택 (흐름도 질문 4의 지금 안)</li><li>처음 쓰는 사람이면 다음은 알림 시각 정하기(A4), 아니면 홈</li></ul></div>
     <div class="note" data-s="D2"><div class="nid">D2 ★</div><h2>문장 타임라인</h2><div class="job">하려는 일: 한 문장에 쌓인 생각을 본다</div><ul><li>문장 일기의 본체</li><li>다음에 돌아오는 날과 간격을 보여 준다</li></ul></div>
     <div class="note" data-s="D3"><div class="nid">D3</div><h2>책별로 보기</h2><div class="job">하려는 일: 책 단위로 문장을 본다</div><ul><li>책 표지는 시안에서 색으로 대신했다</li></ul></div>
@@ -550,5 +601,13 @@
     document.querySelectorAll(".nav-radio").forEach(r => r.addEventListener("change", () => {
       document.querySelectorAll(".screen .content").forEach(c => { c.scrollTop = 0; });
     }));
+    // B4 뒤로 ‹ 두 갈래: "다음"을 누른 화면(B3 또는 B3m)을 기억해 뒤로가 그곳으로 간다. 스크립트가 없으면 B3
+    document.querySelectorAll('label[for="go-B4"][data-from]').forEach(l => l.addEventListener("click", () => {
+      document.getElementById("b4-back").htmlFor = "go-" + l.dataset.from;
+    }));
+    // B4 직접 적기: 검색어를 책 제목에 미리 채운다 (구현 openManual과 같음). 검색어를 고치면 소형식은 닫힌다
+    const search = document.getElementById("book-search"), manualOpen = document.getElementById("b4-manual-open");
+    search.addEventListener("input", () => { manualOpen.checked = false; });
+    manualOpen.addEventListener("change", () => { if (manualOpen.checked) document.getElementById("b4-title").value = search.value.trim(); });
   } catch (e) { /* 보조 기능이 실패해도 화면 전환은 그대로 동작한다 */ }
 </script>

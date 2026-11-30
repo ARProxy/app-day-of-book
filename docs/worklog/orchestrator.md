@@ -221,3 +221,10 @@
 - PM이 D-I36(frontend, XS) 선정 → frontend 구현 → Codex 로그인 없음(종료 코드 3)으로 reviewer 대체 승인 → PM이 백로그 done 처리.
 - 항목을 남긴 역할: pm(2회), frontend, reviewer(오케스트레이터가 옮김), orchestrator. 비평가는 구현 작업이라 호출하지 않음.
 - 알림: Codex 재로그인 필요(`docker run -it --rm -v fold8-codex-home:/codex-home fold8-codex:0.166.0 codex login --device-auth`).
+
+
+## 2026-12-01 00:00 · D-I38
+- PM이 D-I38(B4 저장 실패 문구 오류 색)을 선정, frontend가 구현.
+- Codex 리뷰는 로그인 전(종료 코드 3)이라 reviewer 에이전트로 대체해 승인. 요청서는 append.sh가 reviews 폴더를 허용하지 않아 Write로 만들었다.
+- PM이 백로그 갱신(D-I43, D-I44 추가). critic은 이번 작업이 코드라 호출하지 않았다.
+- 작업 기록을 남긴 역할: pm, frontend, reviewer, orchestrator.

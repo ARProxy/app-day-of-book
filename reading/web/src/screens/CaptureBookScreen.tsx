@@ -11,7 +11,7 @@ import { BookCover } from '../components/BookCover';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { TextInput } from '../components/TextInput';
 import { routes, type CaptureDoneState, type CaptureDraft, type CaptureWriteState } from '../app/routes';
-import { fixedBottom, heading, page, small } from './screenStyles';
+import { errorText, fixedBottom, heading, page } from './screenStyles';
 
 const SEARCH_DEBOUNCE_MS = 250;
 /** 서버 BookController.QUERY_MAX_LENGTH */
@@ -202,7 +202,7 @@ function BookPicker({ draft }: { draft: CaptureDraft }) {
       />
 
       {create.isError ? (
-        <p css={small} role="alert">
+        <p css={errorText} role="alert">
           저장하지 못했어요. 잠시 후 다시 눌러 주세요.
         </p>
       ) : null}

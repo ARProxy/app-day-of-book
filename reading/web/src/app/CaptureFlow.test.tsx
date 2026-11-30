@@ -213,10 +213,10 @@ describe('글귀 저장 흐름 D1 → B1 → B3m → B4 → B5 → D1 (시안 pr
 
     await user.click(screen.getByRole('button', { name: '책 없이 저장할게요' }));
     // 최근 책 오류(alert)와 저장 오류(alert)가 함께 있으므로 문구로 찾는다
-    expect(await screen.findByText('저장하지 못했어요. 잠시 후 다시 눌러 주세요.')).toHaveAttribute(
-      'role',
-      'alert',
-    );
+    const saveError = await screen.findByText('저장하지 못했어요. 잠시 후 다시 눌러 주세요.');
+    expect(saveError).toHaveAttribute('role', 'alert');
+    // D-I38: 오류 색(시안 --warn #d6336c). 회색 안내(#8b95a1)와 구분된다
+    expect(saveError).toHaveStyle({ color: 'rgb(214, 51, 108)' });
     expect(screen.getByRole('heading', { name: '어느 책의 문장이에요?' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '뒤로' })).toBeInTheDocument();
   });
