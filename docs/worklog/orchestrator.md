@@ -228,3 +228,8 @@
 - Codex 리뷰는 로그인 전(종료 코드 3)이라 reviewer 에이전트로 대체해 승인. 요청서는 append.sh가 reviews 폴더를 허용하지 않아 Write로 만들었다.
 - PM이 백로그 갱신(D-I43, D-I44 추가). critic은 이번 작업이 코드라 호출하지 않았다.
 - 작업 기록을 남긴 역할: pm, frontend, reviewer, orchestrator.
+
+
+## 2026-12-01 10:48 · D-P5
+- PM 선정 → PM 제안서 → designer 시안·researcher R7 병행 → critic 승인 → PM 정리. 반려 없음.
+- 예산 상한($10)에 거의 닿음(약 $9.2). 병행 호출이 비용을 올림. 시안 렌더링은 아무도 브라우저로 못 봄.

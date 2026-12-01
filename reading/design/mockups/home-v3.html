@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>글귀 홈 v3 시안 — 나/친구/모두</title>
+<!--
+  D-P5 (2026-12-01 10:48) · 제안서 docs/proposals/2026-12-01-1048-three-scopes-home.md 의 "한 장면"을 화면으로.
+  화면 3장: ① 홈(글귀 한 장 꽉 채움, 나/친구/모두) ② 글귀 상세 ③ 친구 연결 시트.
+  외부 의존 없음. 화면 이동은 라디오 + label(CSS), 스크립트는 다음 글귀 스크롤·다크 토글·초대 코드 뽑기만.
+
+  화면마다 "하려는 일 하나 + 탭 수"
+  ① 홈      — 하려는 일: 글귀 한 장 읽고 다음 장으로 넘기기. 탭 0회(밀기) 또는 1회(다음 ↓)
+               보조: 친구 글귀를 내 책장에 담기 — 카드 안 "담기" 1회
+  ② 상세    — 하려는 일: 글귀 전문을 읽고 내 책장에 담기. 홈에서 카드 1회 + 담기 1회 = 2회
+  ③ 시트    — 하려는 일: 친구 한 명과 연결. 초대 카드 1회 → 코드 복사 1회 → (카톡으로 전달) = 앱 안 2회
+               상대: 코드 6자리 입력 + "친구 맺기" 1회
+  친구 0명 상태: 오른쪽 메모의 "친구 0명으로 보기"를 켜면 친구 카드 자리에 초대 카드 한 장.
+-->
+<style>
+  :root {
+    --page: #e8e6e1; --page-ink: #1f1d1a; --page-sub: #5b5751; --frame: #1a1917;
+    --app-bg: #f4f1ea; --ink: #1f1d1a; --sub: #58534b; --mute: #6b665d; --line: #dcd7cc;
+    --chip-bg: rgba(31,29,26,.07); --chip-ink: #3b372f; --chip-on-bg: #1f1d1a; --chip-on-ink: #f6f3ec;
+    /* TDS 폼 부품 근사값 (실제 토큰은 확인 못 함) */
+    --blue: #3182f6; --blue-strong: #1b64da; --blue-weak: #e8f3ff; --on-blue: #fff;
+    --field-bg: #f2f4f6; --field-line: #e5e8eb; --weak-bg: #f2f4f6; --weak-ink: #333d4b; --grey-ink: #4e5968;
+    --sheet-bg: #ffffff; --dim: rgba(0,0,0,.5); --warn: #c92a4a;
+    /* 카드 분위기 4종 (밝은 모드) — 종이, 밤하늘, 숲, 잉크 */
+    --paper-bg: linear-gradient(160deg,#f9f3e6 0%,#efe4cf 100%); --paper-ink:#2a2520; --paper-sub:#5e5547; --paper-line:rgba(42,37,32,.18);
+    --night-bg: linear-gradient(170deg,#1d2440 0%,#0f1324 100%); --night-ink:#efe9dc; --night-sub:#b7bdd0; --night-line:rgba(239,233,220,.22);
+    --forest-bg: linear-gradient(165deg,#e3ebdd 0%,#cbd9c3 100%); --forest-ink:#1f2a1d; --forest-sub:#4b5a47; --forest-line:rgba(31,42,29,.2);
+    --ink-bg: linear-gradient(170deg,#2b2623 0%,#17140f 100%); --ink-ink:#f1eadb; --ink-sub:#bfb5a3; --ink-line:rgba(241,234,219,.22);
+    --sans: "Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;
+    --serif: "Gowun Batang","Noto Serif KR","AppleMyungjo","Nanum Myeongjo","Apple SD Gothic Neo",serif;
+  }
+  /* 다크 값: 시스템 다크(토글로 밝게 안 했을 때) 또는 토글 */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page:#0e0e10; --page-ink:#e9e6df; --page-sub:#a39e94; --frame:#3a3835;
+      --app-bg:#131315; --ink:#ebe7df; --sub:#b3ada2; --mute:#9a958b; --line:#2a2a2e;
+      --chip-bg: rgba(235,231,223,.1); --chip-ink:#d6d1c7; --chip-on-bg:#ebe7df; --chip-on-ink:#131315;
+      --blue:#4d8eff; --blue-strong:#8ab4ff; --blue-weak:#1f2a3d;
+      --field-bg:#1f1f24; --field-line:#2c2c35; --weak-bg:#232329; --weak-ink:#e4e4e7; --grey-ink:#b0b8c1;
+      --sheet-bg:#1b1b1f; --dim:rgba(0,0,0,.65); --warn:#ff7a97;
+      --paper-bg: linear-gradient(160deg,#2a2620 0%,#1e1a15 100%); --paper-ink:#efe6d4; --paper-sub:#b5aa95; --paper-line:rgba(239,230,212,.2);
+      --forest-bg: linear-gradient(165deg,#1b241a 0%,#121a12 100%); --forest-ink:#e2ead9; --forest-sub:#a8b6a1; --forest-line:rgba(226,234,217,.2);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page:#0e0e10; --page-ink:#e9e6df; --page-sub:#a39e94; --frame:#3a3835;
+    --app-bg:#131315; --ink:#ebe7df; --sub:#b3ada2; --mute:#9a958b; --line:#2a2a2e;
+    --chip-bg: rgba(235,231,223,.1); --chip-ink:#d6d1c7; --chip-on-bg:#ebe7df; --chip-on-ink:#131315;
+    --blue:#4d8eff; --blue-strong:#8ab4ff; --blue-weak:#1f2a3d;
+    --field-bg:#1f1f24; --field-line:#2c2c35; --weak-bg:#232329; --weak-ink:#e4e4e7; --grey-ink:#b0b8c1;
+    --sheet-bg:#1b1b1f; --dim:rgba(0,0,0,.65); --warn:#ff7a97;
+    --paper-bg: linear-gradient(160deg,#2a2620 0%,#1e1a15 100%); --paper-ink:#efe6d4; --paper-sub:#b5aa95; --paper-line:rgba(239,230,212,.2);
+    --forest-bg: linear-gradient(165deg,#1b241a 0%,#121a12 100%); --forest-ink:#e2ead9; --forest-sub:#a8b6a1; --forest-line:rgba(226,234,217,.2);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--page); color: var(--page-ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .sr { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 20px 16px 56px; display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  .left { display: grid; gap: 12px; justify-items: center; }
+  .hint { font-size: 13px; color: var(--page-sub); text-align: center; max-width: 375px; margin: 0; }
+
+  /* 폰 틀 — 안쪽 폭 375px */
+  .phone { width: 395px; height: 812px; max-width: 100%; border: 10px solid var(--frame); border-radius: 48px; background: var(--app-bg); color: var(--ink);
+           overflow: hidden; position: relative; isolation: isolate; }
+  .status { position: absolute; inset: 0 0 auto 0; height: 44px; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 6px 28px 0; font-size: 14px; font-weight: 600; pointer-events: none; }
+  .status.onlight { color: #1f1d1a; } .status.ondark { color: #f1eadb; }
+  .home-bar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: currentColor; opacity: .55; z-index: 6; pointer-events: none; }
+
+  /* 화면 전환: 라디오 nav (선택자는 파일 아래 "상태 선택자" 묶음에) */
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; }
+  .sheet-layer { display: none; }
+
+  /* ───────── ① 홈 ───────── */
+  .top { position: absolute; top: 44px; left: 0; right: 0; z-index: 4; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .chips { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: var(--chip-bg); backdrop-filter: blur(10px); }
+  .chips label { height: 36px; min-width: 56px; padding: 0 14px; border-radius: 999px; display: grid; place-items: center; font-size: 14px; font-weight: 600; color: var(--chip-ink); cursor: pointer; user-select: none; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--chip-bg); color: var(--chip-ink); font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); border: 0; }
+
+  .feed { position: absolute; inset: 0; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; }
+  .feed::-webkit-scrollbar { display: none; }
+  .card { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; padding: 112px 28px 46px; position: relative; }
+  .card.paper { background: var(--paper-bg); color: var(--paper-ink); --c-sub: var(--paper-sub); --c-line: var(--paper-line); }
+  .card.night { background: var(--night-bg); color: var(--night-ink); --c-sub: var(--night-sub); --c-line: var(--night-line); }
+  .card.forest { background: var(--forest-bg); color: var(--forest-ink); --c-sub: var(--forest-sub); --c-line: var(--forest-line); }
+  .card.inkk  { background: var(--ink-bg);   color: var(--ink-ink);   --c-sub: var(--ink-sub);   --c-line: var(--ink-line); }
+  /* 밤하늘 별 */
+  .card.night::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .9;
+    background: radial-gradient(1px 1px at 12% 18%, #fff 60%, transparent 61%), radial-gradient(1.2px 1.2px at 78% 12%, #fff 60%, transparent 61%),
+                radial-gradient(1px 1px at 60% 30%, #fff 60%, transparent 61%), radial-gradient(1.5px 1.5px at 30% 40%, #fff 60%, transparent 61%),
+                radial-gradient(1px 1px at 88% 44%, #fff 60%, transparent 61%), radial-gradient(1px 1px at 48% 8%, #fff 60%, transparent 61%),
+                radial-gradient(1px 1px at 20% 62%, #fff 60%, transparent 61%), radial-gradient(1.2px 1.2px at 70% 58%, #fff 60%, transparent 61%); }
+  /* 종이 결 */
+  .card.paper::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.025) 0 1px, transparent 1px 7px); mix-blend-mode: multiply; }
+
+  .who { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--c-sub); position: relative; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: #7a6a55; }
+  .avatar.me { background: #3b6ea8; } .avatar.fr1 { background: #a85d3b; } .avatar.fr2 { background: #4f7a52; } .avatar.pub { background: #6b5e8a; }
+  .who b { color: inherit; font-weight: 700; }
+  .who .dot { opacity: .6; }
+
+  .quote { flex: 1; display: flex; flex-direction: column; justify-content: center; position: relative; min-height: 0; pointer-events: none; } /* 글귀 위를 누르면 아래 깔린 .card-link(상세)가 받는다 */
+  .quote .mark { font: 700 56px/0.6 var(--serif); opacity: .25; margin-bottom: 18px; }
+  .quote p { margin: 0; font: 400 24px/1.65 var(--serif); letter-spacing: -0.005em; word-break: keep-all; text-wrap: pretty; }
+  .quote p.long { font-size: 21px; }
+  .thought { margin: 22px 0 0; padding-left: 14px; border-left: 2px solid var(--c-line); font-size: 15px; line-height: 1.6; color: var(--c-sub); word-break: keep-all; }
+  .thought b { color: inherit; font-weight: 600; }
+
+  .source { display: flex; align-items: center; gap: 14px; position: relative; margin-top: 26px; }
+  .src-text { flex: 1; min-width: 0; }
+  .src-text .t { font: 600 15px/1.35 var(--sans); word-break: keep-all; }
+  .src-text .a { font-size: 13px; color: var(--c-sub); margin-top: 2px; }
+  .acts { display: flex; gap: 6px; align-items: center; }
+  .act { height: 44px; min-width: 44px; padding: 0 12px; border-radius: 12px; display: inline-flex; align-items: center; gap: 6px; font: 600 14px var(--sans); color: inherit; background: rgba(127,127,127,.14); border: 0; cursor: pointer; }
+  .act.saved { background: rgba(127,127,127,.28); }
+  .next { position: absolute; right: 24px; bottom: 112px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(127,127,127,.18); color: inherit; border: 0; font-size: 20px; cursor: pointer; }
+  .swipe-hint { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; font-size: 12px; color: var(--c-sub); opacity: .85; }
+  .card-link { position: absolute; inset: 100px 0 150px; cursor: pointer; } /* 카드 가운데를 누르면 상세 */
+
+  /* 책 표지 — CSS로 그림 */
+  .cover { width: 46px; height: 66px; border-radius: 3px 6px 6px 3px; position: relative; flex: 0 0 auto; box-shadow: 0 6px 14px rgba(0,0,0,.28), inset 3px 0 0 rgba(255,255,255,.18); overflow: hidden; display: flex; align-items: flex-end; padding: 5px; }
+  .cover::before { content: ""; position: absolute; left: 4px; top: 0; bottom: 0; width: 1px; background: rgba(0,0,0,.25); }
+  .cover span { font: 700 7.5px/1.2 var(--sans); color: #fff; word-break: keep-all; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .cover.lg { width: 84px; height: 122px; border-radius: 4px 9px 9px 4px; padding: 9px; } .cover.lg span { font-size: 12.5px; }
+  .cover.sm { width: 30px; height: 44px; padding: 3px; } .cover.sm span { font-size: 5px; }
+  .cv-clean { background: linear-gradient(160deg,#1a1a1a,#3b3b3b); } .cv-clean span { color: #e9e9e9; }
+  .cv-demian { background: linear-gradient(160deg,#c9402f,#7a1f17); }
+  .cv-kundera { background: linear-gradient(160deg,#f2e9d8,#d9c9a8); } .cv-kundera span { color: #3a3028; text-shadow: none; }
+  .cv-walden { background: linear-gradient(160deg,#2f6b4f,#163a2a); }
+  .cv-woolf { background: linear-gradient(160deg,#5d4a86,#2e2347); }
+  .cv-prince { background: linear-gradient(160deg,#2b4f9e,#132a5e); }
+  .cv-mythical { background: linear-gradient(160deg,#9a5a2f,#4e2b14); }
+  .cv-hangang { background: linear-gradient(160deg,#dfe7ef,#9fb0c3); } .cv-hangang span { color: #1f2a38; text-shadow: none; }
+  .cv-marcus { background: linear-gradient(160deg,#8a7a4e,#4a3f22); }
+
+  /* 초대 카드는 친구 0명 상태에서만 보인다 (선택자는 아래 "상태 선택자" 묶음) */
+  .card.invite { display: none; }
+  .invite-body { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 14px; }
+  .invite-body h2 { margin: 0; font: 400 26px/1.5 var(--serif); word-break: keep-all; }
+  .invite-body p { margin: 0; color: var(--c-sub); font-size: 15px; word-break: keep-all; }
+  .shelf-row { display: flex; gap: 10px; margin-bottom: 8px; }
+  .shelf-row .cover { opacity: .9; }
+
+  /* ───────── ② 상세 ───────── */
+  .detail { background: var(--app-bg); }
+  .d-hero { padding: 104px 28px 30px; position: relative; }
+  .d-hero.paper { background: var(--paper-bg); color: var(--paper-ink); --c-sub: var(--paper-sub); --c-line: var(--paper-line); }
+  .d-hero.night { background: var(--night-bg); color: var(--night-ink); --c-sub: var(--night-sub); --c-line: var(--night-line); }
+  .nav { position: absolute; top: 44px; left: 0; right: 0; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; z-index: 3; }
+  .nav .ib { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; color: inherit; cursor: pointer; background: rgba(127,127,127,.14); }
+  .d-hero .quote p { font-size: 22px; }
+  .d-scroll { flex: 1; overflow-y: auto; scrollbar-width: none; padding-bottom: 110px; }
+  .d-scroll::-webkit-scrollbar { display: none; }
+  .d-sec { padding: 20px 24px 0; }
+  .d-sec h3 { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: var(--mute); letter-spacing: .02em; }
+  .book-row { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 18px; background: rgba(127,127,127,.09); }
+  .book-row .t { font: 700 17px/1.35 var(--sans); } .book-row .a { color: var(--sub); font-size: 14px; margin-top: 3px; } .book-row .m { color: var(--mute); font-size: 13px; margin-top: 6px; }
+  .same { display: grid; gap: 10px; }
+  .same .q { padding: 14px 16px; border-radius: 14px; background: rgba(127,127,127,.09); font: 400 15.5px/1.6 var(--serif); word-break: keep-all; display: flex; gap: 12px; align-items: flex-start; }
+  .same .q .n { flex: 0 0 auto; font: 600 12px var(--sans); color: var(--mute); margin-top: 3px; }
+  .report { display: block; text-align: center; color: var(--mute); font-size: 13px; padding: 20px 0 4px; text-decoration: underline; text-underline-offset: 3px; }
+  .d-cta { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 36px; background: linear-gradient(to top, var(--app-bg) 70%, transparent); display: grid; gap: 8px; }
+
+  /* TDS 폼 부품 근사 */
+  .btn { height: 54px; border-radius: 14px; font: 600 17px var(--sans); border: 0; cursor: pointer; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; user-select: none; }
+  .btn.primary { background: var(--blue); color: var(--on-blue); }
+  .btn.weak { background: var(--weak-bg); color: var(--weak-ink); }
+  .btn.ghost { background: transparent; color: var(--grey-ink); height: 44px; font-size: 15px; }
+  .field { height: 54px; border-radius: 14px; background: var(--field-bg); border: 1px solid var(--field-line); display: flex; align-items: center; padding: 0 16px; font-size: 17px; color: var(--ink); }
+
+  /* ───────── ③ 친구 연결 시트 ───────── */
+  .sheet-layer { position: absolute; inset: 0; z-index: 8; }
+  .sheet-layer .dim { position: absolute; inset: 0; background: var(--dim); cursor: pointer; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--sheet-bg); border-radius: 24px 24px 0 0; padding: 10px 20px 40px; color: var(--ink); animation: up .28s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
+  .sheet h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+  .sheet .lead { margin: 0 0 20px; color: var(--sub); font-size: 15px; word-break: keep-all; }
+  .code-box { border-radius: 18px; padding: 18px 16px 14px; background: var(--field-bg); border: 1px solid var(--field-line); text-align: center; }
+  .code-box .lab { font-size: 13px; color: var(--mute); margin-bottom: 6px; }
+  .code { font: 700 34px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .22em; padding-left: .22em; }
+  .code-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .code-acts .btn { height: 44px; font-size: 15px; border-radius: 12px; }
+  .or { display: flex; align-items: center; gap: 12px; color: var(--mute); font-size: 13px; margin: 18px 0 12px; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .otp { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .otp input { height: 54px; border-radius: 12px; border: 1px solid var(--field-line); background: var(--field-bg); color: var(--ink); text-align: center; font: 600 22px var(--sans); width: 100%; }
+  .otp input:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 2px var(--blue-weak); }
+  .sheet .btn.primary { margin-top: 12px; }
+  .toss-row { margin-top: 10px; }
+  .toss-row .btn { height: 48px; font-size: 15px; }
+  .toss-row small { display: block; text-align: center; color: var(--mute); font-size: 12px; margin-top: 6px; }
+
+  /* 오른쪽 메모 */
+  .notes { width: 360px; max-width: 100%; font-size: 14px; color: var(--page-ink); display: grid; gap: 14px; }
+  .notes h1 { font-size: 18px; margin: 0; }
+  .notes h2 { font-size: 14px; margin: 14px 0 6px; color: var(--page-sub); }
+  .notes p, .notes li { margin: 0; color: var(--page-ink); line-height: 1.55; }
+  .notes ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+  .notes .box { border: 1px solid rgba(127,127,127,.3); border-radius: 12px; padding: 12px 14px; }
+  .notes .task { font-weight: 700; }
+  .notes .task small { font-weight: 400; color: var(--page-sub); }
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; cursor: pointer; }
+  .sw { width: 50px; height: 30px; border-radius: 15px; background: #c6c2b9; position: relative; transition: .2s; flex: 0 0 auto; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  #f0:checked ~ .wrap .notes label[for="f0"] .sw, #f0:checked ~ .wrap .notes .sw.f0 { background: var(--blue); }
+  #f0:checked ~ .wrap .notes .sw.f0::after { transform: translateX(20px); }
+  .sw.dark[data-on="1"] { background: var(--blue); } .sw.dark[data-on="1"]::after { transform: translateX(20px); }
+  .screen-notes > div { display: none; }
+  #nav-home:checked ~ .wrap .screen-notes .n-home, #nav-detail:checked ~ .wrap .screen-notes .n-detail, #nav-sheet:checked ~ .wrap .screen-notes .n-sheet { display: block; }
+
+  /* 상태 선택자 묶음 — 라디오·체크박스는 body 바로 아래에 있고, 형제 .wrap 안의 폰·메모를 함께 바꾼다.
+     범위: "나"=내 글귀만, "친구"=친구 글귀만, "모두"=나+친구+모르는 사람이 섞인 강. 친구 0명(#f0)이면 친구 카드 대신 초대 카드 */
+  #nav-home:checked ~ .wrap .screen[data-s="home"], #nav-sheet:checked ~ .wrap .screen[data-s="home"] { display: flex; }
+  #nav-detail:checked ~ .wrap .screen[data-s="detail"] { display: flex; }
+  #nav-sheet:checked ~ .wrap .sheet-layer { display: block; }
+  #sc-me:checked ~ .wrap .chips label[for="sc-me"], #sc-fr:checked ~ .wrap .chips label[for="sc-fr"], #sc-all:checked ~ .wrap .chips label[for="sc-all"] { background: var(--chip-on-bg); color: var(--chip-on-ink); }
+  #sc-me:checked ~ .wrap .card:not([data-own="me"]) { display: none; }
+  #sc-fr:checked ~ .wrap .card:not([data-own="friend"]):not(.invite) { display: none; }
+  #f0:checked ~ .wrap .card[data-own="friend"] { display: none; }
+  #f0:checked ~ .wrap .card.invite { display: flex; }
+  #sc-me:checked ~ .wrap .card.invite { display: none !important; }
+  @media (max-width: 800px) { .notes { order: 2; } }
+</style>
+</head>
+<body>
+
+<!-- 상태 라디오/체크 — body 바로 아래. CSS 형제 선택자로 화면·범위·친구 0명 상태를 바꾼다 -->
+<input class="sr" type="radio" name="nav" id="nav-home" checked>
+<input class="sr" type="radio" name="nav" id="nav-detail">
+<input class="sr" type="radio" name="nav" id="nav-sheet">
+<input class="sr" type="radio" name="scope" id="sc-me">
+<input class="sr" type="radio" name="scope" id="sc-fr">
+<input class="sr" type="radio" name="scope" id="sc-all" checked>
+<input class="sr" type="checkbox" id="f0">
+
+<div class="wrap">
+<div class="left">
+<div class="phone">
+
+  <!-- ───────── ① 홈: 글귀 한 장 꽉 채움 ───────── -->
+  <section class="screen" data-s="home" aria-label="홈">
+    <div class="top">
+      <div class="chips" role="tablist" aria-label="글귀 범위">
+        <label for="sc-me" role="tab">나</label>
+        <label for="sc-fr" role="tab">친구</label>
+        <label for="sc-all" role="tab">모두</label>
+      </div>
+      <label class="icon-btn" for="nav-sheet" aria-label="친구 연결" title="친구 연결">⊕</label>
+    </div>
+
+    <div class="feed" id="feed">
+
+      <!-- 1. 내 글귀 (어젯밤 PDF 스크린샷에서 뽑은 것) -->
+      <article class="card paper" data-own="me">
+        <div class="status onlight"><span>8:04</span><span>●●● ▲ ▮</span></div>
+        <div class="who"><span class="avatar me">나</span><span><b>내 글귀</b> <span class="dot">·</span> 어젯밤 · 스크린샷</span></div>
+        <label class="card-link" for="nav-detail" aria-label="글귀 상세 보기"></label>
+        <div class="quote">
+          <div class="mark">“</div>
+          <p>나중은 결코 오지 않는다.</p>
+          <p class="thought">르블랑의 법칙. 오늘도 "나중에 고치자"를 세 번 말했다. <b>그중 하나는 지금 고치자.</b></p>
+        </div>
+        <div class="source">
+          <div class="cover cv-clean"><span>Clean Code</span></div>
+          <div class="src-text"><div class="t">클린 코드</div><div class="a">로버트 C. 마틴 · 2장</div></div>
+          <div class="acts"><button class="act" type="button" aria-label="공유">↗</button></div>
+        </div>
+        <button class="next" type="button" aria-label="다음 글귀" onclick="nextCard()">↓</button>
+        <div class="swipe-hint">위로 밀면 다음 글귀</div>
+      </article>
+
+      <!-- 2. 친구 지수의 글귀 -->
+      <article class="card night" data-own="friend">
+        <div class="status ondark"><span>8:04</span><span>●●● ▲ ▮</span></div>
+        <div class="who"><span class="avatar fr1">지</span><span><b>지수</b>의 글귀 <span class="dot">·</span> 어제 밤 11:40</span></div>
+        <label class="card-link" for="nav-detail" aria-label="글귀 상세 보기"></label>
+        <div class="quote">
+          <div class="mark">“</div>
+          <p>새는 알에서 나오려고 투쟁한다. 알은 세계다. 태어나려는 자는 하나의 세계를 깨뜨려야 한다.</p>
+          <p class="thought">출근길마다 알껍질 깨는 기분. 깨고 나면 또 알이던데, 그래도 깨는 쪽이 낫다.</p>
+        </div>
+        <div class="source">
+          <div class="cover cv-demian"><span>데미안</span></div>
+          <div class="src-text"><div class="t">데미안</div><div class="a">헤르만 헤세 · 전영애 옮김</div></div>
+          <div class="acts"><button class="act" type="button" onclick="toggleSave(this)">＋ 담기</button><button class="act" type="button" aria-label="공유">↗</button></div>
+        </div>
+        <button class="next" type="button" aria-label="다음 글귀" onclick="nextCard()">↓</button>
+      </article>
+
+      <!-- 2b. 친구 0명 상태에서만 보이는 초대 카드 -->
+      <article class="card forest invite">
+        <div class="status onlight"><span>8:04</span><span>●●● ▲ ▮</span></div>
+        <div class="who"><span class="avatar fr2">?</span><span><b>친구</b>의 글귀 자리</span></div>
+        <div class="invite-body">
+          <div class="shelf-row">
+            <div class="cover cv-demian"><span>데미안</span></div>
+            <div class="cover cv-kundera"><span>참을 수 없는 존재의 가벼움</span></div>
+            <div class="cover cv-hangang"><span>소년이 온다</span></div>
+          </div>
+          <h2>친구가 어제 밑줄 친 문장이<br>여기 올라와요.</h2>
+          <p>책 한 권만 같이 읽는 사람이 있으면 돼요. 코드 6자리로 연결해요.</p>
+          <label class="btn primary" for="nav-sheet" style="max-width:220px;height:50px;font-size:16px">친구 연결하기</label>
+        </div>
+        <div class="swipe-hint">위로 밀면 모두의 글귀</div>
+      </article>
+
+      <!-- 3. 친구 민호의 글귀 -->
+      <article class="card paper" data-own="friend">
+        <div class="status onlight"><span>8:04</span><span>●●● ▲ ▮</span></div>
+        <div class="who"><span class="avatar fr2">민</span><span><b>민호</b>의 글귀 <span class="dot">·</span> 이틀 전</span></div>
+        <label class="card-link" for="nav-detail" aria-label="글귀 상세 보기"></label>
+        <div class="quote">
+          <div class="mark">“</div>
+          <p>한 번은 중요하지 않다. 한 번뿐인 것은 전혀 없었던 것과 같다.</p>
+          <p class="thought">Einmal ist keinmal. 그래서 두 번째 읽는 중. 처음엔 토마시가 싫었는데.</p>
+        </div>
+        <div class="source">
+          <div class="cover cv-kundera"><span>참을 수 없는 존재의 가벼움</span></div>
+          <div class="src-text"><div class="t">참을 수 없는 존재의 가벼움</div><div class="a">밀란 쿤데라 · 이재룡 옮김</div></div>
+          <div class="acts"><button class="act saved" type="button" onclick="toggleSave(this)">✓ 담았어요</button><button class="act" type="button" aria-label="공유">↗</button></div>
+        </div>
+        <button class="next" type="button" aria-label="다음 글귀" onclick="nextCard()">↓</button>
+      </article>
+
+      <!-- 4. 모두: 모르는 사람의 글귀 -->
+      <article class="card forest" data-own="public">
+        <div class="status onlight"><span>8:04</span><span>●●● ▲ ▮</span></div>
+        <div class="who"><span class="avatar pub">숲</span><span><b>숲속의책벌레</b> <span class="dot">·</span> 모두에게 · 3시간 전</span></div>
+        <label class="card-link" for="nav-detail" aria-label="글귀 상세 보기"></label>
+        <div class="quote">
+          <div class="mark">“</div>
+          <p class="long">나는 의도적으로 살고 싶어서 숲으로 갔다. 삶의 본질적인 사실들만을 마주하고, 삶이 가르쳐 주는 것을 배울 수 있는지 알아보고 싶었다.</p>
+          <p class="thought">의도적으로 산다는 게 뭔지 아직 모르겠다. 적어도 출근길에 쇼츠는 안 봤다.</p>
+        </div>
+        <div class="source">
+          <div class="cover cv-walden"><span>월든</span></div>
+          <div class="src-text"><div class="t">월든</div><div class="a">헨리 데이비드 소로</div></div>
+          <div class="acts"><button class="act" type="button" onclick="toggleSave(this)">＋ 담기</button><button class="act" type="button" aria-label="공유">↗</button></div>
+        </div>
+        <button class="next" type="button" aria-label="다음 글귀" onclick="nextCard()">↓</button>
+      </article>
+
+      <!-- 5. 내 글귀 -->
+      <article class="card inkk" data-own="me">
+        <div class="status ondark"><span>8:04</span><span>●●● ▲ ▮</span></div>
+        <div class="who"><span class="avatar me">나</span><span><b>내 글귀</b> <span class="dot">·</span> 지난주 · 사진</span></div>
+        <label class="card-link" for="nav-detail" aria-label="글귀 상세 보기"></label>
+        <div class="quote">
+          <div class="mark">“</div>
+          <p>지연되는 소프트웨어 프로젝트에 인력을 추가하면 더 늦어진다.</p>
+          <p class="thought">이번 분기 계획 회의 들어가기 전에 다시 읽음. 말은 못 하고 글귀만 저장.</p>
+        </div>
+        <div class="source">
+          <div class="cover cv-mythical"><span>The Mythical Man-Month</span></div>
+          <div class="src-text"><div class="t">맨먼스 미신</div><div class="a">프레더릭 브룩스 · 2장</div></div>
+          <div class="acts"><button class="act" type="button" aria-label="공유">↗</button></div>
+        </div>
+        <button class="next" type="button" aria-label="다음 글귀" onclick="nextCard()">↓</button>
+      </article>
+
+      <!-- 6. 모두: 시작 묶음 (만료 저작물) -->
+      <article class="card night" data-own="public">
+        <div class="status ondark"><span>8:04</span><span>●●● ▲ ▮</span></div>
+        <div class="who"><span class="avatar pub">책</span><span><b>시작 묶음</b> <span class="dot">·</span> 모두에게</span></div>
+        <label class="card-link" for="nav-detail" aria-label="글귀 상세 보기"></label>
+        <div class="quote">
+          <div class="mark">“</div>
+          <p>여성이 소설을 쓰려면 돈과 자기만의 방이 있어야 한다.</p>
+          <p class="thought">1929년 문장. 방은 생겼는데 방에서 하는 일이 문제다.</p>
+        </div>
+        <div class="source">
+          <div class="cover cv-woolf"><span>자기만의 방</span></div>
+          <div class="src-text"><div class="t">자기만의 방</div><div class="a">버지니아 울프</div></div>
+          <div class="acts"><button class="act" type="button" onclick="toggleSave(this)">＋ 담기</button><button class="act" type="button" aria-label="공유">↗</button></div>
+        </div>
+        <div class="swipe-hint">오늘 글귀는 여기까지 · 아래로 당기면 새로고침</div>
+      </article>
+
+    </div>
+    <div class="home-bar" style="color:#888"></div>
+  </section>
+
+  <!-- ───────── ② 글귀 상세 (지수의 데미안 글귀 예시) ───────── -->
+  <section class="screen detail" data-s="detail" aria-label="글귀 상세">
+    <div class="d-scroll">
+      <div class="d-hero night">
+        <div class="status ondark"><span>8:05</span><span>●●● ▲ ▮</span></div>
+        <div class="nav">
+          <label class="ib" for="nav-home" aria-label="뒤로">‹</label>
+          <span class="ib" aria-label="공유">↗</span>
+        </div>
+        <div class="who" style="margin-top:14px"><span class="avatar fr1">지</span><span><b>지수</b>의 글귀 <span class="dot">·</span> 어제 밤 11:40 · 친구에게</span></div>
+        <div class="quote" style="margin-top:28px">
+          <div class="mark">“</div>
+          <p>새는 알에서 나오려고 투쟁한다. 알은 세계다. 태어나려는 자는 하나의 세계를 깨뜨려야 한다. 새는 신에게 날아간다. 그 신의 이름은 아브락사스.</p>
+          <p class="thought">출근길마다 알껍질 깨는 기분. 깨고 나면 또 알이던데, 그래도 깨는 쪽이 낫다. 데미안이 싱클레어한테 보낸 쪽지인데, 나한테 온 것 같아서 저장.</p>
+        </div>
+      </div>
+
+      <div class="d-sec">
+        <h3>출처</h3>
+        <div class="book-row">
+          <div class="cover lg cv-demian"><span>데미안<br>헤르만 헤세</span></div>
+          <div>
+            <div class="t">데미안</div>
+            <div class="a">헤르만 헤세 · 전영애 옮김 · 민음사</div>
+            <div class="m">2부 "새는 알에서 나오려고 투쟁한다" · 지수가 종이책 사진으로 저장</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-sec">
+        <h3>같은 책 글귀 3개</h3>
+        <div class="same">
+          <div class="q"><span class="n">지수</span><span>나는 오직 내 안에서 저절로 우러나오는 것에 따라 살아가려 했을 뿐이다.</span></div>
+          <div class="q"><span class="n">민호</span><span>우리가 어떤 사람을 미워한다면, 우리는 그의 모습 속에서 우리 안에 있는 무언가를 미워하는 것이다.</span></div>
+          <div class="q"><span class="n">나</span><span>각 사람의 삶은 자기 자신에게로 가는 길이다.</span></div>
+        </div>
+      </div>
+
+      <div class="d-sec">
+        <a class="report" href="#" onclick="return false">이 글귀 신고하기</a>
+      </div>
+    </div>
+
+    <div class="d-cta">
+      <button class="btn primary" type="button" onclick="savedToast(this)">내 책장에 담기</button>
+    </div>
+    <div class="home-bar" style="color:var(--ink)"></div>
+  </section>
+
+  <!-- ───────── ③ 친구 연결 시트 (홈 위에 뜬다) ───────── -->
+  <div class="sheet-layer">
+    <label class="dim" for="nav-home" aria-label="닫기"></label>
+    <div class="sheet" role="dialog" aria-label="친구 연결">
+      <div class="grab"></div>
+      <h2>친구 연결</h2>
+      <p class="lead">서로 코드만 맞추면 돼요. 가입도, 전화번호도 필요 없어요.</p>
+
+      <div class="code-box">
+        <div class="lab">내 초대 코드 · 24시간 동안 쓸 수 있어요</div>
+        <div class="code" id="mycode">7K4Q2M</div>
+        <div class="code-acts">
+          <button class="btn weak" type="button" onclick="copyCode(this)">복사</button>
+          <button class="btn weak" type="button">카톡으로 보내기</button>
+        </div>
+      </div>
+
+      <div class="or">또는 친구 코드 입력</div>
+      <div class="otp" id="otp">
+        <input inputmode="latin" maxlength="1" aria-label="1번째 글자" oninput="hop(this)">
+        <input inputmode="latin" maxlength="1" aria-label="2번째 글자" oninput="hop(this)">
+        <input inputmode="latin" maxlength="1" aria-label="3번째 글자" oninput="hop(this)">
+        <input inputmode="latin" maxlength="1" aria-label="4번째 글자" oninput="hop(this)">
+        <input inputmode="latin" maxlength="1" aria-label="5번째 글자" oninput="hop(this)">
+        <input inputmode="latin" maxlength="1" aria-label="6번째 글자" oninput="hop(this)">
+      </div>
+      <button class="btn primary" type="button" onclick="befriend(this)">친구 맺기</button>
+
+      <div class="toss-row">
+        <button class="btn ghost" type="button">토스로 로그인하고 기기 바꿔도 유지하기</button>
+        <small>자리만 둔 버튼 · 사업자 등록 뒤에 열어요 (제안서 "친구 연결" A안)</small>
+      </div>
+    </div>
+  </div>
+
+</div>
+<p class="hint">카드 가운데를 누르면 상세, ↓ 또는 위로 밀면 다음 글귀, 위 ⊕ 는 친구 연결 시트</p>
+</div>
+
+<!-- 오른쪽 메모 -->
+<aside class="notes">
+  <h1>글귀 홈 v3 — 나 / 친구 / 모두</h1>
+  <p>제안서 <code>2026-12-01-1048-three-scopes-home.md</code>의 "한 장면"(화요일 아침 8시 지하철)을 그대로 화면으로 만들었습니다. 글귀가 주인공, UI는 뒤로.</p>
+
+  <div class="box">
+    <label class="toggle" for="f0"><span>친구 0명으로 보기 <small style="color:var(--page-sub)">(친구 자리에 초대 카드)</small></span><span class="sw f0"></span></label>
+    <div class="toggle" onclick="toggleTheme(this)" role="switch" tabindex="0" aria-checked="false"><span>다크 모드</span><span class="sw dark" id="sw-dark"></span></div>
+  </div>
+
+  <div class="screen-notes">
+    <div class="n-home">
+      <h2>① 홈</h2>
+      <p class="task">하려는 일: 글귀 한 장 읽고 다음 장으로 <small>· 탭 0회(밀기) 또는 1회(↓)</small></p>
+      <ul>
+        <li>"모두"가 기본. 내 글귀 → 친구 → 모르는 사람이 섞여 흐른다(제안서 장면 순서). "나"·"친구" 칩은 거른 것만 본다.</li>
+        <li>카드 = 글귀(명조 24px) + 한 줄 생각 + 표지 + 저자·책 + 누구 것인지. 카드마다 분위기 4종(종이·밤하늘·숲·잉크)을 섞어 넘길 때 리듬이 생긴다.</li>
+        <li>내 글귀에는 "담기"가 없고, 남의 글귀에는 "담기"가 있다. 담은 것은 "✓ 담았어요".</li>
+        <li>생각이 없는 글귀는 공개가 안 되므로 친구·모두 카드에는 생각이 항상 붙어 있다(제안서 "공개 조건" 추천안).</li>
+        <li>친구 0명: 친구 카드 자리에 초대 카드 한 장(표지 세 권 + "친구 연결하기"). 로그인·알림 동의를 먼저 요구하지 않는다.</li>
+      </ul>
+    </div>
+    <div class="n-detail">
+      <h2>② 글귀 상세</h2>
+      <p class="task">하려는 일: 전문 읽고 내 책장에 담기 <small>· 홈 카드 1회 + 담기 1회 = 2회</small></p>
+      <ul>
+        <li>위는 카드와 같은 분위기로 이어지고(전문 + 생각), 아래 흰 영역에 출처(큰 표지)·같은 책 글귀·신고.</li>
+        <li>"내 책장에 담기"는 TDS FixedBottomCTA 자리. 누르면 "책장에 담았어요"로 바뀐다.</li>
+        <li>"같은 책 글귀 3개"는 친구·나의 글귀가 책 단위로 모이는 첫 장면 — 책장(D-E13)으로 이어질 자리.</li>
+        <li>신고는 작게, 그러나 첫 버전부터(저작권·심사 대응).</li>
+      </ul>
+    </div>
+    <div class="n-sheet">
+      <h2>③ 친구 연결 시트</h2>
+      <p class="task">하려는 일: 친구 한 명 연결 <small>· 초대 카드/⊕ 1회 → 복사 1회 (상대: 6자리 + 친구 맺기 1회)</small></p>
+      <ul>
+        <li>B안(익명 키 + 초대 코드)이 기본. 코드 6자리는 크게, 복사·카톡 두 버튼. 아래 6칸 입력은 한 글자 치면 다음 칸으로.</li>
+        <li>A안(토스 로그인)은 맨 아래 약한 버튼 한 줄로 자리만. 사업자 등록 뒤 연다.</li>
+        <li>이 시트만 TDS 느낌(흰 바텀시트·파란 주 버튼·회색 입력). 나머지 화면은 글귀 앱 분위기.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>대표가 정할 것</h2>
+  <ul>
+    <li>"모두" 칩의 뜻 — ① 나+친구+모르는 사람이 섞인 강(지금 시안) ② 모르는 사람만. 추천 ①(첫 장이 내 글귀라야 "내 앱"으로 느껴진다).</li>
+    <li>카드 배경 — ① 분위기 4종 섞기(지금) ② 종이 하나로 통일 ③ 책 표지 색에서 뽑기. 추천 ①, 책장이 생기면 ③ 검토.</li>
+    <li>"담기" 뒤 — ① 내 책장에만 ② 상대에게 "담았어요" 알림. 추천 ①(첫 버전은 조용히).</li>
+  </ul>
+
+  <h2>확인 못 한 것</h2>
+  <ul>
+    <li>레퍼런스 앱(데일리명언·예시명언·잠금화면 명언) 실제 화면은 못 봤다(D-R7 대기). "한 장 꽉 채움 + 하루 한 장"은 같은 부류 앱 설명으로 추정.</li>
+    <li>명조 글꼴은 기기 설치 글꼴(Gowun Batang·Noto Serif KR·AppleMyungjo)에 의존. 미니앱에 웹폰트를 넣을지는 프론트 결정.</li>
+    <li>세로 스크롤 스냅이 토스 WebView에서 끊김 없이 되는지는 실기기 확인 몫.</li>
+    <li>TDS 토큰 실제 값은 근사치.</li>
+  </ul>
+</aside>
+</div>
+
+<script>
+  // 보조 스크립트 3개만: 다음 글귀, 다크 토글, 초대 코드/입력 편의. 화면 이동과 범위 전환은 CSS.
+  function nextCard() {
+    var feed = document.getElementById('feed');
+    feed.scrollBy({ top: feed.clientHeight, behavior: 'smooth' });
+  }
+  function toggleSave(btn) {
+    var on = btn.classList.toggle('saved');
+    btn.textContent = on ? '✓ 담았어요' : '＋ 담기';
+  }
+  function savedToast(btn) {
+    btn.textContent = '책장에 담았어요'; btn.classList.remove('primary'); btn.classList.add('weak');
+  }
+  function toggleTheme(el) {
+    var root = document.documentElement;
+    var dark = root.getAttribute('data-theme') === 'dark' || (root.getAttribute('data-theme') !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    root.setAttribute('data-theme', dark ? 'light' : 'dark');
+    syncSwitch();
+  }
+  function syncSwitch() {
+    var root = document.documentElement;
+    var dark = root.getAttribute('data-theme') === 'dark' || (root.getAttribute('data-theme') !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    var sw = document.getElementById('sw-dark'); sw.setAttribute('data-on', dark ? '1' : '0');
+    sw.parentElement.setAttribute('aria-checked', dark ? 'true' : 'false');
+  }
+  syncSwitch();
+  document.querySelector('[role="switch"]').addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(this); } });
+  function copyCode(btn) {
+    var code = document.getElementById('mycode').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(code).catch(function(){});
+    btn.textContent = '복사했어요'; setTimeout(function(){ btn.textContent = '복사'; }, 1500);
+  }
+  function hop(input) {
+    input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (input.value && input.nextElementSibling) input.nextElementSibling.focus();
+  }
+  function befriend(btn) {
+    var full = Array.prototype.every.call(document.querySelectorAll('#otp input'), function (i) { return i.value; });
+    btn.textContent = full ? '친구가 됐어요' : '코드 6자리를 입력해 주세요';
+    setTimeout(function(){ btn.textContent = '친구 맺기'; }, 1800);
+  }
+  // 초대 코드: 열 때마다 한 번 새로 뽑는다 (헷갈리는 글자 0/O/1/I 제외)
+  (function () { var s = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c = ''; for (var i = 0; i < 6; i++) c += s[Math.floor(Math.random() * s.length)]; document.getElementById('mycode').textContent = c; })();
+</script>
+</body>
+</html>
