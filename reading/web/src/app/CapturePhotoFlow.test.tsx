@@ -5,8 +5,10 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeLatencyMs, fakeState, type FakeScenario } from '../fake/fakeApi';
 import { fakeImagePick } from '../fake/fakeImage';
-import { AppRoutes } from './App';
+import { LegacyAppRoutes as AppRoutes } from './legacyRoutes';
 import { Providers } from './Providers';
+
+// 옛 화면(v0.2 B2~B5 → D1) 단위 테스트. B5 뒤 옛 홈 목록을 확인하므로 legacyRoutes.tsx 로 돌린다 (2026-12-01 홈이 home-v3 피드로 바뀜)
 
 function renderApp(initialPath = '/capture', scenario: Partial<FakeScenario> = {}) {
   fakeState.reset(scenario);

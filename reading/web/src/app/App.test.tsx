@@ -4,8 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeLatencyMs, fakeState, type FakeScenario } from '../fake/fakeApi';
-import { AppRoutes } from './App';
+import { LegacyAppRoutes as AppRoutes } from './legacyRoutes';
 import { Providers } from './Providers';
+
+// 옛 화면(v0.2 D1·C1~C4) 단위 테스트. 2026-12-01 홈이 home-v3 피드로 바뀌어 이 흐름은 실제 라우트(App.tsx)에서 빠졌고,
+// 코드가 남아 있는 동안 legacyRoutes.tsx 로 검증한다
 
 function renderApp(initialPath = '/', scenario: Partial<FakeScenario> = {}) {
   fakeState.reset(scenario);

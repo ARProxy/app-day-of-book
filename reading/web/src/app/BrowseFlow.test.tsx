@@ -7,8 +7,11 @@ import { fakeLatencyMs, fakeState, type FakeScenario } from '../fake/fakeApi';
 import { fakeAgreement } from '../fake/fakeNotification';
 import { clearIntro, hasFinishedIntro, markIntroFinished } from '../lib/intro';
 import { clearNotificationAsked, hasAskedNotification } from '../lib/notificationAsk';
-import { AppRoutes } from './App';
+import { LegacyAppRoutes as AppRoutes } from './legacyRoutes';
 import { Providers } from './Providers';
+
+// 옛 화면(v0.2 D1 → D2~D4) 단위 테스트. 2026-12-01 홈이 home-v3 피드로 바뀌어 옛 홈은 실제 라우트(App.tsx)에서 빠졌고,
+// 코드가 남아 있는 동안 legacyRoutes.tsx 로 검증한다 (D2~D4 자체는 새 라우트에도 주소로 남아 있다)
 
 function renderApp(initialPath = '/', scenario: Partial<FakeScenario> = {}) {
   fakeState.reset(scenario);

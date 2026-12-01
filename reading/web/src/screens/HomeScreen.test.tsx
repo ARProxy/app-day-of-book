@@ -22,7 +22,8 @@ function renderHome(scenario: Partial<FakeScenario> = {}) {
   );
 }
 
-describe('D1 홈', () => {
+// 옛 홈(v0.2 D1) 단위 테스트. 2026-12-01 `/` 는 FeedHomeScreen(home-v3)으로 바뀌었고 이 화면은 라우트에서 빠졌다 (코드는 남김)
+describe('옛 D1 홈 (v0.2, 라우트에서 빠짐)', () => {
   beforeEach(() => {
     fakeLatencyMs.value = 0;
     clearNotificationAsked();

@@ -1,4 +1,4 @@
-/* 전역 최소 스타일. 색·글꼴은 TDS에 맡기고, 글귀 카드(종이색·명조)만 components/QuoteCard 에서 따로 정한다 */
+/* 전역 최소 스타일. 폼 부품의 색·글꼴은 TDS에 맡기고, 글귀 홈(피드·카드·표지·칩)은 시안 home-v3.html 의 토큰을 그대로 쓴다 */
 * {
   box-sizing: border-box;
 }
@@ -12,4 +12,62 @@ body {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+}
+
+/* ── 시안 home-v3.html 20~60행 토큰 (그대로 옮김). 글귀 홈이 쓰는 값만 ── */
+:root {
+  --app-bg: #f4f1ea;
+  --ink: #1f1d1a;
+  --sub: #58534b;
+  --mute: #6b665d;
+  --line: #dcd7cc;
+  --chip-bg: rgba(31, 29, 26, 0.07);
+  --chip-ink: #3b372f;
+  --chip-on-bg: #1f1d1a;
+  --chip-on-ink: #f6f3ec;
+  --blue: #3182f6;
+  --on-blue: #fff;
+  /* 카드 분위기 4종 (밝은 모드) — 종이, 밤하늘, 숲, 잉크 */
+  --paper-bg: linear-gradient(160deg, #f9f3e6 0%, #efe4cf 100%);
+  --paper-ink: #2a2520;
+  --paper-sub: #5e5547;
+  --paper-line: rgba(42, 37, 32, 0.18);
+  --night-bg: linear-gradient(170deg, #1d2440 0%, #0f1324 100%);
+  --night-ink: #efe9dc;
+  --night-sub: #b7bdd0;
+  --night-line: rgba(239, 233, 220, 0.22);
+  --forest-bg: linear-gradient(165deg, #e3ebdd 0%, #cbd9c3 100%);
+  --forest-ink: #1f2a1d;
+  --forest-sub: #4b5a47;
+  --forest-line: rgba(31, 42, 29, 0.2);
+  --ink-bg: linear-gradient(170deg, #2b2623 0%, #17140f 100%);
+  --ink-ink: #f1eadb;
+  --ink-sub: #bfb5a3;
+  --ink-line: rgba(241, 234, 219, 0.22);
+  --sans: 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', system-ui, sans-serif;
+  --serif: 'Gowun Batang', 'Noto Serif KR', 'AppleMyungjo', 'Nanum Myeongjo', 'Apple SD Gothic Neo', serif;
+}
+/* 다크 값: 시스템 다크 (시안 38~50행) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-bg: #131315;
+    --ink: #ebe7df;
+    --sub: #b3ada2;
+    --mute: #9a958b;
+    --line: #2a2a2e;
+    --chip-bg: rgba(235, 231, 223, 0.1);
+    --chip-ink: #d6d1c7;
+    --chip-on-bg: #ebe7df;
+    --chip-on-ink: #131315;
+    --blue: #4d8eff;
+    --paper-bg: linear-gradient(160deg, #2a2620 0%, #1e1a15 100%);
+    --paper-ink: #efe6d4;
+    --paper-sub: #b5aa95;
+    --paper-line: rgba(239, 230, 212, 0.2);
+    --forest-bg: linear-gradient(165deg, #1b241a 0%, #121a12 100%);
+    --forest-ink: #e2ead9;
+    --forest-sub: #a8b6a1;
+    --forest-line: rgba(226, 234, 217, 0.2);
+    color-scheme: dark;
+  }
 }

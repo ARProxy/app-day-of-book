@@ -155,3 +155,12 @@
 - **바로잡은 실수**: `small` import가 B4에서 쓰이지 않게 되어 lint에 걸릴 것을 돌리기 전에 발견해 지웠다
 - **확인 못 한 것**: 다크 모드 실제 바탕색 — 앱은 body 배경을 정하지 않고 `<meta color-scheme="light dark">`에 맡기므로 WebView 기본 다크 바탕(추정 `#121212`~`#000`)에 따라 달라진다. 위 계산은 시안 바탕·고정 버튼 바탕·검정 세 경우로 대신했다. jsdom은 `@media` 다크 규칙을 평가하지 않아 다크 색은 테스트로 고정하지 못했다. 실기기 확인은 device-check.md 대상(이번에 더하지 않음). 같은 문구를 쓰는 C3 `ReflectScreen`(135행)·A3 `WelcomeTimeScreen`·D4 `NotifyTimeScreen`의 실패 안내는 B4 범위 밖이라 그대로 두었다
 - **인계**: 다른 화면의 오류 안내도 `errorText`로 바꾸는 후속(XS)을 PM이 올릴 수 있다. D-I42(밝은 `small`을 `#6b7684`로)는 같은 파일 `screenStyles.small` 한 줄이다. `b4-check.md` 3절 #3 행 상태는 디자이너·PM 문서라 고치지 않았다
+
+## 2026-12-01 13:09 · D-I45
+
+- **목표**: `/` 홈을 시안 home-v3.html ① 홈(글귀 한 장 꽉 채움 + 세로 스냅 + 나/친구/모두 칩)으로 교체한다. 가짜 데이터 기준
+- **한 일과 결정**: `reading/README.md` 대표의 말, 제안서 D-P5, 시안 HTML 전체(토큰·카드 6장·메모), 기존 홈·라우트·fakeApi·테스트 7개를 먼저 읽었다. 시안 CSS(토큰 4종 배경·명조·CSS 표지·칩)는 `styles.css`(:root 변수 + prefers-color-scheme 다크)와 `components/feed/cardStyles.ts`에 그대로 옮겼다. 새 파일: `api/feed.ts`(FeedCard 타입·`useFeedQuery`·`filterCards`, 서버 피드 API 가 없어 `resolveFeedApi()` 한 곳이 교체 지점), `fake/fakeFeed.ts`(시안 6장 글자 그대로 + `fakeFeedState.friendCount/fail`), `components/feed/{CssCover,FeedCardView,InviteCard,ScopeChips,FriendSheet}.tsx`, `screens/FeedHomeScreen.tsx`. 라우트에서 옛 홈·`/today/*`·`/welcome/*`를 뺐고(B1~B5·책·설정·문장 일기 주소는 남김), 옛 표는 `app/legacyRoutes.tsx`로 보존해 옛 흐름 테스트 6개 파일이 이 표를 쓴다 — 지운 테스트 없음. ↓는 다음 카드 `scrollIntoView`, 담기는 화면 로컬 토글, ⊕·친구 연결하기는 TDS `BottomSheet` 한 줄. 친구 0명은 `fakeFeedState.friendCount=0` 또는 가짜 모드 `?friends=0`. 버린 안: 옛 라우트를 그대로 두고 홈만 바꾸기(첫 사용자 리다이렉트가 새 홈을 가림), 웹폰트 추가(한글 명조 서브셋 없이는 수 MB — 후속으로)
+- **문제와 해결**: 없음. test 136개(새 9개)·build(번들 1,304.42kB)·lint 첫 실행 통과. Prettier 2개 파일만 `run format`
+- **바로잡은 실수**: 없음
+- **확인 못 한 것**: 실기기 — 토스 WebView 에서 `scroll-snap-type: y mandatory`·`100%` 높이 카드·`env(safe-area-inset-top)` 위치·`backdrop-filter` 칩·다크 토큰·기기 명조 글꼴 유무(시안도 기기 글꼴 의존). TDS `BottomSheet` 의 포털·dimmer 가 WebView 에서 어떻게 보이는지. 시안과 다르게 둔 것: 마지막 카드 안내를 "오늘 글귀는 여기까지"로만(새로고침 미구현이라 "아래로 당기면 새로고침" 뺌), 상태바·홈바(폰 틀 장식) 미렌더, 공유 ↗·카드 탭 상세 미렌더(범위 밖), 빈 상태 카드 1종 추가(시안에 없음, 품질 기준 4)
+- **인계**: 리뷰는 `FeedHomeScreen.buildSlots`(친구 0명일 때 "모두"의 초대 카드 자리)와 `filterCards`, `FriendSheet` 의 TDS BottomSheet props(`onDimmerClick`·`cta`)를 중점으로. 다음 조각(상세·친구 시트·책장)은 `FeedCardView` 에 카드 탭·↗ 를 붙이고 `FriendSheet` 를 시안 ③으로 바꾸면 된다. `reading/web/README.md` 폴더 설명(33행)은 아직 옛 홈 기준

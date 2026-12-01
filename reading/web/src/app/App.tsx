@@ -7,31 +7,23 @@ import { CaptureMethodScreen } from '../screens/CaptureMethodScreen';
 import { CapturePhotoScreen } from '../screens/CapturePhotoScreen';
 import { CaptureSelectScreen } from '../screens/CaptureSelectScreen';
 import { CaptureWriteScreen } from '../screens/CaptureWriteScreen';
-import { DoneScreen } from '../screens/DoneScreen';
-import { HomeScreen } from '../screens/HomeScreen';
+import { FeedHomeScreen } from '../screens/FeedHomeScreen';
 import { NotifyTimeScreen } from '../screens/NotifyTimeScreen';
 import { QuoteScreen } from '../screens/QuoteScreen';
-import { ReflectScreen } from '../screens/ReflectScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
-import { TimelineScreen } from '../screens/TimelineScreen';
-import { TodayScreen } from '../screens/TodayScreen';
-import { WelcomeReflectScreen } from '../screens/WelcomeReflectScreen';
-import { WelcomeSaveScreen } from '../screens/WelcomeSaveScreen';
-import { WelcomeScreen } from '../screens/WelcomeScreen';
-import { WelcomeTimeScreen } from '../screens/WelcomeTimeScreen';
 import { Providers } from './Providers';
 import { routes } from './routes';
 import { SessionGate } from './SessionGate';
 
-/** 라우트 표. 피처 주소(딥링크)와 1:1 로 맞춘다 (운영 가이드의 `<Route>` 예시 형식) */
+/**
+ * 라우트 표 (기획 v0.3, 시안 home-v3.html). `/` 는 글귀 피드 홈.
+ * 2026-12-01 대표 피드백으로 옛 홈(D1 오늘의 문장·곱씹기)·첫 사용자 A1~A4·곱씹기 C1~C4 는 여기서 빠졌다 — 코드는 남아 있고
+ * 옛 표는 legacyRoutes.tsx. 글귀 저장(B1~B5)·책별 보기·설정·문장 일기는 다음 조각이 새 홈에 이을 때까지 주소로만 남긴다
+ */
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path={routes.home} element={<HomeScreen />} />
-      <Route path={routes.today} element={<TodayScreen />} />
-      <Route path={routes.reflect} element={<ReflectScreen />} />
-      <Route path={routes.timeline} element={<TimelineScreen />} />
-      <Route path={routes.done} element={<DoneScreen />} />
+      <Route path={routes.home} element={<FeedHomeScreen />} />
       <Route path={routes.capture} element={<CaptureMethodScreen />} />
       <Route path={routes.capturePhoto} element={<CapturePhotoScreen />} />
       <Route path={routes.captureSelect} element={<CaptureSelectScreen />} />
@@ -43,11 +35,6 @@ export function AppRoutes() {
       <Route path={routes.settings} element={<SettingsScreen />} />
       <Route path={routes.settingsTime} element={<NotifyTimeScreen />} />
       <Route path="/quotes/:id" element={<QuoteScreen />} />
-      <Route path={routes.welcome} element={<WelcomeScreen />} />
-      <Route path={routes.welcomeReflect} element={<WelcomeReflectScreen />} />
-      <Route path={routes.welcomeSave} element={<WelcomeSaveScreen />} />
-      <Route path={routes.welcomeTime} element={<WelcomeTimeScreen />} />
-      {/* A5 알림 동의 창은 토스 앱이 띄운다 (WelcomeTimeScreen → sdk/notification.ts) */}
       <Route path="*" element={<Navigate to={routes.home} replace />} />
     </Routes>
   );

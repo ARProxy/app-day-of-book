@@ -12,8 +12,11 @@ import { fakeLatencyMs, fakeSessionStats, fakeState, type FakeScenario } from '.
 import { fakeAnonKey, resetFakeAnonKey } from '../fake/fakeSession';
 import { hasFinishedIntro, markIntroFinished } from '../lib/intro';
 import { hasAskedNotification, markNotificationAsked } from '../lib/notificationAsk';
-import { AppRoutes } from './App';
+import { LegacyAppRoutes as AppRoutes } from './legacyRoutes';
 import { Providers } from './Providers';
+
+// 옛 화면(v0.2 D4 → 홈 → A1) 단위 테스트. 2026-12-01 홈이 home-v3 피드로 바뀌어 옛 홈·A1 은 실제 라우트에서 빠졌고,
+// 코드가 남아 있는 동안 legacyRoutes.tsx 로 검증한다. 세션 관문(SessionGate) 검증은 라우트 표와 무관하게 유효하다
 import { SessionGate } from './SessionGate';
 
 /** 지나간 주소를 순서대로 기록한다 ("홈을 거쳐" 갔는지 보기 위해) */
