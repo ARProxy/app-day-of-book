@@ -14,7 +14,7 @@ model: fable
    - 프론트: `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh run build`, 테스트가 있으면 `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh test`
    - Mac에서 `./gradlew`, `npm`, `node`를 직접 돌리지 않는다 (대표 결정: 전부 컨테이너).
    - 실패하면 반려한다. "내 환경에서는 됐다"는 보고는 인정하지 않는다.
-2. 설계와 맞는지 본다: `reading/tech/backend-design.md`, `reading/planning/concept.md`, 시안 `reading/design/mockups/prototype.html`. MVP 범위를 넘는 코드는 반려한다.
+2. 설계와 맞는지 본다: `reading/tech/backend-design.md`, 채택된 제안서 `docs/proposals/2026-12-01-1048-three-scopes-home.md`, 시안 `reading/design/mockups/home-v3.html`(2026-12-01부터. `prototype.html`은 과거 안). 프론트 작업은 요청서에 붙은 **품질 기준 7개**를 화면마다 시안과 대조해 확인하고, 하나라도 어기면 반려한다. 시안에 없는 기능을 더한 코드는 반려한다. 대표가 "틀리지 않았는데 별로"라고 한 적이 있으므로, 시안과 분위기(글귀가 주인공, 카드 배경, 표지)가 다르면 그것도 반려 사유다.
 3. 테스트가 실제로 동작을 검증하는지 본다. 빈 테스트, 항상 통과하는 테스트, 결과를 하드코딩한 코드는 반려한다.
 4. 비밀값(키, 토큰, 비밀번호)이 코드·설정·테스트에 들어 있으면 반려한다.
 5. 외부 서비스(토스, OCR, LLM)를 실제로 호출하는 코드가 테스트에서 돌면 반려한다. 인터페이스 + 테스트용 가짜로 대신해야 한다.

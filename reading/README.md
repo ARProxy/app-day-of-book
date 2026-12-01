@@ -50,7 +50,7 @@
 
 ## 현재 기획
 
-- **v0.3 (2026-12-01~, 진행 중)**: 위 "대표의 말"에서 출발해 하네스가 제안서(`../docs/proposals/`)와 시안(`design/mockups/`)으로 하나씩 제안하고 대표가 고른다. 정리되면 `planning/concept.md`를 v0.3으로 다시 쓴다.
+- **v0.3 (2026-12-01~, 진행 중)**: 위 "대표의 말"에서 출발해 하네스가 제안서(`../docs/proposals/`)와 시안(`design/mockups/`)으로 하나씩 제안하고 대표가 고른다. **첫 제안 [D-P5 글귀의 세 범위(나·친구·모두)와 홈](../docs/proposals/2026-12-01-1048-three-scopes-home.md) + [시안 home-v3](design/mockups/home-v3.html)를 2026-12-01 채택, 같은 날 개발 재개.** 제안이 더 쌓이면 `planning/concept.md`를 v0.3으로 다시 쓴다.
 - v0.2 (2026-11-23, [planning/concept.md](planning/concept.md)): 저장한 글귀가 간격을 두고 돌아오고 한 줄 생각이 쌓이는 "문장 일기". 이 기획대로 만든 미니앱(`web/`, `server/`)을 대표가 보고 "너무 별로"라고 해 **참고 자료**가 됐다. 코드는 지우지 않고 둔다.
 
 ## 폴더

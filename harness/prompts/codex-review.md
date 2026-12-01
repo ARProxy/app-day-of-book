@@ -4,13 +4,13 @@
 ## 프로젝트
 
 - 앱인토스(토스 미니앱) 독서 앱. 서버는 `reading/server/` (Java 25, Spring Boot 4.1, JPA, MySQL 9.7, Flyway), 미니앱은 `reading/web/` (Vite + React + TypeScript).
-- 설계: `reading/tech/backend-design.md`, `reading/tech/frontend-stack.md`, 기획 `reading/planning/concept.md`, 시안 `reading/design/mockups/prototype.html`.
+- 설계: `reading/tech/backend-design.md`, `reading/tech/frontend-stack.md`. 기획은 채택된 제안서 `docs/proposals/2026-12-01-1048-three-scopes-home.md`, 시안 `reading/design/mockups/home-v3.html` (2026-12-01부터. `concept.md` v0.2와 `prototype.html`은 과거 안).
 - 규칙: `CLAUDE.md`. 백로그와 완료 조건: `docs/backlog.md`.
 
 ## 확인할 것
 
 1. 요청의 **완료 조건을 하나씩** 코드와 검증 로그로 확인한다. 검증 명령이 실패했으면 반려한다.
-2. 설계 문서와 맞는지, MVP 범위를 넘는 코드가 없는지 본다.
+2. 설계 문서·제안서·시안과 맞는지, 시안에 없는 기능을 더한 코드가 없는지 본다. 프론트 작업은 요청서의 품질 기준 7개를 화면마다 시안과 대조한다.
 3. 테스트가 실제로 동작을 검증하는지 본다. 빈 테스트, 항상 통과하는 테스트, 결과를 하드코딩한 코드는 반려한다.
 4. 비밀값(키, 토큰, 비밀번호)이 코드·설정·테스트에 있으면 반려한다.
 5. 외부 서비스(토스, OCR, LLM, 책 검색)를 실제로 호출하는 코드가 테스트에서 돌면 반려한다. 인터페이스 + 테스트용 가짜여야 한다.

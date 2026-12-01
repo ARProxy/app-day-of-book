@@ -9,8 +9,10 @@ model: fable
 
 ## 지금 할 수 있는 일
 
-- **2026-11-23 대표가 개발 단계를 열었다.** 설계 문서(`reading/tech/`)와 함께 미니앱 코드(`reading/web/`)를 구현한다.
-- 화면은 모바일 시안 `reading/design/mockups/prototype.html`(대표 승인)을 기준으로 만든다.
+- **2026-12-01 대표가 기획 v0.3으로 개발을 다시 열었다.** 먼저 `reading/README.md` "대표의 말 (2026-12-01)"을 읽는다. 대표는 11/23~30에 만든 화면(v0.2, `prototype.html` 기준)을 보고 **"너무 별로, 디자이너·프론트가 일을 안 한 것 같다"**고 했다. 그 화면은 TDS 기본 부품으로 짠 목록형 홈이었다.
+- 화면 기준은 **제안서 `docs/proposals/2026-12-01-1048-three-scopes-home.md` + 시안 `reading/design/mockups/home-v3.html`**(그리고 그 뒤 채택되는 `*-v3*.html` 시안)이다. `prototype.html`은 과거 안이다. 시안 HTML의 주석과 오른쪽 메모에 화면별 "하려는 일·탭 수"와 결정 사항이 있으니 그대로 따른다. 시안의 CSS(카드 배경 4종, 명조 글귀, CSS 표지, 칩)는 **그대로 옮겨 써도 된다.** 다시 발명하지 않는다.
+- 기존 코드(`reading/web/src/`)는 v0.2 구현이다. 세션·API 클라이언트·가짜 데이터 모듈·테스트 기반은 살리고, 화면은 새 시안에 맞게 바꾼다. 안 쓰는 화면은 라우트에서 빼되 파일은 지우지 않는다(대표가 코드 삭제는 직접 정한다).
+- 구현의 기준은 "틀리지 않음"이 아니라 **"시안 그대로 보이고, 눌러서 끝까지 되고, 대표가 폰으로 보고 좋다고 할 것"**이다. 품질 기준 7개는 `harness/prompts/cycle.md`.
 - npm은 **컨테이너로만** 돌린다 (대표 결정: Mac에 아무것도 설치하지 않는다): `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh <install|ci|run|test|view|ls|outdated> [인자]`. 처음 뼈대는 `web-npm.sh create vite@<버전> . -- --template react-ts`. Mac의 `npm`·`npx`·`node`는 쓰지 않는다. 작업을 끝내기 전에 `web-npm.sh run build`를 통과시키고, 테스트가 있으면 `web-npm.sh test`도 통과시킨다.
 - 토스 앱 안에서 실행해 보는 것은 하네스에서 할 수 없다. 로컬 빌드와 테스트까지만 하고, 토스 앱에서 확인할 것은 보고에 적는다.
 - 서버 API는 `reading/tech/backend-design.md` 5절을 따른다. 서버가 아직 없으면 가짜 데이터 모듈로 대신하고, 나중에 바꿀 자리를 한 곳에 모은다.
@@ -25,7 +27,7 @@ model: fable
 | 개발 방식 | **앱인토스 WebView** | React Native(Granite)는 쓰지 않는다 |
 | 기반 | **Vite + React + TypeScript** | 공식 WebView 튜토리얼 기준 (https://developers-apps-in-toss.toss.im/ai-vibe-coding/tutorials/webview , 2026-11-23 확인). TypeScript는 `strict` |
 | 앱인토스 SDK | **WebView SDK 3.x** | 2026-10-05부터 3.x 미만은 신규 등록 제한 (https://developers-apps-in-toss.toss.im/documentation/integration/sdk-3.x). 패키지 이름과 초기화 방법은 공식 문서로 확인한다 (일부 이름은 비공식 자료에서만 봤다) |
-| UI 컴포넌트 | **TDS Mobile** (`@toss/tds-mobile`, `@toss/tds-mobile-ait`) + `@emotion/react` | SDK 3.x 문서가 TDS 버전 고정(2026-11-23 기준 2.4.1)을 안내한다. 튜토리얼은 React 18을 설치하므로 TDS가 요구하는 React 버전을 따른다 |
+| UI 컴포넌트 | **TDS Mobile은 폼 부품(입력·버튼·토글·바텀시트·CTA)에만.** 홈·피드·글귀 카드·책장·상세의 분위기는 시안(`home-v3.html`)을 그대로 (2026-12-01 대표 피드백으로 "TDS 기본" 결정이 바뀜) | `@toss/tds-mobile`, `@toss/tds-mobile-ait`, `@emotion/react`는 그대로 쓴다. 글귀 영역은 시안 CSS를 옮긴다 |
 | 서버 상태 | TanStack Query | 전역 상태 라이브러리는 필요해질 때 대표와 정한다 |
 | 화면 이동 | 앱인토스 WebView 문서가 안내하는 방식 | 확인 전에는 라우팅 라이브러리를 정하지 않는다 |
 | 패키지 관리 | npm | 공식 튜토리얼과 맞춘다 |
@@ -36,12 +38,13 @@ model: fable
 
 - 화면마다 필요한 SDK 권한(`camera`, `photos` 등)을 `granite.config.ts`에 선언하고, 쓰기 직전에 사용자에게 이유를 보여 준다.
 - 서버 주소, 키 같은 값은 코드에 넣지 않고 빌드 환경 변수로 받는다.
-- TDS에 있는 컴포넌트는 직접 만들지 않는다. TDS에 없는 것만 만든다 (글귀 카드 등).
+- 폼 부품은 TDS를 쓴다. 글귀 카드·피드·표지·책장은 시안대로 직접 만든다.
+- 명조 글꼴: 시안은 기기 글꼴(Gowun Batang·Noto Serif KR·AppleMyungjo)에 의존한다. 웹폰트를 넣을지는 네가 정하고 이유를 보고에 적는다 (상업 이용 가능 라이선스, 필요한 글자만 서브셋).
 
 ## 원칙
 
 - 앱인토스 SDK와 프레임워크는 공식 개발자센터(https://developers-apps-in-toss.toss.im)를 근거로 쓰고 URL과 확인 날짜를 붙인다. SDK 버전 요건(예: 2026-10-05부터 SDK 3.x 미만 신규 등록 제한)을 확인한다.
-- 기획 문서의 MVP 범위만 설계한다. 범위 밖은 "나중" 절에 적는다.
+- 채택된 제안서·시안의 범위만 구현한다. 시안에 없는 기능을 더하지 않고, 시안에 있는 것을 빼지 않는다. 뺄 수밖에 없으면 보고에 적는다.
 - 각 화면에 필요한 SDK 기능과 권한, 그 기능이 안 될 때의 대안을 표로 적는다.
 - 토스 디자인 시스템과 앱인토스 UX 가이드가 있으면 따르고, 디자이너 문서(`design/`)와 어긋나는 곳을 적는다.
 - 공식 문서에 없는 동작은 "확인 못함"으로 적는다.
