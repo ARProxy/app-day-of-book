@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>독서 앱 v0.3b — 글귀를 모으고 다시 꺼내 읽는 기록장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Myeongjo:wght@400;700;800&display=swap">
 <!--
   2026-12-07 재조정. 대표 피드백: "너무 개발자 복습앱" → 암기·채점·간격반복 전부 제거.
   방향: 읽다가 좋았던 글귀·구절을 모아두고, 원할 때 다시 꺼내 읽고 곱씹는 따뜻한 독서 기록장.
@@ -16,8 +20,8 @@
     --accent:#9a6a3c; --accent-weak:#f0e6d8; --on-accent:#fff;
     --field:#efe9dd; --field-line:#e0d8c8;
     --paper:linear-gradient(165deg,#fbf6ec 0%,#f2e9d8 100%); --paper-line:rgba(60,48,34,.13);
-    --sans:"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;
-    --serif:"Gowun Batang","Noto Serif KR","AppleMyungjo","Nanum Myeongjo",serif;
+    --sans:"Pretendard","Apple SD Gothic Neo",system-ui,sans-serif;
+    --serif:"Gowun Batang","Nanum Myeongjo","Noto Serif KR","AppleMyungjo",serif;
     --shadow:0 1px 3px rgba(60,48,34,.06),0 10px 26px rgba(60,48,34,.06);
   }
   @media (prefers-color-scheme:dark){
@@ -57,7 +61,7 @@
   .gcard .q{font-family:var(--serif);font-size:16.5px;line-height:1.62;letter-spacing:-.01em}
   .gcard .think{font-size:13px;color:var(--sub);margin-top:9px;padding-left:10px;border-left:2px solid var(--line);line-height:1.5}
   .gcard .foot{display:flex;align-items:center;gap:8px;margin-top:12px}
-  .cover{flex:0 0 auto;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.25);display:flex;align-items:flex-end;padding:4px;color:#fff;font-size:7.5px;font-weight:700;line-height:1.15}
+  .cover{flex:0 0 auto;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.25);display:flex;align-items:flex-end;padding:4px;color:#fff;font-size:7.5px;font-weight:700;line-height:1.15;overflow:hidden}
   .c-sm{width:26px;height:35px}
   .gcard .foot b{font-size:12px;font-weight:700}
   .gcard .foot span{font-size:11px;color:var(--mute)}
@@ -267,7 +271,7 @@ function renderFeed(){
     <button class="gcard" onclick="openDetail(${i})">
       <div class="q">"${c.q}"</div>
       ${c.think.length?`<div class="think">${c.think[c.think.length-1].t}</div>`:''}
-      <div class="foot"><span class="cover c-sm" style="background:${c.bg}">${c.cv.replace('\\n','<br>')}</span><div><b>${c.book}</b></div><span class="date">${c.date}</span></div>
+      <div class="foot"><span class="cover c-sm" style="background:${c.bg}"></span><div><b>${c.book}</b></div><span class="date">${c.date}</span></div>
     </button>`).join('');
 }
 function renderShelf(){
