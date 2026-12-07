@@ -179,8 +179,8 @@
           <textarea class="serif" id="fq" rows="4" placeholder="책에서 좋았던 문장"></textarea>
         </div>
         <p class="ai-note">AI는 오타만 살짝 다듬어요(선택) · 문장은 바꾸지 않아요</p>
-        <div class="field"><label>어떤 책</label><input value="" placeholder="책 검색 (제목·저자)"></div>
-        <div class="field"><label>내 생각 (선택)</label><input placeholder="왜 이 문장을 담았나요?"></div>
+        <div class="field"><label>어떤 책</label><input id="fbook" value="" placeholder="책 검색 (제목·저자)"></div>
+        <div class="field"><label>내 생각 (선택)</label><input id="fthink" placeholder="왜 이 문장을 담았나요?"></div>
         <button class="cta" style="background:var(--accent);color:#fff" onclick="saveQuote()">내 글귀에 담기</button>
       </div>
     </section>
@@ -201,6 +201,14 @@
         <button class="on">오늘의 문장</button><button>에세이</button><button>소설</button><button>실용·자기계발</button><button>개발</button>
       </div>
       <div id="disclist"></div>
+    </section>
+
+    <!-- 책 상세 -->
+    <section class="screen" id="bookDetail">
+      <div class="back-bar"><button onclick="go('shelf')">‹ 책장</button></div>
+      <div class="srcbig" style="margin-top:2px"><span class="cover" id="bdcover" style="width:44px;height:60px"></span><div><b id="bdtitle"></b><span id="bdcount"></span></div></div>
+      <p class="lede" style="margin:2px 2px 14px">이 책에서 내가 접어둔 구절이에요. 필요한 것만 다시 읽어요.</p>
+      <div id="bdlist"></div>
     </section>
 
     <!-- 나 -->
@@ -264,15 +272,15 @@ function renderFeed(){
 }
 function renderShelf(){
   document.getElementById('shelfgrid').innerHTML=books.map(b=>`
-    <div class="book" onclick="toast('${b.t} — 담은 구절 보기')">
+    <div class="book" onclick="openBook('${b.t}')">
       <div class="bc" style="background:${b.bg}">${b.t}</div>
       <small>${b.t}</small><b>${b.n}</b>
     </div>`).join('');
 }
 function renderDisc(){
-  document.getElementById('disclist').innerHTML=disc.map(d=>`
+  document.getElementById('disclist').innerHTML=disc.map((d,i)=>`
     <div class="disc">
-      <button class="save" onclick="event.stopPropagation();toast('내 글귀에 담았어요')">담기</button>
+      <button class="save" onclick="event.stopPropagation();saveDisc(${i})">담기</button>
       <div class="who">${d.who}</div>
       <div class="q">"${d.q}"</div>
       <div class="bk"><span class="cover" style="background:${d.bg}">${d.cv.replace('\\n','<br>')}</span><div><b>${d.bk}</b><span>눌러서 책 보기</span></div></div>
@@ -301,9 +309,30 @@ function go(id){
   document.getElementById('fab').style.display=(id==='add')?'none':'block';
   document.getElementById('scroll').scrollTop=0;
 }
+function openBook(title){
+  const b=books.find(x=>x.t===title)||{t:title,cv:title,bg:'linear-gradient(150deg,#6b5b4b,#3f342a)'};
+  const qs=feed.filter(f=>f.book===title);
+  document.getElementById('bdtitle').textContent=b.t;
+  document.getElementById('bdcount').textContent='담은 구절 '+qs.length;
+  const cov=document.getElementById('bdcover');cov.style.background=b.bg;cov.innerHTML=b.cv.replace('\n','<br>');
+  document.getElementById('bdlist').innerHTML=qs.length?qs.map(c=>{
+    const i=feed.indexOf(c);
+    return `<button class="gcard" onclick="openDetail(${i})"><div class="q">"${c.q}"</div>${c.think.length?`<div class="think">${c.think[c.think.length-1].t}</div>`:''}<div class="foot"><span class="date" style="margin-left:0">${c.date}</span></div></button>`;
+  }).join(''):`<p class="quiet" style="padding:12px 2px">아직 이 책에서 담은 구절이 없어요.</p>`;
+  go('bookDetail');
+}
 function pickAdd(m){document.getElementById('addform').style.display='block';document.getElementById('ocrpreview').style.display=(m==='ocr')?'block':'none';if(m==='ocr')document.getElementById('fq').value='우리는 누군가를 사랑할 때, 그 사람이 되고 싶은 게 아니라 그 사람과 함께 걷고 싶은 것이다.';document.getElementById('scroll').scrollTop=180;}
 function aiHelp(){toast('오타만 살짝 다듬었어요');}
-function saveQuote(){toast('내 글귀에 담았어요');setTimeout(()=>{document.getElementById('addform').style.display='none';go('home');},700);}
+function saveQuote(){
+  const q=document.getElementById('fq').value.trim();if(!q){toast('글귀를 적어 주세요');return;}
+  const bk=document.getElementById('fbook').value.trim()||'책 없음';
+  const th=document.getElementById('fthink').value.trim();
+  feed.unshift({q:q,book:bk,author:'',cv:bk.slice(0,2),bg:'linear-gradient(150deg,#6b5b4b,#3f342a)',date:'방금',think:th?[{d:'방금',t:th}]:[]});
+  renderFeed();toast('내 글귀에 담았어요');
+  document.getElementById('fq').value='';document.getElementById('fbook').value='';document.getElementById('fthink').value='';
+  setTimeout(()=>{document.getElementById('addform').style.display='none';go('home');},700);
+}
+function saveDisc(i){const d=disc[i];feed.unshift({q:d.q,book:d.bk,author:'',cv:d.cv,bg:d.bg,date:'방금 · 발견에서',think:[]});renderFeed();toast('내 글귀에 담았어요');}
 function toggleTheme(){const r=document.documentElement;r.dataset.t=r.dataset.t==='light'?'':'light';}
 let tT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),1600);}
 renderFeed();renderShelf();renderDisc();
