@@ -21,7 +21,7 @@
 | 코드 리뷰어 | **Codex** (`harness/bin/codex-review.sh`, 컨테이너) | 구현 작업의 코드 리뷰. 검증 명령 로그와 변경분을 읽기 전용으로 보고 승인 또는 반려 (2026-11-24 대표 결정) |
 | 대체 리뷰어 | `reviewer` 에이전트 | Codex 실행이 실패했을 때만 직접 빌드·테스트해서 검증 |
 
-**2026-12-01 대표가 기획 v0.3으로 다시 시작했고, 같은 날 첫 제안(D-P5)을 채택해 개발을 다시 열었다.** 기준은 제안서 `docs/proposals/2026-12-01-1048-three-scopes-home.md` + 시안 `reading/design/mockups/home-v3.html`. 기획 v0.2(`concept.md`)와 11/23 시안(`prototype.html`)은 과거 안이다. 출발점은 `reading/README.md` "대표의 말 (2026-12-01)". 하네스는 구현 2 : 기획·시안·리서치 1로 돌고, 기획 차례에는 제안서 한 장(`docs/guides/proposal.md`) + 시안을 낸다. inbox 질문은 48시간 뒤 추천안이 기본값이다. 절차와 프론트 품질 기준 7개는 `harness/prompts/cycle.md`.
+**2026-12-07 대표가 기획을 v0.3로 전환했다. D-P5(감성 글귀 소셜 피드)는 과거 안이다.** 현재 기준 기획은 `reading/planning/concept.md`(v0.3): "책에서 뽑은 **핵심 개념 카드**를 복습하고(코어), 분야 카테고리로 좋은 책을 발견하는(레이어) 앱". 저장은 OCR + 직접 타이핑, 시작 범위는 개발 분야. 2026-12-01 제안서·시안 `home-v3.html`, v0.2 `concept-v0.2-archive.md`, 11/23 `prototype.html`은 모두 과거 안. 출발점은 `reading/README.md` "대표의 말". **이 단계에서 코어 설계(카드·저장·복습·홈)·시안·구현은 대표와 Claude가 직접 한다. 하네스는 리서치만 한다**(D-R3 비용 → C-R1 → D-R6 → R4). inbox 질문은 48시간 뒤 추천안이 기본값. 절차는 `harness/prompts/cycle.md`.
 - **Mac에는 아무것도 설치하지 않는다. 빌드·테스트는 전부 컨테이너로** (2026-11-23 대표 결정). 실행 스크립트는 `harness/bin/`에만 있고 에이전트는 고칠 수 없다.
 - 서버 코드: `reading/server/` (Spring Boot 4.1.3, Java 25, Gradle 9.9). 검증: `/Users/dong/fold8-worker/appintoss/harness/bin/server-gradle.sh test` (JDK 25 컨테이너 + 테스트용 MySQL 9.7 컨테이너)
 - 미니앱 코드: `reading/web/` (Vite + React + TypeScript). 검증: `/Users/dong/fold8-worker/appintoss/harness/bin/web-npm.sh run build` (Node 24 컨테이너)
