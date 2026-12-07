@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>독서 앱 v0.3 프로토타입 — 핵심 개념 카드 복습</title>
+<!--
+  기획 v0.3 (reading/planning/concept.md) 코어 흐름을 눌러 볼 수 있는 단일 파일 프로토타입.
+  대표+Claude 직접 설계 (2026-12-07). 하네스 아님.
+  흐름: 홈(오늘 복습) → 복습(키워드 앞면 → 펼침 → 기억남/가물/까먹음) → 카드 상세
+        → 추가(사진 OCR / 직접 타이핑) → 책장(표지 → 그 책 카드) → 발견(분야 카테고리, 나중 레이어)
+  외부 의존 없음. 데이터는 가짜(개발서). 복습 채점·저장은 화면 이동만 흉내.
+-->
+<style>
+  :root{
+    --bg:#f4f1ea; --ink:#1f1d1a; --sub:#5b5751; --mute:#8a847a; --line:#e4ded2; --card:#fffdf8;
+    --blue:#3182f6; --blue-weak:#e8f3ff; --on-blue:#fff; --field:#f2f0ea; --field-line:#e4ded2;
+    --good:#1f9d57; --mid:#d98a1f; --bad:#c92a4a;
+    --paper:linear-gradient(160deg,#faf5ea 0%,#f1e8d6 100%); --paper-line:rgba(42,37,32,.14);
+    --sans:"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;
+    --serif:"Gowun Batang","Noto Serif KR","AppleMyungjo","Nanum Myeongjo",serif;
+    --radius:18px; --shadow:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-t="light"]){
+      --bg:#121113; --ink:#ece8e0; --sub:#a8a298; --mute:#726c62; --line:#2a2825; --card:#1c1b19;
+      --blue:#4a95ff; --blue-weak:#17243a; --field:#201e1b; --field-line:#2f2c28;
+      --paper:linear-gradient(160deg,#242019 0%,#1a160f 100%); --paper-line:rgba(241,234,219,.14);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:#2a2825;height:100%}
+  body{font-family:var(--sans);color:var(--ink);display:flex;justify-content:center;align-items:center;min-height:100dvh;padding:16px}
+  .phone{width:100%;max-width:390px;height:min(844px,96dvh);background:var(--bg);border-radius:40px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.4);display:flex;flex-direction:column}
+  .status{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;font-weight:600;color:var(--sub)}
+  .scrollwrap{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+  .screen{display:none;padding:4px 18px 28px;animation:fade .22s ease}
+  .screen.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h1{font-size:25px;font-weight:800;letter-spacing:-.02em;margin:10px 2px 2px}
+  .lede{color:var(--sub);font-size:14px;margin:2px 2px 16px}
+  .nav{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px)}
+  .nav button{flex:1;border:0;background:none;padding:9px 0 calc(9px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mute);font-size:10px;font-weight:600;font-family:inherit;cursor:pointer}
+  .nav button.on{color:var(--ink)}
+  .nav .ic{font-size:19px;line-height:1}
+  .fab{position:absolute;right:20px;bottom:84px;width:56px;height:56px;border-radius:50%;background:var(--blue);color:#fff;border:0;font-size:28px;box-shadow:0 6px 20px rgba(49,130,246,.45);cursor:pointer;z-index:5}
+  /* 현황 */
+  .stats{display:flex;gap:8px;margin:0 0 18px}
+  .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow)}
+  .stat b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em}
+  .stat span{font-size:11px;color:var(--mute);font-weight:600}
+  .section-h{display:flex;align-items:baseline;justify-content:space-between;margin:20px 2px 10px}
+  .section-h h2{font-size:15px;font-weight:800;margin:0}
+  .section-h a{font-size:12px;color:var(--mute);text-decoration:none;font-weight:600}
+  /* 복습 큐 카드(목록) */
+  .qcard{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer;width:100%;text-align:left;font-family:inherit;color:inherit}
+  .qcard .kw{flex:1;min-width:0}
+  .qcard .kw b{display:block;font-size:16px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qcard .kw span{display:block;font-size:12.5px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qcard .due{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--blue);background:var(--blue-weak);padding:4px 8px;border-radius:999px}
+  .cover{flex:0 0 auto;width:34px;height:46px;border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.25);display:flex;align-items:flex-end;padding:5px;color:#fff;font-size:8px;font-weight:700;line-height:1.15}
+  /* 큰 복습 카드 */
+  .review-wrap{padding-top:8px}
+  .rc{background:var(--paper);border:1px solid var(--paper-line);border-radius:22px;padding:26px 22px;min-height:320px;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+  .rc .cat{font-size:11px;font-weight:700;color:var(--blue);letter-spacing:.02em}
+  .rc .front{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
+  .rc .kw-big{font-size:28px;font-weight:800;letter-spacing:-.02em}
+  .rc .hint{font-size:13px;color:var(--sub)}
+  .rc .back{display:none}
+  .rc.open .front{display:none}
+  .rc.open .back{display:block}
+  .rc .sumlabel{font-size:11px;color:var(--mute);font-weight:700;margin:2px 0 4px}
+  .rc .summary{font-size:17px;font-weight:700;line-height:1.5;letter-spacing:-.01em}
+  .rc .quote{font-family:var(--serif);font-size:15px;line-height:1.7;color:var(--sub);margin:16px 0;padding-left:12px;border-left:2px solid var(--paper-line)}
+  .rc .src{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:8px;margin-top:auto}
+  .reveal-btn{margin:16px 0 0;width:100%;border:0;background:var(--ink);color:var(--bg);font-family:inherit;font-weight:800;font-size:16px;padding:16px;border-radius:14px;cursor:pointer}
+  .grade{display:none;gap:8px;margin-top:16px}
+  .rc.open + .grade{display:flex}
+  .grade button{flex:1;border:0;border-radius:14px;padding:14px 0;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;color:#fff}
+  .g-bad{background:var(--bad)} .g-mid{background:var(--mid)} .g-good{background:var(--good)}
+  .grade small{display:block;font-size:10px;font-weight:600;opacity:.85;margin-top:2px}
+  .progress{font-size:12px;color:var(--mute);text-align:center;margin:0 0 12px;font-weight:600}
+  /* 상세 */
+  .back-bar{display:flex;align-items:center;gap:6px;margin:6px 0 10px}
+  .back-bar button{border:0;background:none;color:var(--ink);font-size:16px;font-family:inherit;cursor:pointer;padding:6px;font-weight:600}
+  .detail .summary{font-size:22px;font-weight:800;line-height:1.4;letter-spacing:-.02em;margin:4px 2px 12px}
+  .kwrow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+  .kwrow span{font-size:12px;font-weight:700;color:var(--blue);background:var(--blue-weak);padding:5px 10px;border-radius:999px}
+  .block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .block .lbl{font-size:11px;font-weight:700;color:var(--mute);margin-bottom:7px}
+  .block .quote{font-family:var(--serif);font-size:15.5px;line-height:1.75}
+  .block .memo{font-size:14.5px;line-height:1.6;color:var(--sub)}
+  .srcbig{display:flex;gap:12px;align-items:center}
+  .srcbig .cover{width:44px;height:60px}
+  .srcbig b{font-size:14px;font-weight:800;display:block}
+  .srcbig span{font-size:12px;color:var(--mute)}
+  .hist{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--sub)}
+  .dot{width:9px;height:9px;border-radius:50%}
+  /* 추가 */
+  .choice{display:flex;gap:10px;margin:8px 0 18px}
+  .choice button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:inherit;cursor:pointer;color:inherit;box-shadow:var(--shadow)}
+  .choice .ic{font-size:26px}
+  .choice b{font-size:14px;font-weight:800}
+  .choice span{font-size:11px;color:var(--mute);text-align:center;line-height:1.35}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin:0 2px 6px}
+  .field textarea,.field input{width:100%;border:1px solid var(--field-line);background:var(--field);border-radius:12px;padding:13px;font-family:inherit;font-size:15px;color:var(--ink);resize:none}
+  .field .ai{float:right;font-size:11px;font-weight:700;color:var(--blue);background:var(--blue-weak);border:0;padding:4px 9px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .ai-note{font-size:11px;color:var(--mute);margin:-8px 2px 14px}
+  .cta{width:100%;border:0;background:var(--blue);color:#fff;font-family:inherit;font-weight:800;font-size:16px;padding:16px;border-radius:14px;cursor:pointer;margin-top:4px}
+  .ghost-quote{font-family:var(--serif);background:var(--paper);border:1px solid var(--paper-line);border-radius:12px;padding:14px;font-size:14.5px;line-height:1.7;color:var(--sub);margin-bottom:14px}
+  /* 책장 */
+  .shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
+  .book{cursor:pointer}
+  .book .bc{width:100%;aspect-ratio:3/4.3;border-radius:7px;box-shadow:0 2px 8px rgba(0,0,0,.28);display:flex;align-items:flex-end;padding:9px;color:#fff;font-size:11px;font-weight:800;line-height:1.25}
+  .book small{display:block;font-size:11px;color:var(--mute);margin-top:6px;font-weight:600}
+  .book b{font-size:10px;color:var(--blue);font-weight:700}
+  /* 발견 */
+  .catchip{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;margin:0 -2px}
+  .catchip button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-family:inherit;font-size:13px;font-weight:700;color:var(--sub);cursor:pointer}
+  .catchip button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .disc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:11px;box-shadow:var(--shadow)}
+  .disc .who{font-size:11px;color:var(--mute);font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .disc .s{font-size:15.5px;font-weight:800;line-height:1.4;letter-spacing:-.01em}
+  .disc .bk{display:flex;gap:9px;align-items:center;margin-top:11px}
+  .disc .bk .cover{width:30px;height:41px}
+  .disc .bk b{font-size:12.5px;font-weight:700;display:block}
+  .disc .bk span{font-size:11px;color:var(--mute)}
+  .disc .save{float:right;border:1px solid var(--blue);color:var(--blue);background:none;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer}
+  .banner{background:var(--blue-weak);color:var(--blue);border-radius:14px;padding:12px 14px;font-size:12.5px;font-weight:700;line-height:1.5;margin-bottom:14px}
+  .me-row{display:flex;justify-content:space-between;padding:16px 4px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+  .me-row span:last-child{color:var(--mute);font-weight:500}
+  .toast{position:absolute;left:50%;bottom:150px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:9;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>읽다 · v0.3</span><span>●●●</span></div>
+  <div class="scrollwrap" id="scroll">
+
+    <!-- 홈: 오늘 복습 -->
+    <section class="screen on" id="home">
+      <h1>오늘 복습</h1>
+      <p class="lede">어제 뽑은 개념 3장이 돌아왔어요. 1분이면 끝나요.</p>
+      <div class="stats">
+        <div class="stat"><b>128</b><span>모은 개념</span></div>
+        <div class="stat"><b>12일</b><span>연속 복습</span></div>
+        <div class="stat"><b>9</b><span>이번 주</span></div>
+      </div>
+      <button class="cta" style="margin-bottom:6px" onclick="startReview()">▶  복습 시작 (3장)</button>
+      <div class="section-h"><h2>오늘 돌아온 카드</h2><a href="#" onclick="return false">전체</a></div>
+      <div id="queue"></div>
+      <div class="section-h"><h2>요즘 모은 분야</h2></div>
+      <div class="catchip" style="padding-bottom:4px">
+        <button class="on">백엔드 42</button><button>데이터베이스 31</button><button>아키텍처 24</button><button>CS 기초 18</button>
+      </div>
+    </section>
+
+    <!-- 복습 세션 -->
+    <section class="screen review-wrap" id="review">
+      <div class="progress" id="rprog">1 / 3</div>
+      <div class="rc" id="rc">
+        <div class="cat" id="rcat">백엔드</div>
+        <div class="front">
+          <div class="kw-big" id="rkw">멱등성</div>
+          <div class="hint">이 개념이 뭐였는지 떠올려 보세요</div>
+        </div>
+        <div class="back">
+          <div class="sumlabel">내가 적은 한 줄</div>
+          <div class="summary" id="rsum">같은 요청을 여러 번 보내도 서버 상태와 결과가 한 번 보낸 것과 같은 성질.</div>
+          <div class="quote" id="rquote">"결제 API는 네트워크 재시도로 같은 요청이 두 번 와도 중복 결제가 되면 안 된다. 요청마다 고유 키를 받아 이미 처리한 키면 같은 응답을 돌려준다."</div>
+          <div class="src"><span class="cover" style="background:linear-gradient(145deg,#2f4858,#1b2a33)">DDIA</span><span id="rsrc">데이터 중심 애플리케이션 설계 · 231p</span></div>
+        </div>
+      </div>
+      <button class="reveal-btn" id="revealBtn" onclick="revealCard()">펼쳐서 확인</button>
+      <div class="grade">
+        <button class="g-bad" onclick="grade('까먹음')">까먹음<small>내일 다시</small></button>
+        <button class="g-mid" onclick="grade('가물')">가물<small>3일 뒤</small></button>
+        <button class="g-good" onclick="grade('기억남')">기억남<small>7일 뒤</small></button>
+      </div>
+    </section>
+
+    <!-- 카드 상세 -->
+    <section class="screen detail" id="detail">
+      <div class="back-bar"><button onclick="go('home')">‹ 뒤로</button></div>
+      <div class="kwrow" id="dkw"></div>
+      <div class="summary" id="dsum"></div>
+      <div class="block"><div class="lbl">원문 (밑줄 친 부분)</div><div class="quote" id="dquote"></div></div>
+      <div class="block"><div class="lbl">내 메모</div><div class="memo" id="dmemo"></div></div>
+      <div class="block"><div class="lbl">출처</div>
+        <div class="srcbig"><span class="cover" id="dcover"></span><div><b id="dbook"></b><span id="dpage"></span></div></div>
+      </div>
+      <div class="block"><div class="lbl">복습 이력</div>
+        <div class="hist"><span class="dot" style="background:var(--good)"></span><span class="dot" style="background:var(--good)"></span><span class="dot" style="background:var(--mid)"></span><span class="dot" style="background:var(--good)"></span>&nbsp; 4번 복습 · 다음 7일 뒤</div>
+      </div>
+      <button class="cta" style="background:var(--ink);color:var(--bg)" onclick="toast('이 책의 카드 모아보기 (책장)')">이 책의 다른 개념 보기</button>
+    </section>
+
+    <!-- 추가 -->
+    <section class="screen" id="add">
+      <h1>개념 담기</h1>
+      <p class="lede">밑줄 친 부분을 찍거나, 바로 적어요.</p>
+      <div class="choice">
+        <button onclick="pickAdd('ocr')"><span class="ic">📷</span><b>사진·스크린샷</b><span>종이책 사진 / ebook·PDF 스샷에서 글자 추출</span></button>
+        <button onclick="pickAdd('type')"><span class="ic">⌨️</span><b>직접 타이핑</b><span>책 없이 떠오른 생각·강의 메모도</span></button>
+      </div>
+      <div id="addform" style="display:none">
+        <div id="ocrpreview" class="ghost-quote" style="display:none">📷 추출된 원문 — "결제 API는 네트워크 재시도로 같은 요청이 두 번 와도 중복 결제가 되면 안 된다…" <br><small style="color:var(--mute)">※ OCR 결과는 그대로 두고, 아래에서 내 말로 정리해요</small></div>
+        <div class="field"><label>핵심 키워드</label><input id="fkw" placeholder="예: 멱등성, 재시도 안전"></div>
+        <div class="field">
+          <button class="ai" onclick="aiHelp()">✨ AI 도와줘</button>
+          <label>한 줄 요약 (내 말로)</label>
+          <textarea id="fsum" rows="3" placeholder="이 개념을 한 줄로 적어요"></textarea>
+        </div>
+        <p class="ai-note">AI 요약은 선택이에요 · 무료 월 30장 · 직접 쓰는 게 복습엔 더 좋아요</p>
+        <div class="field"><label>책 연결 (선택)</label><input value="데이터 중심 애플리케이션 설계" placeholder="책 검색"></div>
+        <button class="cta" onclick="saveCard()">카드로 저장</button>
+      </div>
+    </section>
+
+    <!-- 책장 -->
+    <section class="screen" id="shelf">
+      <h1>내 책장</h1>
+      <p class="lede">표지를 누르면 그 책에서 내가 고른 구절만 다시 읽어요.</p>
+      <div class="shelf" id="shelfgrid"></div>
+    </section>
+
+    <!-- 발견 -->
+    <section class="screen" id="discover">
+      <h1>발견</h1>
+      <p class="lede">분야별로, 남이 실제로 읽고 뽑은 핵심 개념.</p>
+      <div class="banner">아직 베타예요 — 지금은 운영자가 깐 "백엔드 입문" 묶음과 저작권 만료 글이 보여요. 사용자가 늘면 더 채워집니다.</div>
+      <div class="catchip">
+        <button class="on">백엔드</button><button>프론트</button><button>CS 기초</button><button>DB</button><button>기획</button>
+      </div>
+      <div id="disclist"></div>
+    </section>
+
+    <!-- 나 -->
+    <section class="screen" id="me">
+      <h1>나</h1>
+      <div style="margin-top:10px">
+        <div class="me-row"><span>복습 알림</span><span>매일 오전 8:00 ›</span></div>
+        <div class="me-row"><span>AI 도와줘 사용</span><span>이번 달 7 / 30장 ›</span></div>
+        <div class="me-row"><span>내 개념 공개 범위</span><span>나만 보기 ›</span></div>
+        <div class="me-row"><span>분야</span><span>백엔드 개발 ›</span></div>
+        <div class="me-row"><span>테마</span><span onclick="toggleTheme()" style="cursor:pointer;color:var(--blue)">밝게/어둡게 전환 ›</span></div>
+      </div>
+    </section>
+
+  </div>
+
+  <button class="fab" id="fab" onclick="go('add')">＋</button>
+  <div class="toast" id="toast"></div>
+  <nav class="nav" id="nav">
+    <button class="on" data-s="home" onclick="go('home')"><span class="ic">◎</span>홈</button>
+    <button data-s="shelf" onclick="go('shelf')"><span class="ic">▤</span>책장</button>
+    <button data-s="discover" onclick="go('discover')"><span class="ic">◇</span>발견</button>
+    <button data-s="me" onclick="go('me')"><span class="ic">◍</span>나</button>
+  </nav>
+</div>
+
+<script>
+const queue=[
+  {cat:"백엔드",kw:"멱등성",sum:"같은 요청을 여러 번 보내도 결과가 한 번 보낸 것과 같은 성질.",due:"오늘",quote:"결제 API는 네트워크 재시도로 같은 요청이 두 번 와도 중복 결제가 되면 안 된다. 요청마다 고유 키를 받아 이미 처리한 키면 같은 응답을 돌려준다.",memo:"재시도 안전키 = Idempotency-Key 헤더. 결제·주문에 필수.",book:"데이터 중심 애플리케이션 설계",page:"231p",cv:"DDIA",cvbg:"linear-gradient(145deg,#2f4858,#1b2a33)",kws:["멱등성","재시도 안전","Idempotency-Key"]},
+  {cat:"데이터베이스",kw:"B-트리 인덱스",sum:"정렬된 트리로 범위 검색과 등호 검색을 로그 시간에.",due:"오늘",quote:"B-트리는 디스크 블록 단위로 균형을 유지해, 수억 행에서도 몇 번의 디스크 읽기로 원하는 행에 도달한다.",memo:"해시 인덱스는 등호만, B-트리는 범위(BETWEEN, ORDER BY)도 커버.",book:"리얼 MySQL 8.0",page:"412p",cv:"MySQL",cvbg:"linear-gradient(145deg,#c47f1a,#8a5410)",kws:["B-트리","범위 검색","인덱스"]},
+  {cat:"아키텍처",kw:"캐시 무효화",sum:"원본이 바뀌면 캐시를 언제·어떻게 버릴지의 문제. 어렵다.",due:"오늘",quote:"컴퓨터 과학에서 어려운 두 가지는 캐시 무효화와 이름 짓기다. TTL, 쓰기 시 무효화, 버전 키 세 가지가 기본 전략이다.",memo:"Write-through vs TTL. 우리 서비스는 사용자 설정은 쓰기 무효화, 피드는 짧은 TTL.",book:"클린 아키텍처",page:"88p",cv:"Clean",cvbg:"linear-gradient(145deg,#394b59,#222e38)",kws:["캐시","무효화","TTL"]}
+];
+const books=[
+  {t:"데이터 중심 애플리케이션 설계",n:"개념 18",cv:"DDIA",bg:"linear-gradient(145deg,#2f4858,#1b2a33)"},
+  {t:"클린 아키텍처",n:"개념 11",cv:"Clean",bg:"linear-gradient(145deg,#394b59,#222e38)"},
+  {t:"리얼 MySQL 8.0",n:"개념 14",cv:"MySQL",bg:"linear-gradient(145deg,#c47f1a,#8a5410)"},
+  {t:"이펙티브 자바",n:"개념 22",cv:"Java",bg:"linear-gradient(145deg,#7a4b2b,#4e2f1a)"},
+  {t:"토비의 스프링",n:"개념 9",cv:"Spring",bg:"linear-gradient(145deg,#3a7a3a,#235023)"},
+  {t:"SICP",n:"개념 6",cv:"SICP",bg:"linear-gradient(145deg,#5b3a6b,#372343)"}
+];
+const disc=[
+  {who:"🧑‍💻 백엔드 입문 · 운영자 큐레이션",s:"트랜잭션 격리수준 4가지와 각 수준에서 생기는 이상현상(dirty/non-repeatable/phantom)",bk:"리얼 MySQL 8.0",pg:"정동휘 뽑음",cv:"MySQL",bg:"linear-gradient(145deg,#c47f1a,#8a5410)"},
+  {who:"👤 서버개발 3년차",s:"서킷 브레이커 — 실패가 쌓이면 호출을 잠시 끊어 장애 전파를 막는다",bk:"마이크로서비스 패턴",pg:"익명 뽑음",cv:"MSA",bg:"linear-gradient(145deg,#2b5f7a,#183a4d)"},
+  {who:"📖 저작권 만료 · 시작 묶음",s:"좋은 코드는 읽기 쉬운 코드다 — 의도를 드러내는 이름이 주석을 대신한다",bk:"클린 코드(발췌)",pg:"공유마당",cv:"Clean",bg:"linear-gradient(145deg,#394b59,#222e38)"}
+];
+
+let ri=0;
+function renderQueue(){
+  document.getElementById('queue').innerHTML=queue.map((c,i)=>`
+    <button class="qcard" onclick="openDetail(${i})">
+      <span class="cover" style="background:${c.cvbg}">${c.cv}</span>
+      <span class="kw"><b>${c.kw}</b><span>${c.sum}</span></span>
+      <span class="due">${c.due}</span>
+    </button>`).join('');
+}
+function renderShelf(){
+  document.getElementById('shelfgrid').innerHTML=books.map(b=>`
+    <div class="book" onclick="toast('${b.t} — 그 책의 개념 카드 목록')">
+      <div class="bc" style="background:${b.bg}">${b.t}</div>
+      <small>${b.t}</small><b>${b.n}</b>
+    </div>`).join('');
+}
+function renderDisc(){
+  document.getElementById('disclist').innerHTML=disc.map(d=>`
+    <div class="disc">
+      <button class="save" onclick="event.stopPropagation();toast('내 책장에 담았어요')">담기</button>
+      <div class="who">${d.who}</div>
+      <div class="s">${d.s}</div>
+      <div class="bk"><span class="cover" style="background:${d.bg}">${d.cv}</span><div><b>${d.bk}</b><span>${d.pg}</span></div></div>
+    </div>`).join('');
+}
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
+  document.getElementById('fab').style.display=(id==='add'||id==='review')?'none':'block';
+  document.getElementById('nav').style.display=(id==='review')?'none':'flex';
+  document.getElementById('scroll').scrollTop=0;
+}
+function startReview(){ri=0;loadCard();go('review');}
+function loadCard(){
+  const c=queue[ri];
+  document.getElementById('rcat').textContent=c.cat;
+  document.getElementById('rkw').textContent=c.kw;
+  document.getElementById('rsum').textContent=c.sum;
+  document.getElementById('rquote').textContent='"'+c.quote+'"';
+  document.getElementById('rsrc').textContent=c.book+' · '+c.page;
+  document.querySelector('#rc .cover').style.background=c.cvbg;
+  document.querySelector('#rc .cover').textContent=c.cv;
+  document.getElementById('rc').classList.remove('open');
+  document.getElementById('revealBtn').style.display='block';
+  document.getElementById('rprog').textContent=(ri+1)+' / '+queue.length;
+}
+function revealCard(){document.getElementById('rc').classList.add('open');document.getElementById('revealBtn').style.display='none';}
+function grade(g){
+  toast(g+' — '+(g==='기억남'?'7일':g==='가물'?'3일':'내일')+' 뒤에 다시');
+  ri++;
+  if(ri>=queue.length){setTimeout(()=>{toast('오늘 복습 끝! 🎉');go('home');},700);}
+  else{setTimeout(loadCard,650);}
+}
+function openDetail(i){
+  const c=queue[i];
+  document.getElementById('dkw').innerHTML=c.kws.map(k=>`<span>${k}</span>`).join('');
+  document.getElementById('dsum').textContent=c.sum;
+  document.getElementById('dquote').textContent='"'+c.quote+'"';
+  document.getElementById('dmemo').textContent=c.memo;
+  document.getElementById('dbook').textContent=c.book;
+  document.getElementById('dpage').textContent=c.page;
+  const cov=document.getElementById('dcover');cov.style.background=c.cvbg;cov.textContent=c.cv;
+  go('detail');
+}
+function pickAdd(m){
+  document.getElementById('addform').style.display='block';
+  document.getElementById('ocrpreview').style.display=(m==='ocr')?'block':'none';
+  document.getElementById('scroll').scrollTop=200;
+}
+function aiHelp(){document.getElementById('fsum').value='같은 요청을 여러 번 보내도 결과가 한 번과 같은 성질 (AI 초안 — 확인·수정하세요)';document.getElementById('fkw').value='멱등성, 재시도 안전';toast('AI가 초안을 넣었어요 · 꼭 확인하세요');}
+function saveCard(){toast('카드로 저장했어요');setTimeout(()=>{document.getElementById('addform').style.display='none';go('home');},700);}
+function toggleTheme(){const r=document.documentElement;r.dataset.t=r.dataset.t==='light'?'':'light';}
+let tT;
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),1600);}
+renderQueue();renderShelf();renderDisc();
+</script>
+</body>
+</html>
