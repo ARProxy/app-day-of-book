@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>독서 앱 v0.3b — 글귀를 모으고 다시 꺼내 읽는 기록장</title>
+<!--
+  2026-12-07 재조정. 대표 피드백: "너무 개발자 복습앱" → 암기·채점·간격반복 전부 제거.
+  방향: 읽다가 좋았던 글귀·구절을 모아두고, 원할 때 다시 꺼내 읽고 곱씹는 따뜻한 독서 기록장.
+  내용은 소설·에세이·실용·(약간의)개발서 섞음. 홈은 "오늘 할 일"이 아니라 "내가 모은 글귀" 공간.
+  단일 파일, 외부 의존 없음. 데이터는 가짜.
+-->
+<style>
+  :root{
+    --bg:#f3efe6; --ink:#211d17; --sub:#5f594e; --mute:#8d867a; --line:#e3dccd; --card:#fffdf7;
+    --accent:#9a6a3c; --accent-weak:#f0e6d8; --on-accent:#fff;
+    --field:#efe9dd; --field-line:#e0d8c8;
+    --paper:linear-gradient(165deg,#fbf6ec 0%,#f2e9d8 100%); --paper-line:rgba(60,48,34,.13);
+    --sans:"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;
+    --serif:"Gowun Batang","Noto Serif KR","AppleMyungjo","Nanum Myeongjo",serif;
+    --shadow:0 1px 3px rgba(60,48,34,.06),0 10px 26px rgba(60,48,34,.06);
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-t="light"]){
+      --bg:#17140f; --ink:#ece5d7; --sub:#a69d8c; --mute:#726a5b; --line:#2b2720; --card:#1f1b15;
+      --accent:#c99a6a; --accent-weak:#2a2117; --field:#221e17; --field-line:#322c22;
+      --paper:linear-gradient(165deg,#241f16 0%,#1a150e 100%); --paper-line:rgba(236,229,215,.12);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:#2a2520;height:100%}
+  body{font-family:var(--sans);color:var(--ink);display:flex;justify-content:center;align-items:center;min-height:100dvh;padding:16px}
+  .phone{width:100%;max-width:390px;height:min(844px,96dvh);background:var(--bg);border-radius:40px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.4);display:flex;flex-direction:column}
+  .status{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;font-weight:600;color:var(--sub)}
+  .scrollwrap{flex:1 1 auto;overflow-y:auto;overflow-x:hidden}
+  .screen{display:none;padding:2px 18px 30px;animation:fade .22s ease}
+  .screen.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .top{display:flex;align-items:baseline;justify-content:space-between;margin:6px 2px 4px}
+  h1{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:8px 2px 2px}
+  h1.serif{font-family:var(--serif);font-weight:700}
+  .lede{color:var(--sub);font-size:13.5px;margin:2px 2px 16px}
+  .quiet{font-size:12px;color:var(--mute);font-weight:600}
+  /* 부드러운 다시 만남 카드 */
+  .revisit{background:var(--paper);border:1px solid var(--paper-line);border-radius:20px;padding:20px;margin:4px 0 20px;box-shadow:var(--shadow)}
+  .revisit .tag{font-size:11.5px;color:var(--accent);font-weight:700;margin-bottom:10px}
+  .revisit .q{font-family:var(--serif);font-size:19px;line-height:1.65;letter-spacing:-.01em}
+  .revisit .src{font-size:12px;color:var(--mute);margin-top:12px}
+  .revisit .acts{display:flex;gap:8px;margin-top:16px}
+  .revisit .acts button{flex:1;border:1px solid var(--paper-line);background:transparent;color:var(--ink);font-family:inherit;font-weight:700;font-size:13px;padding:11px;border-radius:12px;cursor:pointer}
+  .revisit .acts .primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .section-h{display:flex;align-items:baseline;justify-content:space-between;margin:18px 2px 10px}
+  .section-h h2{font-size:14px;font-weight:800;margin:0}
+  .section-h a{font-size:12px;color:var(--mute);text-decoration:none;font-weight:600}
+  /* 글귀 카드 (피드/목록) */
+  .gcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 13px;margin-bottom:11px;box-shadow:var(--shadow);cursor:pointer;display:block;width:100%;text-align:left;font-family:inherit;color:inherit}
+  .gcard .q{font-family:var(--serif);font-size:16.5px;line-height:1.62;letter-spacing:-.01em}
+  .gcard .think{font-size:13px;color:var(--sub);margin-top:9px;padding-left:10px;border-left:2px solid var(--line);line-height:1.5}
+  .gcard .foot{display:flex;align-items:center;gap:8px;margin-top:12px}
+  .cover{flex:0 0 auto;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.25);display:flex;align-items:flex-end;padding:4px;color:#fff;font-size:7.5px;font-weight:700;line-height:1.15}
+  .c-sm{width:26px;height:35px}
+  .gcard .foot b{font-size:12px;font-weight:700}
+  .gcard .foot span{font-size:11px;color:var(--mute)}
+  .gcard .date{margin-left:auto;font-size:11px;color:var(--mute)}
+  /* 상세 */
+  .back-bar{display:flex;align-items:center;gap:6px;margin:4px 0 8px}
+  .back-bar button{border:0;background:none;color:var(--ink);font-size:16px;font-family:inherit;cursor:pointer;padding:6px;font-weight:600}
+  .detail .bigq{font-family:var(--serif);font-size:22px;line-height:1.7;letter-spacing:-.01em;margin:6px 2px 16px}
+  .srcbig{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;box-shadow:var(--shadow);margin-bottom:18px}
+  .srcbig .cover{width:40px;height:55px}
+  .srcbig b{font-size:14px;font-weight:800;display:block}
+  .srcbig span{font-size:12px;color:var(--mute)}
+  .think-h{font-size:13px;font-weight:800;margin:4px 2px 10px}
+  .tl{position:relative;padding-left:18px;margin-bottom:14px}
+  .tl:before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:2px;background:var(--line)}
+  .tl .item{position:relative;margin-bottom:14px}
+  .tl .item:before{content:"";position:absolute;left:-18px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--accent)}
+  .tl .item .d{font-size:11px;color:var(--mute);font-weight:600}
+  .tl .item .t{font-size:14.5px;line-height:1.55;margin-top:3px}
+  .addthink{display:flex;gap:8px}
+  .addthink input{flex:1;border:1px solid var(--field-line);background:var(--field);border-radius:12px;padding:12px;font-family:inherit;font-size:14px;color:var(--ink)}
+  .addthink button{border:0;background:var(--accent);color:#fff;border-radius:12px;padding:0 16px;font-family:inherit;font-weight:700;cursor:pointer}
+  .cta{width:100%;border:0;background:var(--ink);color:var(--bg);font-family:inherit;font-weight:800;font-size:16px;padding:16px;border-radius:14px;cursor:pointer;margin-top:16px}
+  /* 추가 */
+  .choice{display:flex;gap:10px;margin:6px 0 18px}
+  .choice button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:inherit;cursor:pointer;color:inherit;box-shadow:var(--shadow)}
+  .choice .ic{font-size:26px}
+  .choice b{font-size:14px;font-weight:800}
+  .choice span{font-size:11px;color:var(--mute);text-align:center;line-height:1.35}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin:0 2px 6px}
+  .field textarea,.field input{width:100%;border:1px solid var(--field-line);background:var(--field);border-radius:12px;padding:13px;font-family:inherit;font-size:15px;color:var(--ink);resize:none}
+  .field textarea.serif{font-family:var(--serif);font-size:16px;line-height:1.6}
+  .field .ai{float:right;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-weak);border:0;padding:4px 9px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .ai-note{font-size:11px;color:var(--mute);margin:-8px 2px 14px}
+  .ghost{font-family:var(--serif);background:var(--paper);border:1px solid var(--paper-line);border-radius:12px;padding:14px;font-size:15px;line-height:1.7;color:var(--sub);margin-bottom:14px}
+  /* 책장 */
+  .shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:6px}
+  .book{cursor:pointer}
+  .book .bc{width:100%;aspect-ratio:3/4.3;border-radius:6px;box-shadow:0 2px 9px rgba(0,0,0,.28);display:flex;align-items:flex-end;padding:9px;color:#fff;font-size:11px;font-weight:800;line-height:1.25}
+  .book small{display:block;font-size:11.5px;color:var(--ink);margin-top:7px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .book b{font-size:10.5px;color:var(--mute);font-weight:600}
+  /* 발견 */
+  .banner{background:var(--accent-weak);color:var(--accent);border-radius:14px;padding:12px 14px;font-size:12.5px;font-weight:700;line-height:1.5;margin-bottom:14px}
+  .catchip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;margin:0 -2px}
+  .catchip button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-family:inherit;font-size:13px;font-weight:700;color:var(--sub);cursor:pointer}
+  .catchip button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .disc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:11px;box-shadow:var(--shadow)}
+  .disc .who{font-size:11px;color:var(--mute);font-weight:600;margin-bottom:9px}
+  .disc .q{font-family:var(--serif);font-size:16px;line-height:1.6}
+  .disc .bk{display:flex;gap:9px;align-items:center;margin-top:12px}
+  .disc .bk .cover{width:28px;height:38px}
+  .disc .bk b{font-size:12px;font-weight:700;display:block}
+  .disc .bk span{font-size:11px;color:var(--mute)}
+  .disc .save{float:right;border:1px solid var(--accent);color:var(--accent);background:none;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer}
+  .me-row{display:flex;justify-content:space-between;padding:16px 4px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+  .me-row span:last-child{color:var(--mute);font-weight:500}
+  /* 하단 */
+  .nav{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px)}
+  .nav button{flex:1;border:0;background:none;padding:9px 0 calc(9px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mute);font-size:10px;font-weight:600;font-family:inherit;cursor:pointer}
+  .nav button.on{color:var(--ink)}
+  .nav .ic{font-size:18px;line-height:1}
+  .fab{position:absolute;right:20px;bottom:84px;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#fff;border:0;font-size:30px;box-shadow:0 6px 20px rgba(154,106,60,.45);cursor:pointer;z-index:5}
+  .toast{position:absolute;left:50%;bottom:150px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:9;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>읽다</span><span>●●●</span></div>
+  <div class="scrollwrap" id="scroll">
+
+    <!-- 홈: 내 글귀 -->
+    <section class="screen on" id="home">
+      <div class="top"><h1 class="serif">내 글귀</h1><span class="quiet">모은 글귀 128</span></div>
+      <p class="lede">읽다가 접어둔 문장들. 천천히 다시 만나요.</p>
+
+      <div class="revisit">
+        <div class="tag">⟲ 3주 전 오늘 담은 글귀</div>
+        <div class="q">"가장 중요한 것은 눈에 보이지 않아."</div>
+        <div class="src">어린 왕자 · 생텍쥐페리</div>
+        <div class="acts">
+          <button onclick="openDetail(0)">다시 읽기</button>
+          <button class="primary" onclick="openDetail(0)">생각 한 줄 남기기</button>
+        </div>
+      </div>
+
+      <div class="section-h"><h2>최근 담은 글귀</h2><a href="#" onclick="return false">전체</a></div>
+      <div id="feed"></div>
+    </section>
+
+    <!-- 글귀 상세 -->
+    <section class="screen detail" id="detail">
+      <div class="back-bar"><button onclick="go('home')">‹ 뒤로</button></div>
+      <div class="bigq" id="dq"></div>
+      <div class="srcbig"><span class="cover c-sm" id="dcover" style="width:40px;height:55px"></span><div><b id="dbook"></b><span id="dauthor"></span></div></div>
+      <div class="think-h">내가 남긴 생각</div>
+      <div class="tl" id="dtl"></div>
+      <div class="addthink">
+        <input id="thinkInput" placeholder="지금 이 문장은 어떤가요? 한 줄 남기기">
+        <button onclick="addThink()">남기기</button>
+      </div>
+      <button class="cta" onclick="toast('이 책에서 내가 담은 다른 구절 보기')">이 책의 다른 구절 보기</button>
+    </section>
+
+    <!-- 추가 -->
+    <section class="screen" id="add">
+      <h1>글귀 담기</h1>
+      <p class="lede">좋았던 문장을 찍거나, 바로 적어요.</p>
+      <div class="choice">
+        <button onclick="pickAdd('ocr')"><span class="ic">📷</span><b>사진·스크린샷</b><span>종이책 사진 / ebook·PDF 스샷에서 글자 가져오기</span></button>
+        <button onclick="pickAdd('type')"><span class="ic">✍️</span><b>직접 적기</b><span>기억나는 문장, 떠오른 생각</span></button>
+      </div>
+      <div id="addform" style="display:none">
+        <div id="ocrpreview" class="ghost" style="display:none">📷 "우리는 누군가를 사랑할 때, 그 사람이 되고 싶은 게 아니라 그 사람과 함께 걷고 싶은 것이다."<br><small style="color:var(--mute)">※ 가져온 문장이에요. 아래에서 다듬을 수 있어요</small></div>
+        <div class="field">
+          <button class="ai" onclick="aiHelp()">✨ 오타 다듬기</button>
+          <label>글귀</label>
+          <textarea class="serif" id="fq" rows="4" placeholder="책에서 좋았던 문장"></textarea>
+        </div>
+        <p class="ai-note">AI는 오타만 살짝 다듬어요(선택) · 문장은 바꾸지 않아요</p>
+        <div class="field"><label>어떤 책</label><input value="" placeholder="책 검색 (제목·저자)"></div>
+        <div class="field"><label>내 생각 (선택)</label><input placeholder="왜 이 문장을 담았나요?"></div>
+        <button class="cta" style="background:var(--accent);color:#fff" onclick="saveQuote()">내 글귀에 담기</button>
+      </div>
+    </section>
+
+    <!-- 책장 -->
+    <section class="screen" id="shelf">
+      <h1 class="serif">내 책장</h1>
+      <p class="lede">표지를 누르면 그 책에서 내가 고른 구절만 다시 읽어요.</p>
+      <div class="shelf" id="shelfgrid"></div>
+    </section>
+
+    <!-- 발견 -->
+    <section class="screen" id="discover">
+      <h1 class="serif">발견</h1>
+      <p class="lede">다른 사람이 접어둔 좋은 문장과, 그 문장이 담긴 책.</p>
+      <div class="banner">아직 베타예요 — 지금은 운영자가 고른 글과 저작권이 풀린 글이 보여요. 함께 쓰는 사람이 늘면 더 채워집니다.</div>
+      <div class="catchip">
+        <button class="on">오늘의 문장</button><button>에세이</button><button>소설</button><button>실용·자기계발</button><button>개발</button>
+      </div>
+      <div id="disclist"></div>
+    </section>
+
+    <!-- 나 -->
+    <section class="screen" id="me">
+      <h1>나</h1>
+      <div style="margin-top:10px">
+        <div class="me-row"><span>가끔 예전 글귀 다시 보내주기</span><span>켜짐 · 주 2회 ›</span></div>
+        <div class="me-row"><span>내 글귀 공개 범위</span><span>나만 보기 ›</span></div>
+        <div class="me-row"><span>관심 분야</span><span>에세이 · 소설 ›</span></div>
+        <div class="me-row"><span>글꼴·글자 크기</span><span>명조 · 보통 ›</span></div>
+        <div class="me-row"><span>테마</span><span onclick="toggleTheme()" style="cursor:pointer;color:var(--accent)">밝게/어둡게 ›</span></div>
+      </div>
+    </section>
+
+  </div>
+
+  <button class="fab" id="fab" onclick="go('add')">＋</button>
+  <div class="toast" id="toast"></div>
+  <nav class="nav" id="nav">
+    <button class="on" data-s="home" onclick="go('home')"><span class="ic">✶</span>내 글귀</button>
+    <button data-s="shelf" onclick="go('shelf')"><span class="ic">▤</span>책장</button>
+    <button data-s="discover" onclick="go('discover')"><span class="ic">◇</span>발견</button>
+    <button data-s="me" onclick="go('me')"><span class="ic">◍</span>나</button>
+  </nav>
+</div>
+
+<script>
+const feed=[
+  {q:"가장 중요한 것은 눈에 보이지 않아.",book:"어린 왕자",author:"생텍쥐페리",cv:"어린\n왕자",bg:"linear-gradient(150deg,#3b6ea5,#24456b)",date:"3주 전",
+   think:[{d:"3주 전",t:"일에만 매달리던 때라 찔렸던 문장."},{d:"오늘",t:"다시 보니, 눈에 안 보이는 걸 챙기고 있나 돌아보게 된다."}]},
+  {q:"죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를.",book:"하늘과 바람과 별과 시",author:"윤동주",cv:"서시",bg:"linear-gradient(150deg,#2c3e50,#1a2733)",date:"5일 전",
+   think:[{d:"5일 전",t:"필사하고 싶어서 담음."}]},
+  {q:"남을 비난하지 마라. 비난은 집비둘기와 같아서 언제나 제 집으로 돌아온다.",book:"데일 카네기 인간관계론",author:"데일 카네기",cv:"인간\n관계론",bg:"linear-gradient(150deg,#8a6d3b,#5a4624)",date:"어제",
+   think:[{d:"어제",t:"회의에서 욱하기 전에 떠올리자."}]},
+  {q:"좋은 코드는 쓴 사람이 아니라 읽을 사람을 위한 것이다.",book:"클린 코드",author:"로버트 마틴",cv:"Clean\nCode",bg:"linear-gradient(150deg,#394b59,#222e38)",date:"어제",
+   think:[]},
+  {q:"행복은 멀리 있지 않다. 지금, 여기를 사는 데 있다.",book:"미움받을 용기",author:"기시미 이치로",cv:"미움받을\n용기",bg:"linear-gradient(150deg,#b5612f,#7d3f1b)",date:"2일 전",
+   think:[{d:"2일 전",t:"미래 걱정이 많을 때 붙잡고 싶은 말."}]}
+];
+const books=[
+  {t:"어린 왕자",n:"구절 4",cv:"어린\n왕자",bg:"linear-gradient(150deg,#3b6ea5,#24456b)"},
+  {t:"미움받을 용기",n:"구절 7",cv:"미움받을\n용기",bg:"linear-gradient(150deg,#b5612f,#7d3f1b)"},
+  {t:"하늘과 바람과 별과 시",n:"구절 3",cv:"서시",bg:"linear-gradient(150deg,#2c3e50,#1a2733)"},
+  {t:"데일 카네기 인간관계론",n:"구절 6",cv:"인간\n관계론",bg:"linear-gradient(150deg,#8a6d3b,#5a4624)"},
+  {t:"클린 코드",n:"구절 5",cv:"Clean\nCode",bg:"linear-gradient(150deg,#394b59,#222e38)"},
+  {t:"지적 대화를 위한 넓고 얕은 지식",n:"구절 9",cv:"지대넓\n얕",bg:"linear-gradient(150deg,#5b3a6b,#372343)"}
+];
+const disc=[
+  {who:"📖 오늘의 문장 · 운영자",q:"책은 도끼다. 우리 안의 얼어붙은 바다를 깨는.",bk:"책은 도끼다",cv:"책은\n도끼다",bg:"linear-gradient(150deg,#7a4b2b,#4e2f1a)"},
+  {who:"👤 비슷한 책을 읽는 사람",q:"우리는 반복적으로 하는 행동의 결과다. 탁월함은 행위가 아니라 습관이다.",bk:"아리스토텔레스",cv:"니코\n마코스",bg:"linear-gradient(150deg,#4a5d6b,#2d3a44)"},
+  {who:"🕊 저작권이 풀린 글",q:"죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를.",bk:"윤동주 · 서시",cv:"서시",bg:"linear-gradient(150deg,#2c3e50,#1a2733)"}
+];
+
+function renderFeed(){
+  document.getElementById('feed').innerHTML=feed.map((c,i)=>`
+    <button class="gcard" onclick="openDetail(${i})">
+      <div class="q">"${c.q}"</div>
+      ${c.think.length?`<div class="think">${c.think[c.think.length-1].t}</div>`:''}
+      <div class="foot"><span class="cover c-sm" style="background:${c.bg}">${c.cv.replace('\\n','<br>')}</span><div><b>${c.book}</b></div><span class="date">${c.date}</span></div>
+    </button>`).join('');
+}
+function renderShelf(){
+  document.getElementById('shelfgrid').innerHTML=books.map(b=>`
+    <div class="book" onclick="toast('${b.t} — 담은 구절 보기')">
+      <div class="bc" style="background:${b.bg}">${b.t}</div>
+      <small>${b.t}</small><b>${b.n}</b>
+    </div>`).join('');
+}
+function renderDisc(){
+  document.getElementById('disclist').innerHTML=disc.map(d=>`
+    <div class="disc">
+      <button class="save" onclick="event.stopPropagation();toast('내 글귀에 담았어요')">담기</button>
+      <div class="who">${d.who}</div>
+      <div class="q">"${d.q}"</div>
+      <div class="bk"><span class="cover" style="background:${d.bg}">${d.cv.replace('\\n','<br>')}</span><div><b>${d.bk}</b><span>눌러서 책 보기</span></div></div>
+    </div>`).join('');
+}
+let cur=0;
+function renderDetail(i){
+  cur=i;const c=feed[i];
+  document.getElementById('dq').textContent='"'+c.q+'"';
+  document.getElementById('dbook').textContent=c.book;
+  document.getElementById('dauthor').textContent=c.author;
+  const cov=document.getElementById('dcover');cov.style.background=c.bg;cov.innerHTML=c.cv.replace('\n','<br>');
+  const tl=document.getElementById('dtl');
+  tl.innerHTML=c.think.length?c.think.map(t=>`<div class="item"><div class="d">${t.d}</div><div class="t">${t.t}</div></div>`).join('')
+    :`<div class="item"><div class="d">아직 없음</div><div class="t" style="color:var(--mute)">이 문장에 남긴 생각이 아직 없어요. 아래에 한 줄 남겨 보세요.</div></div>`;
+}
+function openDetail(i){renderDetail(i);go('detail');}
+function addThink(){
+  const v=document.getElementById('thinkInput').value.trim();if(!v)return;
+  feed[cur].think.push({d:"방금",t:v});document.getElementById('thinkInput').value='';renderDetail(cur);renderFeed();toast('생각을 남겼어요');
+}
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
+  document.getElementById('fab').style.display=(id==='add')?'none':'block';
+  document.getElementById('scroll').scrollTop=0;
+}
+function pickAdd(m){document.getElementById('addform').style.display='block';document.getElementById('ocrpreview').style.display=(m==='ocr')?'block':'none';if(m==='ocr')document.getElementById('fq').value='우리는 누군가를 사랑할 때, 그 사람이 되고 싶은 게 아니라 그 사람과 함께 걷고 싶은 것이다.';document.getElementById('scroll').scrollTop=180;}
+function aiHelp(){toast('오타만 살짝 다듬었어요');}
+function saveQuote(){toast('내 글귀에 담았어요');setTimeout(()=>{document.getElementById('addform').style.display='none';go('home');},700);}
+function toggleTheme(){const r=document.documentElement;r.dataset.t=r.dataset.t==='light'?'':'light';}
+let tT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),1600);}
+renderFeed();renderShelf();renderDisc();
+</script>
+</body>
+</html>
